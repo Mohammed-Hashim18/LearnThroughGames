@@ -39,4 +39,45 @@ describe('loadSettings', () => {
     expect(loadSettings(file, (m) => messages.push(m))).toEqual(DEFAULT_SETTINGS);
     expect(messages[0]).toContain('not valid JSON');
   });
+
+  it('keeps valid fields when a single field is invalid', () => {
+    const file = tempFile();
+    writeFileSync(
+      file,
+      JSON.stringify({ cooldownSeconds: 'abc', currencyReward: 100, voice: false }),
+    );
+    const messages: string[] = [];
+    expect(loadSettings(file, (m) => messages.push(m))).toEqual({
+      ...DEFAULT_SETTINGS,
+      currencyReward: 100,
+      voice: false,
+    });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('cooldownSeconds');
+  });
+
+  it('logs one line per invalid field while preserving valid fields', () => {
+    const file = tempFile();
+    writeFileSync(
+      file,
+      JSON.stringify({ cooldownSeconds: 'abc', textScale: 99, xpBadge: 'never' }),
+    );
+    const messages: string[] = [];
+    expect(loadSettings(file, (m) => messages.push(m))).toEqual({
+      ...DEFAULT_SETTINGS,
+      xpBadge: 'never',
+    });
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toContain('cooldownSeconds');
+    expect(messages[1]).toContain('textScale');
+  });
+
+  it('falls back to the defaults when JSON is not an object', () => {
+    const file = tempFile();
+    writeFileSync(file, JSON.stringify([1, 2, 3]));
+    const messages: string[] = [];
+    expect(loadSettings(file, (m) => messages.push(m))).toEqual(DEFAULT_SETTINGS);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('must be a JSON object');
+  });
 });

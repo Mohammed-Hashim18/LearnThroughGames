@@ -64,8 +64,28 @@ export function loadSettings(
   }
   const result = Settings.safeParse(data);
   if (!result.success) {
-    log(`settings: ${file} has a problem; using the defaults.\n${z.prettifyError(result.error)}`);
-    return DEFAULT_SETTINGS;
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+      log(`settings: ${file} must be a JSON object; using the defaults`);
+      return DEFAULT_SETTINGS;
+    }
+    const raw = data as Record<string, unknown>;
+    const recovered: Record<string, unknown> = {};
+    for (const key of Object.keys(Settings.shape) as Array<keyof Settings>) {
+      const fieldResult = Settings.shape[key].safeParse(raw[key]);
+      if (fieldResult.success) {
+        if (fieldResult.data !== undefined) {
+          recovered[key] = fieldResult.data;
+        }
+      } else {
+        if (DEFAULT_SETTINGS[key] !== undefined) {
+          recovered[key] = DEFAULT_SETTINGS[key];
+        }
+        log(
+          `settings: ${file} invalid "${key}", using default (${JSON.stringify(DEFAULT_SETTINGS[key])})`,
+        );
+      }
+    }
+    return recovered as Settings;
   }
   return result.data;
 }
