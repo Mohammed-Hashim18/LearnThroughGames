@@ -32,9 +32,15 @@
     <Reference Include="Newtonsoft.Json" HintPath="$(HollowKnightManaged)\Newtonsoft.Json.dll" Private="false" />
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(HollowKnightManaged)\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(HollowKnightManaged)\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(HollowKnightManaged)\UnityEngine.ImageConversionModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(HollowKnightManaged)\UnityEngine.TextRenderingModule.dll" Private="false" />
     <!-- InControl (controller input) lives in the game's first-pass assembly. -->
     <Reference Include="Assembly-CSharp-firstpass" HintPath="$(HollowKnightManaged)\Assembly-CSharp-firstpass.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- The companion's art (rendered from the overlay's drawing: apps/desktop/scripts/render-companion.tsx). -->
+  <ItemGroup>
+    <EmbeddedResource Include="art/*.png" LogicalName="GameLearning.art.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Target Name="InstallMod" AfterTargets="Build" Condition="'$(InstallMod)' == 'true'">
