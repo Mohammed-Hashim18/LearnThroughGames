@@ -45,6 +45,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         runner.AddComponent<MainThreadPump>().Init(_hub, Log);
         runner.AddComponent<QuestionCard>().Init(_hub, Log);
         runner.AddComponent<Shield>();
+        runner.AddComponent<Companion>().Init(_hub, Log);
 
         _hub.Start();
         Log("Game Learning loaded; looking for the hub.");
@@ -69,11 +70,14 @@ public sealed class GameLearningMod : Mod, IMenuMod
 
     // ── New area ───────────────────────────────────────────────────────────────
     private string? _lastZone;
+    private bool _playing;
 
     private void OnSceneChanged(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to)
     {
         var gm = GameManager.instance;
         var playing = gm != null && gm.IsGameplayScene();
+        if (playing && !_playing) Companion.Instance?.PlayStarted(); // a save was loaded: its entrance
+        _playing = playing;
         _hub?.SetPlaying(playing);
         if (!playing)
         {

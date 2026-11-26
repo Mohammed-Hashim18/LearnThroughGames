@@ -39,6 +39,7 @@ internal sealed class HubConnection
     private readonly BlockingCollection<string> _outbox = new(new ConcurrentQueue<string>(), 256);
     private readonly ConcurrentQueue<PendingEffect> _effectsInbox = new();
     private readonly ConcurrentQueue<JObject> _uiInbox = new();
+    private readonly ConcurrentQueue<JObject> _companionInbox = new();
     private volatile bool _connected;
 
     /// <summary>True while the hub is connected (the question card hides when it is not).</summary>
@@ -59,6 +60,8 @@ internal sealed class HubConnection
     /// <summary>The companion's current settings (null until connected), for the options menu.</summary>
     public JObject? Settings { get; private set; }
     public bool SettingsLocked { get; private set; }
+    /// <summary>The content's language (from "settings"), null with an older app.</summary>
+    public string? Language { get; private set; }
 
     public void SendSetting(string key, JToken value) =>
         Send(new JObject { ["type"] = "settings.set", ["key"] = key, ["value"] = value });
@@ -99,6 +102,9 @@ internal sealed class HubConnection
 
     /// <summary>Questions and feedback to show in the game ("challenge", "feedback").</summary>
     public bool TryDequeueUi(out JObject message) => _uiInbox.TryDequeue(out message);
+
+    /// <summary>The same messages plus "reward", for the companion to react to.</summary>
+    public bool TryDequeueCompanion(out JObject message) => _companionInbox.TryDequeue(out message);
 
     public void SendAnswer(string challengeId, JObject answer) =>
         Send(new JObject { ["type"] = "answer", ["challengeId"] = challengeId, ["answer"] = answer });
@@ -171,6 +177,8 @@ internal sealed class HubConnection
                 },
                 // Options -> Mods -> Game Learning shows the companion's settings.
                 ["settingsMenu"] = true,
+                // The mod draws the companion next to the Knight (Companion.cs).
+                ["companion"] = true,
             },
         }.ToString(Newtonsoft.Json.Formatting.None), cancel.Token);
 
@@ -211,10 +219,15 @@ internal sealed class HubConnection
                     case "break":
                     case "hint":
                         _uiInbox.Enqueue(message);
+                        _companionInbox.Enqueue(message);
+                        break;
+                    case "reward":
+                        _companionInbox.Enqueue(message);
                         break;
                     case "settings":
                         Settings = message["values"] as JObject;
                         SettingsLocked = (bool?)message["locked"] ?? false;
+                        Language = (string?)message["language"] ?? Language;
                         break;
                     case "error":
                         _log($"Hub error: {message["message"]}");

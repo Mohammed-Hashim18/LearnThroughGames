@@ -50,6 +50,12 @@ export const Settings = z.object({
   xpBadge: z.enum(['always', 'with-questions', 'never']).default('always'),
   /** The companion character: it presents questions and cheers you on (docs/COMPANION.md). */
   companion: z.boolean().default(true),
+  /**
+   * Games that can draw the companion themselves (the Hollow Knight mod) show it inside the game,
+   * next to the player's character: it works in exclusive full screen too. The overlay then hides
+   * its own companion while such a game is connected. Off: the overlay shows it (borderless only).
+   */
+  companionInGame: z.boolean().default(true),
   /** Short sounds for right and wrong answers and rewards. */
   sounds: z.boolean().default(true),
   /** Volume of those sounds, 0 to 1. */

@@ -282,11 +282,44 @@ describe('Hub lessons', () => {
       capabilities: { ...gameHello.capabilities, settingsMenu: true },
     });
     await game.next('welcome');
-    expect(await game.next('settings')).toMatchObject({ values: { hints: 0 }, locked: false });
+    expect(await game.next('settings')).toMatchObject({
+      values: { hints: 0 },
+      locked: false,
+      language: 'ar',
+    });
     game.send({ type: 'settings.set', key: 'hints', value: 2 });
     expect(await game.next('settings')).toMatchObject({ values: { hints: 2 } });
     game.send({ type: 'settings.set', key: 'hints', value: 'lots' });
     expect(await game.next('settings')).toMatchObject({ values: { hints: 2 } });
+    // Settings changed in the app (applied live) reach the game's menu and its companion too.
+    values.companionInGame = false;
+    hub.reconfigure({ hints: 2 });
+    expect(await game.next('settings')).toMatchObject({ values: { companionInGame: false } });
+    game.socket.close();
+  });
+
+  it.each([
+    [true, true],
+    // Questions on the overlay: the overlay keeps the companion (the game gets nothing to react to).
+    [false, undefined],
+  ])('marks games that draw the companion (questions in the game: %s)', async (inGame, draws) => {
+    const h = await startHub({ inGameQuestions: inGame });
+    const client = await connect(h, clientHello);
+    await client.next('welcome');
+    const game = await connect(h, {
+      ...gameHello,
+      capabilities: {
+        ...gameHello.capabilities,
+        surface: { kind: 'in-game', input: ['keyboard'] },
+        companion: true,
+      },
+    });
+    await game.next('welcome');
+    let state = (await client.next('state')) as { games: Record<string, unknown>[] };
+    while (state.games.length === 0) {
+      state = (await client.next('state')) as { games: Record<string, unknown>[] };
+    }
+    expect(state.games[0]?.drawsCompanion).toBe(draws);
     game.socket.close();
   });
 

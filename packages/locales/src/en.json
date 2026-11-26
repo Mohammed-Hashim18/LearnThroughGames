@@ -146,6 +146,7 @@
       "sounds": "Sounds for right and wrong answers",
       "soundVolume": "Sound volume (0 to 1)",
       "companion": "Show the companion",
+      "companionInGame": "Draw the companion inside the game (works in full screen; off: on the app window)",
       "uiLanguage": "App language",
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",

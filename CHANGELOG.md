@@ -11,6 +11,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 - **Voice answers:** say the answer in Arabic or English (multiple choice: the choice or its number/letter; true/false; typed). Mic button on the card and Ctrl+Shift+V, also when the game draws the question. Speech is recognised on the PC by Whisper (Transformers.js); the model is downloaded once, then it works offline. When unsure, nothing is sent. Settings `voiceAnswers`, `voiceModel`, `voiceHotkey`.
 - **Web demo** (`apps/web-demo`): play in the browser, no install and no other game. A short original platformer where deaths, benches and doors bring questions, lessons and facts from the example packs (Arabic and English), driven by the real engine; progress stays in the browser. Published on GitHub Pages.
 - **The companion:** a small character in the overlay that drops in when a save loads, changes into a Hollow Knight-style costume, and reacts with moods and short lines (Arabic and English). Placeholder art.
+- **The companion inside Hollow Knight** (#93): the mod draws the companion next to the Knight, so it shows in exclusive full screen too. It follows the Knight with a gentle float, drops in at save load and changes into its costume, thinks during a question, cheers or comforts after the answer, cheers with sparkles for rewards and says "Did you know?" for facts, with a short speech bubble (Arabic and English). The art is the overlay's drawing rendered to PNGs (`pnpm --filter @game-learning/desktop render:companion`). New setting `companionInGame` (on by default, also in the game's menu); the overlay hides its own companion while the game draws one (protocol: `capabilities.companion`, `state.games[].drawsCompanion`).
 - **Arabic example pack** "عالم الحيوان المدهش": notes written for the project, turned into lessons, facts, questions and Arabic voice by the AI pipeline. New players on an Arabic Windows start with it.
 - **Companion powers** (#94): a right answer also refills soul and gives a 5-second shield in Hollow Knight (setting `companionPowers`).
 - **Language switch** in the main window (العربية / English): the app's windows change language, and example packs follow. Also in Settings as "App language".
@@ -36,6 +37,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Fixed
 
+- Settings changed in the app now reach the game's own menu (and the in-game card's text size and contrast) at once; before, the game only saw them after reconnecting.
 - The warm-up runs once per play session, not again after every app restart.
 - The question voice stops when the question is answered.
 - After a question at a bench, the Knight can no longer move while sitting.

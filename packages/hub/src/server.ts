@@ -47,7 +47,14 @@ export interface SettingsMenu {
 }
 
 type Peer =
-  | { role: 'game'; socket: WebSocket; integrationId: string; showsChallenges: boolean }
+  | {
+      role: 'game';
+      socket: WebSocket;
+      integrationId: string;
+      showsChallenges: boolean;
+      /** It shows the settings in its own menu, so it gets "settings" after every change. */
+      settingsMenu: boolean;
+    }
   | {
       role: 'client';
       socket: WebSocket;
@@ -196,6 +203,7 @@ export class Hub {
           socket,
           integrationId,
           showsChallenges: engine.showsChallenges(hello.data),
+          settingsMenu: hello.data.capabilities.settingsMenu === true,
         };
         this.#peers.add(peer);
         send(socket, welcome);
@@ -203,7 +211,7 @@ export class Hub {
           `hub: game connected: ${hello.data.game.name} (${integrationId}), effects: ${hello.data.capabilities.effects.join(', ') || 'none'}`,
         );
         this.#dispatch(engine.gameConnected(hello.data));
-        if (hello.data.capabilities.settingsMenu) this.#sendSettings(socket);
+        if (peer.settingsMenu) this.#sendSettings(socket);
         socket.on('message', (data) => this.#onGameMessage(peer, data));
         socket.on('close', () => {
           this.#peers.delete(peer);
@@ -247,7 +255,12 @@ export class Hub {
   #sendSettings(socket: WebSocket) {
     const menu = this.#options.settingsMenu;
     if (!menu) return;
-    send(socket, { type: 'settings', values: menu.values(), locked: menu.locked() });
+    send(socket, {
+      type: 'settings',
+      values: menu.values(),
+      locked: menu.locked(),
+      language: this.#options.engine.language,
+    });
   }
 
   /** The audio file for a question, if the pack has one (for the phone gateway). */
@@ -299,6 +312,10 @@ export class Hub {
   /** Applies new settings to the running engine and tells every screen (no restart). */
   reconfigure(changes: Partial<LiveEngineOptions>) {
     this.#dispatch(this.#options.engine.reconfigure(changes));
+    // Games with a settings menu also read some settings themselves (text size, the companion).
+    for (const peer of this.#peers) {
+      if (peer.role === 'game' && peer.settingsMenu) this.#sendSettings(peer.socket);
+    }
   }
 
   #dispatch(outbound: Outbound[]) {

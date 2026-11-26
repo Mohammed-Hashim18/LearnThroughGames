@@ -527,6 +527,9 @@
         },
         "locked": {
           "type": "boolean"
+        },
+        "language": {
+          "type": "string"
         }
       },
       "required": ["type", "values", "locked"],

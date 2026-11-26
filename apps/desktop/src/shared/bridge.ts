@@ -28,6 +28,8 @@ export interface DisplaySettings {
   feedbackSeconds: number;
   /** Show the companion character. */
   companion: boolean;
+  /** Games that draw the companion themselves show it; the overlay then hides its own. */
+  companionInGame: boolean;
   /** Feedback sounds volume (0 = off). */
   soundVolume: number;
 }

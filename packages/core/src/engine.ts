@@ -176,6 +176,11 @@ export class Engine {
     return (this.#options.inGameQuestions ?? true) && hello.capabilities.surface !== undefined;
   }
 
+  /** The content pack's language (BCP 47), e.g. "ar". */
+  get language(): string {
+    return this.#options.pack.language;
+  }
+
   get activeChallenge(): ChallengeMessage | undefined {
     return this.#active?.message;
   }
@@ -189,6 +194,10 @@ export class Engine {
         effects: [...g.effects],
         showsChallenges: this.showsChallenges(g.hello),
         playing: g.playing,
+        // It draws the companion only when it also gets the questions and facts to react to.
+        ...(g.hello.capabilities.companion && this.showsChallenges(g.hello)
+          ? { drawsCompanion: true }
+          : {}),
       })),
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,

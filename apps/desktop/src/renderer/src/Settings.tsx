@@ -44,6 +44,7 @@ const FIELD_GROUP: Record<string, string> = {
   questionScreen: 'screen',
   voice: 'screen',
   companion: 'screen',
+  companionInGame: 'screen',
   sounds: 'screen',
   soundVolume: 'screen',
   xpBadge: 'screen',

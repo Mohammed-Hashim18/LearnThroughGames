@@ -96,10 +96,14 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private bool Open => _challengeId != null || _showingFeedback;
 
+    /// <summary>A question or its answer is on screen (the companion thinks along until then).</summary>
+    public static bool Showing { get; private set; }
+
     private void Update()
     {
         if (_hub == null) return;
         while (_hub.TryDequeueUi(out var message)) Handle(message);
+        Showing = Open;
 
         if (Open && !_hub.IsConnected)
         {
