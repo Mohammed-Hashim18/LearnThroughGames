@@ -73,6 +73,8 @@ internal static class SettingsMenu
         Choice("questionScreen", "Show questions", "", ("game", "In the game"), ("overlay", "On the app window")),
         OnOff("companion", "Companion", "The small friend who cheers you on"),
         OnOff("companionInGame", "Companion in the game", "Next to the Knight, works in full screen (Off: on the app window)"),
+        Choice("companionPlace", "Where the companion is", "Hidden: no companion anywhere (the app window hides its own too)",
+            ("follow", "Follows the Knight"), ("corner", "In a corner"), ("hidden", "Hidden")),
         // Accessibility
         new Field
         {

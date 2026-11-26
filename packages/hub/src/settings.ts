@@ -56,6 +56,12 @@ export const Settings = z.object({
    * its own companion while such a game is connected. Off: the overlay shows it (borderless only).
    */
   companionInGame: z.boolean().default(true),
+  /**
+   * Where a game that draws the companion itself puts it: "follow" (floats behind the player's
+   * character), "corner" (stays small in the bottom-left corner of the screen, still reacts) or
+   * "hidden" (not drawn; the overlay does not show its own either, so there is none).
+   */
+  companionPlace: z.enum(['follow', 'corner', 'hidden']).default('follow'),
   /** Short sounds for right and wrong answers and rewards. */
   sounds: z.boolean().default(true),
   /** Volume of those sounds, 0 to 1. */
