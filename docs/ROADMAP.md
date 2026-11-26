@@ -112,7 +112,7 @@ Let people who are not developers try it.
 
 - A parent view: time played, questions answered, weak topics.
 - A review screen to approve AI-made facts and questions before a child sees them.
-- Voice answers with speech recognition that runs on the PC (no child audio leaves the computer).
+- Voice answers with speech recognition that runs on the PC (no child audio leaves the computer). Built in 0.2.0 (Whisper in the app); ordering and matching by voice still to come.
 - Locked settings with a PIN, so a parent or teacher decides what a child can change.
 
 **V2 is done when** a contributor who is not the maintainer shipped a second game integration, and a parent used the review screen to prepare a pack.

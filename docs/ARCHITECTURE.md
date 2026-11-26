@@ -126,5 +126,5 @@ Death in Hollow Knight → mod sends `player.died` → hub's "death recovery" me
 ## 8. Known risks
 
 - The overlay needs Hollow Knight in **windowed or borderless** mode, not exclusive fullscreen.
-- **Gemini free tier:** Google may use free-tier inputs to improve its products. That is fine for a textbook. It is **not** fine for a child's voice. Voice _output_ (TTS) is fine; voice _input_ stays off until we have a paid or local option.
+- **Gemini free tier:** Google may use free-tier inputs to improve its products. That is fine for a textbook. It is **not** fine for a child's voice. Voice _output_ (TTS) is fine; voice _input_ never goes to Gemini: voice answers recognise speech on the PC (Whisper in the app, see PRIVACY.md).
 - Building the C# mod needs the .NET SDK, which is not installed yet.
