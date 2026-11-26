@@ -51,16 +51,37 @@ const FRAMES: Frame[] = [
   { file: 'general', mood: 'happy', costume: 'general' },
 ];
 
-/** The static look of companion.css (the glow of the light); the mod animates the rest. */
+/**
+ * The static look of companion.css (the glow of the light); the mod animates the rest.
+ * Mod-only touches (the overlay's drawing stays as it is), to sit in Hollow Knight's world:
+ * - it looks to the right (the mask, horns and face turn a little, a three-quarter view), so
+ *   the mod can mirror it to look the way the Knight looks;
+ * - a heavier ink outline, slightly wobbly like a hand-inked line (an SVG turbulence filter).
+ */
 const BASE_CSS = `
   html, body { margin: 0; background: transparent; }
   svg { display: block; }
   .companion-shadow { display: none; }
-  /* A faint pale rim, so the ink-black body still reads against the game's dark caves. */
-  .companion-figure { filter: drop-shadow(0 0 2.5px rgb(207 227 255 / 55%)); }
+  /* Thicker ink strokes on the body, the mask and the horns. */
+  .companion-figure > path { stroke: #050507; }
+  .companion-figure > path:nth-of-type(1) { stroke-width: 8; }
+  .companion-figure > path:nth-of-type(n+2) { stroke-width: 6; }
+  /* Three-quarter view: the mask, horns and face turn toward the right. */
+  .companion-figure > :nth-child(n+3) { transform: translateX(9px); }
+  .companion-figure > .companion-light { transform: translateX(6px); }
+  /* Hand-inked wobble, a dark ink edge, then a faint pale rim so the body reads in dark caves. */
+  .companion-figure {
+    filter: url(#ink) drop-shadow(0 0 0.8px #050507) drop-shadow(0 0 2.5px rgb(207 227 255 / 55%));
+  }
   .companion-light { filter: drop-shadow(0 0 6px #fff4c2); }
   .companion-light.soul { filter: drop-shadow(0 0 8px #cfe3ff); }
 `;
+
+/** The wobble of a hand-inked line (small, so the face stays clean). */
+const INK_FILTER = `<defs><filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="noise" />
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+</filter></defs>`;
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
@@ -77,7 +98,8 @@ try {
     )
       // A margin around the 200×200 drawing so the glow and the sparkles are not cut off.
       .replace('viewBox="0 0 200 200"', 'viewBox="-10 -10 220 220"')
-      .replace('width="140" height="140"', `width="${SIZE}" height="${SIZE}"`);
+      .replace('width="140" height="140"', `width="${SIZE}" height="${SIZE}"`)
+      .replace('<title>companion</title>', `<title>companion</title>${INK_FILTER}`);
     await page.setContent(`<!doctype html><style>${BASE_CSS}${frame.css ?? ''}</style>${markup}`);
     const file = join(out, `companion-${frame.file}.png`);
     await page.screenshot({ path: file, omitBackground: true });
