@@ -18,6 +18,7 @@
     "app": "pnpm --filter @game-learning/desktop dev",
     "hub": "pnpm --filter @game-learning/hub start",
     "sim": "pnpm --filter @game-learning/simulator start",
+    "demo": "pnpm --filter @game-learning/web-demo dev",
     "mod:install": "dotnet build integrations/hollow-knight -c Release -p:InstallMod=true",
     "report": "pnpm --filter @game-learning/hub report",
     "import-deck": "pnpm --filter @game-learning/pipeline import-deck",
