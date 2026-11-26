@@ -1,0 +1,40 @@
+---
+title: Install and try
+description: Download the Windows app, play with an example pack, then bring your own material.
+---
+
+import { Aside, LinkButton, Steps } from '@astrojs/starlight/components';
+
+Game Learning runs on **Windows** next to your game. It comes with example packs in Arabic and English, so you can try it in a few minutes.
+
+## Try it in the browser
+
+No install needed: the web demo lets you answer questions from an example pack right in your browser.
+
+<LinkButton href="../play/" icon="right-arrow">Open the web demo</LinkButton>
+
+## Install the app
+
+<Steps>
+
+1. Download **`GameLearning-Setup-<version>.exe`** from the [Releases page](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it.
+
+   Windows may say "unknown publisher", because the app is not code-signed yet. Choose **More info → Run anyway**.
+
+2. The main window opens with an example pack. Pick **العربية** or **English** at the top.
+
+3. **Hollow Knight:** also download `GameLearning-HollowKnight-<version>.zip` and follow the [mod guide](https://github.com/Mohammed-Hashim18/LearnThroughGames/blob/main/integrations/hollow-knight/README.md). Play in **borderless window** mode to see the companion.
+
+4. **Your own material:** choose **Choose content pack** in the main window. To make a pack from a book, your notes or flashcards, see [content packs](../guides/content-packs/).
+
+</Steps>
+
+<Aside type="tip" title="No game? No problem">
+  Developers can run a fake game with `pnpm sim` and press <kbd>d</kbd> to "die". See [contributing](../developers/contributing/).
+</Aside>
+
+## What next
+
+- Every feature and setting: the [user guide](../guides/user-guide/).
+- Testing for us? Follow the [play-test guide](../guides/playtest/) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml).
+- What stays on your PC: [privacy](../project/privacy/).
