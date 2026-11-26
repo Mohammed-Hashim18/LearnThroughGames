@@ -411,6 +411,322 @@ kbd {
   color: var(--gold);
 }
 
+/* ── Make your own pack (own notes → AI → questions) ── */
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: clamp(13px, calc(var(--stage-w) * 0.015), 15px);
+}
+.link-button:hover {
+  background: rgb(255 255 255 / 6%);
+}
+.secondary {
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 5%);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.secondary:hover {
+  border-color: rgb(245 233 200 / 45%);
+}
+.own-choices {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+.own-or {
+  color: var(--muted);
+  font-size: 13px;
+}
+.own-open {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(460px, 100%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 1px solid rgb(232 196 106 / 55%);
+  background: linear-gradient(135deg, rgb(232 196 106 / 14%), rgb(120 140 255 / 10%));
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform 120ms,
+    border-color 120ms;
+}
+.own-open:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold);
+}
+.own-open .icon {
+  color: var(--gold);
+  flex: none;
+}
+.own-open strong {
+  display: block;
+  font-size: clamp(15px, calc(var(--stage-w) * 0.017), 17px);
+  color: var(--gold-soft);
+}
+.own-open small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.panel.own {
+  width: min(680px, 100%);
+  align-items: stretch;
+  text-align: start;
+  gap: 10px;
+}
+.own .play {
+  font-size: 18px;
+  padding: 10px 26px;
+}
+.panel.own h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(20px, calc(var(--stage-w) * 0.022), 26px);
+}
+.own > svg {
+  align-self: center;
+}
+.own h2 > svg {
+  color: var(--gold);
+}
+.own-intro {
+  margin: 0;
+  line-height: 1.6;
+  font-size: 14px;
+  color: var(--muted);
+}
+.own-field {
+  display: grid;
+  gap: 6px;
+}
+.own-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--gold-soft);
+  padding: 0;
+}
+.own-label .icon {
+  color: var(--gold);
+}
+.own-chars,
+.own-key-link {
+  margin-inline-start: auto;
+  font-weight: 400;
+}
+.own-chars {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.own-key-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.own textarea,
+.own input {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  background: rgb(0 0 0 / 30%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.own textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.own textarea:focus,
+.own input:focus {
+  outline: 2px solid rgb(232 196 106 / 60%);
+  outline-offset: 1px;
+}
+.own-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.own-lang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.own-lang legend {
+  float: inline-start;
+  margin-inline-end: 6px;
+}
+.own-lang button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 14px;
+  cursor: pointer;
+}
+.own-lang button.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #14182c;
+  font-weight: 700;
+}
+.own-privacy {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(120 200 150 / 8%);
+  border: 1px solid rgb(120 200 150 / 25%);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.own-privacy .icon {
+  flex: none;
+  margin-top: 3px;
+  color: #8fd8a8;
+}
+.own-muted {
+  color: var(--muted);
+}
+.own-error {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(255 120 100 / 10%);
+  border: 1px solid rgb(255 120 100 / 35%);
+  color: #ffd2c8;
+  line-height: 1.6;
+}
+.own-error .icon {
+  flex: none;
+  margin-top: 3px;
+}
+.own-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.own-steps {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.own-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 4%);
+  border: 1px solid transparent;
+  color: var(--muted);
+  transition:
+    background 200ms,
+    border-color 200ms,
+    color 200ms;
+}
+.own-step.active {
+  color: var(--text);
+  border-color: rgb(232 196 106 / 45%);
+  background: rgb(232 196 106 / 9%);
+}
+.own-step.active .icon {
+  color: var(--gold);
+}
+.own-step.done {
+  color: var(--text);
+}
+.own-step.done .icon {
+  color: #8fd8a8;
+  animation: step-pop 300ms ease-out;
+}
+.own-step-name {
+  font-weight: 600;
+}
+.own-step-count {
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--gold-soft);
+  background: rgb(255 255 255 / 6%);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.icon.spin {
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes step-pop {
+  0% {
+    transform: scale(0.5);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.panel.own .link-button {
+  align-self: center;
+}
+.panel.own .own-actions .link-button {
+  align-self: auto;
+}
+.own-pack-title {
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+.panel.own[data-testid="own-ready"] {
+  align-items: center;
+  text-align: center;
+}
+
 /* ── Cards over everything (the game is paused) ── */
 .card-layer {
   position: fixed;

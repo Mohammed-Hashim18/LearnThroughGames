@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { cannedAnswer } from './gemini-fixtures.ts';
 
 // Screenshots for the README and for checking the look: SCREENSHOTS=1 pnpm e2e
 // They go to apps/web-demo/screenshots/ (not committed).
@@ -137,3 +138,42 @@ test('screenshots: phone', async ({ browser }) => {
   await shot(page, '16-phone-question-ar');
   await context.close();
 });
+
+// "Use my own notes", with Gemini answered by canned JSON. The questions call is held back so
+// the progress steps can be photographed half-way. The key field is masked.
+for (const lang of ['en', 'ar'] as const) {
+  test(`screenshots: own notes (${lang})`, async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('https://generativelanguage.googleapis.com/**', async (route) => {
+      const body = route.request().postData() ?? '{}';
+      if (body.includes('You write short quiz questions')) await held;
+      await route.fulfill({ json: cannedAnswer(body) });
+    });
+    const mask = { mask: [page.getByTestId('own-key')] };
+    await page.goto(`./?lang=${lang}`);
+    await expect(page.getByTestId('play')).toBeEnabled();
+    await page.waitForTimeout(400);
+    await shot(page, `20-start-own-${lang}`);
+    await page.getByTestId('own-open').click();
+    await page.getByTestId('own-sample').click();
+    await page.getByTestId('own-key').fill('not-a-real-key');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `screenshots/21-own-form-${lang}.png`, ...mask });
+    await page.getByTestId('own-generate').click();
+    await expect(page.locator('[data-step="questions"]')).toHaveAttribute('data-state', 'active');
+    await page.waitForTimeout(400);
+    await shot(page, `22-own-progress-${lang}`);
+    release();
+    await expect(page.getByTestId('own-ready')).toBeVisible();
+    await page.waitForTimeout(400);
+    await shot(page, `23-own-ready-${lang}`);
+    await page.getByTestId('own-play').click();
+    await page.waitForTimeout(1800);
+    await page.evaluate(() => window.__demo?.game.kill());
+    await expect(page.getByTestId('question-card')).toBeVisible();
+    await shot(page, `24-own-question-${lang}`);
+  });
+}

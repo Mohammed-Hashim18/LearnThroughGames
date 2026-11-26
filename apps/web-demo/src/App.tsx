@@ -9,18 +9,20 @@ import {
   CodeXml,
   Download,
   Heart,
+  House,
   Lightbulb,
   Play,
   RotateCcw,
   Shield,
   Sparkles,
   Star,
+  WandSparkles,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Game, type Hud, MAX_HEARTS } from './game/game.ts';
 import { VIEW_H, VIEW_W } from './game/level.ts';
 import { render } from './game/render.ts';
-import { type DemoPack, loadPack } from './packs.ts';
+import { type DemoPack, loadPack, type RawPack, toDemoPack } from './packs.ts';
 import { DemoSession } from './session.ts';
 import { LocalStorageProgressStore } from './store.ts';
 import { demoText, isRtl, LINKS, t } from './text.ts';
@@ -53,12 +55,20 @@ function initialLanguage(): Lang {
   return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 }
 
+// "Use my own notes" (the AI part, with its schemas) is its own chunk, loaded when opened.
+const OwnNotesPanel = lazy(() =>
+  import('./own/OwnNotes.tsx').then((m) => ({ default: m.OwnNotesPanel })),
+);
+
 const noMessages = (_listener: (message: HubToClient) => void) => () => {};
 
 export function App() {
   const game = useMemo(() => new Game(), []);
   const [lang, setLang] = useState<Lang>(initialLanguage);
-  const [pack, setPack] = useState<DemoPack | undefined>();
+  const [examplePack, setExamplePack] = useState<DemoPack | undefined>();
+  // A pack made from the visitor's own notes, while they play it.
+  const [ownPack, setOwnPack] = useState<DemoPack | undefined>();
+  const pack = ownPack ?? examplePack;
   const [screen, setScreen] = useState<Screen>('start');
   const [card, setCard] = useState<Card | undefined>();
   const [hud, setHud] = useState<Hud>(() => game.hud());
@@ -82,9 +92,9 @@ export function App() {
   // The pack for the chosen language (each one is its own small chunk).
   useEffect(() => {
     let cancelled = false;
-    setPack(undefined);
+    setExamplePack(undefined);
     loadPack(lang).then((loaded) => {
-      if (!cancelled) setPack(loaded);
+      if (!cancelled) setExamplePack(loaded);
     });
     return () => {
       cancelled = true;
@@ -219,6 +229,14 @@ export function App() {
     setRightThisRun(0);
     setScreen('playing');
   };
+  const playExample = () => {
+    setOwnPack(undefined);
+    start();
+  };
+  const playOwn = (raw: RawPack) => {
+    setOwnPack(toDemoPack(raw, 'own'));
+    start();
+  };
 
   const touch = useTouch();
 
@@ -315,7 +333,12 @@ export function App() {
           )}
 
           {screen === 'start' && (
-            <StartScreen lang={lang} ready={pack !== undefined} onPlay={start} />
+            <StartScreen
+              lang={lang}
+              ready={examplePack !== undefined}
+              onPlay={playExample}
+              onPlayOwn={playOwn}
+            />
           )}
           {screen === 'won' && (
             <div className="panel-wrap">
@@ -338,6 +361,14 @@ export function App() {
                 <div className="panel-actions">
                   <button type="button" className="play" onClick={start}>
                     <RotateCcw size="1em" aria-hidden className="icon" /> {text.again}
+                  </button>
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => setScreen('start')}
+                    data-testid="menu"
+                  >
+                    <House size="1em" aria-hidden className="icon" /> {text.menu}
                   </button>
                   <Links lang={lang} />
                 </div>
@@ -374,9 +405,40 @@ function cardLanguage(card: Card): string {
   return card.kind === 'lesson' ? card.lesson.language : card.challenge.language;
 }
 
-function StartScreen(props: { lang: Lang; ready: boolean; onPlay: () => void }) {
+function StartScreen(props: {
+  lang: Lang;
+  ready: boolean;
+  onPlay: () => void;
+  onPlayOwn: (pack: RawPack) => void;
+}) {
   const text = demoText(props.lang);
+  const [view, setView] = useState<'menu' | 'notes'>('menu');
+  // The last pack made from the visitor's notes (kept in this browser), read again each time.
+  const [saved, setSaved] = useState<RawPack | undefined>();
+  useEffect(() => {
+    if (view !== 'menu') return;
+    let cancelled = false;
+    import('./own/saved.ts').then(({ loadPack: loadOwnPack }) => {
+      if (!cancelled) setSaved(loadOwnPack());
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [view]);
   const icons = [Heart, BookOpen, Lightbulb];
+  if (view === 'notes') {
+    return (
+      <div className="panel-wrap">
+        <Suspense fallback={<div className="panel own">{text.loading}</div>}>
+          <OwnNotesPanel
+            lang={props.lang}
+            onBack={() => setView('menu')}
+            onPlay={props.onPlayOwn}
+          />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className="panel-wrap">
       <div className="panel start enter" data-testid="start">
@@ -402,6 +464,32 @@ function StartScreen(props: { lang: Lang; ready: boolean; onPlay: () => void }) 
           <Play size="1em" aria-hidden className="icon" />{' '}
           {props.ready ? text.play : text.loadingPack}
         </button>
+        <div className="own-choices">
+          <span className="own-or">{text.own.or}</span>
+          <button
+            type="button"
+            className="own-open"
+            onClick={() => setView('notes')}
+            data-testid="own-open"
+          >
+            <WandSparkles size="1.4em" aria-hidden className="icon" />
+            <span>
+              <strong>{text.own.open}</strong>
+              <small>{text.own.openSub}</small>
+            </span>
+          </button>
+          {saved && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => props.onPlayOwn(saved)}
+              data-testid="own-last"
+            >
+              <RotateCcw size="1em" aria-hidden className="icon" /> {text.own.playLast}:{' '}
+              <bdi>{saved.manifest.title}</bdi>
+            </button>
+          )}
+        </div>
         <p className="sample">{text.sample}</p>
         <Links lang={props.lang} />
       </div>
