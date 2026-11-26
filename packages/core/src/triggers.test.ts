@@ -37,6 +37,7 @@ const event = (name: string): GameEvent => ({
 function setup(mechanics: Mechanic[], connect = true) {
   let now = new Date('2026-11-23T12:00:00Z');
   const engine = new Engine({
+    random: () => 0,
     pack: { id: 'p', title: 'P', language: 'en' },
     questions,
     store: new MemoryProgressStore(),
@@ -210,6 +211,7 @@ describe('Study break', () => {
   function breakEngine(unlock: 'right-answers' | 'questions' | 'minutes', skippable = true) {
     let now = new Date('2026-11-23T12:00:00Z');
     const engine = new Engine({
+      random: () => 0,
       pack: { id: 'p', title: 'P', language: 'en' },
       questions,
       store: new MemoryProgressStore(),
@@ -320,6 +322,7 @@ describe('answer time limit', () => {
     let now = new Date('2026-11-23T12:00:00Z');
     const store = new MemoryProgressStore();
     const engine = new Engine({
+      random: () => 0,
       pack: { id: 'p', title: 'P', language: 'en' },
       questions,
       store,

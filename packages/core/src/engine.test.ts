@@ -49,6 +49,7 @@ function setup(effects: string[] = []) {
   let ids = 0;
   const store = new MemoryProgressStore();
   const engine = new Engine({
+    random: () => 0,
     pack: { id: 'p', title: 'P', language: 'ar' },
     questions,
     store,
@@ -169,6 +170,7 @@ describe('Engine', () => {
 
   it('shows "learn more" from the lesson after a wrong answer, not after a right one', () => {
     const engine = new Engine({
+      random: () => 0,
       pack: { id: 'p', title: 'P', language: 'ar' },
       questions: [questions[0] as Question],
       lessons: [
