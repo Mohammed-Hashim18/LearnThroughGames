@@ -56,6 +56,20 @@ export const Settings = z.object({
   soundVolume: z.number().min(0).max(1).default(0.6),
   /** Read questions aloud when the pack has audio files. */
   voice: z.boolean().default(true),
+  /**
+   * Answer by voice (multiple choice, true/false, typed): press the mic button or the voice
+   * hotkey and say the answer. Speech is recognised on this PC (Whisper); the first use
+   * downloads the speech model once from Hugging Face, then it works offline. Nothing the
+   * player says leaves the PC (docs/PRIVACY.md).
+   */
+  voiceAnswers: z.boolean().default(false),
+  /**
+   * Speech model: "tiny" (about 40 MB, fastest), "base" (about 80 MB, the default) or "small"
+   * (about 250 MB, best for Arabic, about 4 times slower).
+   */
+  voiceModel: z.enum(['tiny', 'base', 'small']).default('base'),
+  /** Hotkey to answer by voice, also while the game shows the question (empty = none). */
+  voiceHotkey: z.string().max(40).default('CommandOrControl+Shift+V'),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**

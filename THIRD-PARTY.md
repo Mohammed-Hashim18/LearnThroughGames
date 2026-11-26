@@ -4,18 +4,22 @@ Game Learning is built on open-source work. This file lists what ships with the 
 
 ## In the desktop app
 
-| What                                       | Used for                                   | License |
-| ------------------------------------------ | ------------------------------------------ | ------- |
-| Electron                                   | The app runtime (windows, tray, installer) | MIT     |
-| React, React DOM                           | The app's windows                          | MIT     |
-| react-markdown, remark-gfm                 | Lesson text (Markdown, tables)             | MIT     |
-| ws                                         | The local hub's WebSocket server           | MIT     |
-| qrcode                                     | The phone pairing code                     | MIT     |
-| zod                                        | Checking messages, settings and packs      | MIT     |
-| ts-fsrs                                    | Spaced repetition (the FSRS algorithm)     | MIT     |
-| Noto Sans Arabic (@fontsource)             | Arabic text in every window                | OFL-1.1 |
-| Atkinson Hyperlegible (@fontsource)        | The optional easy-to-read font             | OFL-1.1 |
-| react-markdown's helpers, electron-updater | Lesson text; updates from GitHub           | MIT     |
+| What                                        | Used for                                   | License    |
+| ------------------------------------------- | ------------------------------------------ | ---------- |
+| Electron                                    | The app runtime (windows, tray, installer) | MIT        |
+| React, React DOM                            | The app's windows                          | MIT        |
+| react-markdown, remark-gfm                  | Lesson text (Markdown, tables)             | MIT        |
+| ws                                          | The local hub's WebSocket server           | MIT        |
+| qrcode                                      | The phone pairing code                     | MIT        |
+| zod                                         | Checking messages, settings and packs      | MIT        |
+| ts-fsrs                                     | Spaced repetition (the FSRS algorithm)     | MIT        |
+| Noto Sans Arabic (@fontsource)              | Arabic text in every window                | OFL-1.1    |
+| Atkinson Hyperlegible (@fontsource)         | The optional easy-to-read font             | OFL-1.1    |
+| react-markdown's helpers, electron-updater  | Lesson text; updates from GitHub           | MIT        |
+| Transformers.js (@huggingface/transformers) | Voice answers: runs Whisper on the PC      | Apache-2.0 |
+| ONNX Runtime Web (onnxruntime-web)          | The engine that runs the speech model      | MIT        |
+
+**Speech model (downloaded, not shipped):** voice answers download OpenAI's **Whisper** (`tiny`, `base` or `small`) as converted to ONNX by Hugging Face's onnx-community ([onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base)). Whisper's code and weights are under the **MIT** license.
 
 ## In the content pipeline (not shipped to players)
 

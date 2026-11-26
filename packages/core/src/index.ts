@@ -42,3 +42,11 @@ export {
   type ReportInput,
 } from './report.ts';
 export { type CardStore, QuestionScheduler } from './scheduler.ts';
+export {
+  canAnswerByVoice,
+  matchSpokenAnswer,
+  type SpokenAnswer,
+  spokenPosition,
+  spokenWords,
+  VOICE_KINDS,
+} from './voice.ts';

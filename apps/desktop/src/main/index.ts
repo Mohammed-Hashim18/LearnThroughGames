@@ -59,15 +59,17 @@ import {
   Menu,
   nativeImage,
   screen,
+  session,
   shell,
   Tray,
 } from 'electron';
 import QRCode from 'qrcode';
 import WebSocket from 'ws';
-import { IPC } from '../shared/bridge.ts';
+import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
+import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 
 /** Log file for play-tests: %APPDATA%/game-learning/logs/app.log (restarted when over 1 MB). */
 const logFile = join(configDir(), 'logs', 'app.log');
@@ -123,6 +125,8 @@ function switchLanguage(language: 'ar' | 'en', packDirNow: string) {
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
+// The overlay loads speech models from glvoice:// (see voice-models.ts); registered before ready.
+registerVoiceScheme();
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
 app.on('second-instance', () => openHome());
 
@@ -909,6 +913,67 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
   }
 }
 
+// ─── Voice answers ──────────────────────────────────────────────────────────────
+// The overlay listens (microphone) and recognises speech on this PC; see docs/PRIVACY.md.
+
+let voiceSettings: Pick<Settings, 'voiceAnswers' | 'voiceModel' | 'voiceHotkey'> = {
+  voiceAnswers: false,
+  voiceModel: 'base',
+  voiceHotkey: '',
+};
+/** The hotkey registered now (only while a question that takes voice answers is waiting). */
+let voiceHotkeyOn: string | undefined;
+let voiceReady = false;
+
+function voiceConfigOf(settings: Settings): VoiceConfig {
+  return {
+    enabled: settings.voiceAnswers,
+    model: settings.voiceModel,
+    hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
+    testSeam: process.env.GL_VOICE_TEST === '1',
+  };
+}
+
+/** The voice hotkey works only while a question waits, so it never takes Ctrl+Shift+V from other apps. */
+function updateVoiceHotkey(overlay: BrowserWindow) {
+  const wanted =
+    voiceSettings.voiceAnswers && voiceReady && voiceSettings.voiceHotkey
+      ? voiceSettings.voiceHotkey
+      : undefined;
+  if (wanted === voiceHotkeyOn) return;
+  if (voiceHotkeyOn) globalShortcut.unregister(voiceHotkeyOn);
+  voiceHotkeyOn = undefined;
+  if (!wanted) return;
+  try {
+    if (globalShortcut.register(wanted, () => overlay.webContents.send(IPC.voiceHotkey))) {
+      voiceHotkeyOn = wanted;
+    } else {
+      log(`voice: the hotkey ${wanted} is taken by another program`);
+    }
+  } catch {
+    log(`voice: "${wanted}" is not a valid hotkey`);
+  }
+}
+
+/**
+ * Only the overlay may use the microphone, only for sound, and only while voice answers are
+ * on. Other permissions keep Electron's usual behaviour.
+ */
+function limitMicrophone(overlay: BrowserWindow) {
+  const isOverlay = (contents: Electron.WebContents | null) =>
+    contents !== null && !overlay.isDestroyed() && contents.id === overlay.webContents.id;
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (permission !== 'media') return callback(true);
+    const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+    callback(
+      voiceSettings.voiceAnswers && isOverlay(contents) && types.every((t) => t === 'audio'),
+    );
+  });
+  session.defaultSession.setPermissionCheckHandler((contents, permission) =>
+    permission === 'media' ? voiceSettings.voiceAnswers && isOverlay(contents) : true,
+  );
+}
+
 app.whenReady().then(async () => {
   log(`Game Learning ${app.getVersion()} starting`);
   currentGame = readKnownGames().last;
@@ -973,8 +1038,23 @@ app.whenReady().then(async () => {
   }
   if (settings.showWindowOnStart && !process.argv.includes('--background')) openHome();
 
+  voiceSettings = settings;
   const overlay = createOverlay();
+  limitMicrophone(overlay);
+  serveVoiceModels({
+    dir: voiceModelsDir(configDir()),
+    allowDownload: () => voiceSettings.voiceAnswers,
+    log,
+    onProgress: (progress) => {
+      if (!overlay.isDestroyed()) overlay.webContents.send(IPC.voiceDownload, progress);
+    },
+  });
+  ipcMain.on(IPC.voiceReady, (_e, ready: boolean) => {
+    voiceReady = ready === true;
+    updateVoiceHotkey(overlay);
+  });
   overlay.webContents.once('did-finish-load', () => {
+    overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(settings));
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
     if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);
@@ -997,6 +1077,9 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.xpBadge, next.xpBadge);
     overlay.webContents.setZoomFactor(next.textScale);
     overlay.webContents.send(IPC.display, displayOf(next));
+    voiceSettings = next;
+    overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(next));
+    updateVoiceHotkey(overlay);
     createTray(running.manifest.title, next.preset, uiLanguage);
     if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };
     pushHome();

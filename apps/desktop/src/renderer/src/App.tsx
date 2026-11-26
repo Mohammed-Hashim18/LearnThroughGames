@@ -1,3 +1,4 @@
+import { canAnswerByVoice } from '@game-learning/core/voice';
 import type {
   Answer,
   ChallengeMessage,
@@ -17,17 +18,25 @@ import {
   Flame,
   Gift,
   Lightbulb,
+  Mic,
   Star,
   Timer,
   Volume2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DisplaySettings, OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
+import type {
+  DisplaySettings,
+  OverlayBridge,
+  VoiceConfig,
+  VoiceDownload,
+  XpBadgeMode,
+} from '../../shared/bridge.ts';
 import { Companion } from './Companion.tsx';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
 import { useCompanion } from './useCompanion.ts';
+import { useVoice, type VoiceState, type VoiceTarget } from './voice/useVoice.ts';
 
 declare global {
   interface Window {
@@ -36,6 +45,9 @@ declare global {
       onXpBadge(listener: (mode: XpBadgeMode) => void): () => void;
       onToggleXpBadge(listener: () => void): () => void;
       onDisplay(listener: (display: DisplaySettings) => void): () => void;
+      onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
+      onVoiceHotkey(listener: () => void): () => void;
+      onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
     };
   }
 }
@@ -43,6 +55,9 @@ declare global {
 const bridge = window.gameLearning;
 /** A stable function (props through contextBridge may be new objects on every access). */
 const onHubMessage = (listener: (message: HubToClient) => void) => bridge.onMessage(listener);
+const onVoiceDownload = (listener: (download: VoiceDownload) => void) =>
+  bridge.onVoiceDownload(listener);
+const sendAnswer = (challengeId: string, answer: Answer) => bridge.answer(challengeId, answer);
 const FEEDBACK_SECONDS = 8;
 /** More time to read when a lesson snippet is shown. */
 const LEARN_MORE_SECONDS = 25;
@@ -89,6 +104,8 @@ export function App() {
   // the way and only reads the question aloud: the game cannot play the pack's audio.
   const gameShowsQuestions = useRef(false);
   const voice = useRef<HTMLAudioElement | null>(null);
+  /** In game mode: the question the game shows, so the player can still answer by voice. */
+  const [gameQuestion, setGameQuestion] = useState<VoiceTarget | undefined>();
 
   useEffect(
     () =>
@@ -96,8 +113,10 @@ export function App() {
         if (message.type === 'state') {
           setState(message);
           gameShowsQuestions.current = message.games.some((g) => g.showsChallenges === true);
+          if (!gameShowsQuestions.current) setGameQuestion(undefined);
         }
         if (message.type === 'challenge' && gameShowsQuestions.current) {
+          setGameQuestion({ challenge: message, removedChoices: [] });
           voice.current?.pause();
           voice.current = message.audioUrl ? new Audio(message.audioUrl) : null;
           voice.current?.play().catch(() => {});
@@ -125,6 +144,11 @@ export function App() {
           }
         }
         if (message.type === 'hint') {
+          setGameQuestion((q) =>
+            q?.challenge.id === message.challengeId
+              ? { ...q, removedChoices: message.removeChoices }
+              : q,
+          );
           setCard((c) =>
             c?.kind === 'challenge' && c.challenge.id === message.challengeId
               ? { ...c, hint: message }
@@ -136,6 +160,7 @@ export function App() {
           // feedback or the next question.
           voice.current?.pause();
           voice.current = null;
+          setGameQuestion((q) => (q?.challenge.id === message.challengeId ? undefined : q));
           playSound(message.correct ? 'correct' : 'wrong', soundVolume.current);
         }
         if (message.type === 'reward' && message.status === 'applied') {
@@ -158,6 +183,31 @@ export function App() {
       }),
     [],
   );
+
+  // Voice answers: to the question card on screen, or (game mode) to the question the game shows.
+  const [voiceConfig, setVoiceConfig] = useState<VoiceConfig>({
+    enabled: false,
+    model: 'base',
+    hotkey: '',
+    testSeam: false,
+  });
+  useEffect(() => bridge.onVoiceConfig(setVoiceConfig), []);
+  const voiceTarget = useRef<VoiceTarget | undefined>(undefined);
+  voiceTarget.current =
+    card?.kind === 'challenge'
+      ? { challenge: card.challenge, removedChoices: card.hint?.removeChoices ?? [] }
+      : card === undefined
+        ? gameQuestion
+        : undefined;
+  const speech = useVoice(voiceConfig, voiceTarget, sendAnswer, onVoiceDownload);
+  const voiceReady =
+    voiceConfig.enabled &&
+    voiceTarget.current !== undefined &&
+    canAnswerByVoice(voiceTarget.current.challenge.view.kind);
+  useEffect(() => bridge.setVoiceReady(voiceReady), [voiceReady]);
+  const listen = useRef(speech.listen);
+  listen.current = speech.listen;
+  useEffect(() => bridge.onVoiceHotkey(() => void listen.current()), []);
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
   useEffect(
@@ -308,10 +358,22 @@ export function App() {
           </div>
         </div>
       )}
+      {(speech.state.phase !== 'idle' || speech.state.download) && (
+        <VoiceBadge state={speech.state} />
+      )}
       {card?.kind === 'challenge' && (
         <ChallengeCard
           challenge={card.challenge}
           hint={card.hint}
+          voice={
+            voiceConfig.enabled
+              ? {
+                  hotkey: voiceConfig.hotkey,
+                  busy: speech.state.phase === 'listening' || speech.state.phase === 'thinking',
+                  onListen: () => void speech.listen(),
+                }
+              : undefined
+          }
           onHint={() => askHint(card)}
           onAnswer={answer}
           pickWithKey={pickWithKey}
@@ -357,9 +419,44 @@ function sameAnswer(a: Answer, b: Answer) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Listening, understanding, what was heard, or "didn't catch that". */
+function VoiceBadge(props: { state: VoiceState }) {
+  const { phase, heard, download, language } = props.state;
+  const text =
+    phase === 'listening'
+      ? t(language, 'voiceListening')
+      : phase === 'thinking'
+        ? t(language, 'voiceThinking')
+        : phase === 'loading'
+          ? t(language, 'voiceLoading')
+          : phase === 'heard'
+            ? `${t(language, 'voiceHeard')}: “${heard ?? ''}”`
+            : phase === 'missed'
+              ? `${t(language, 'voiceMissed')}${heard ? ` (“${heard}”)` : ''}`
+              : phase === 'error'
+                ? t(language, 'voiceError')
+                : '';
+  const mb = (bytes: number) => Math.round(bytes / 1e6);
+  return (
+    <div className={`voice-badge ${phase}`} role="status" aria-live="polite">
+      <Mic size="1em" aria-hidden className="icon" /> {text}
+      {download && (
+        <small>
+          {text ? ' · ' : ''}
+          {t(language, 'voiceDownloading')
+            .replace('{done}', String(mb(download.received)))
+            .replace('{total}', String(mb(download.total)))}
+        </small>
+      )}
+    </div>
+  );
+}
+
 function ChallengeCard(props: {
   challenge: ChallengeMessage;
   hint: HintMessage | undefined;
+  /** Voice answers are on. */
+  voice?: { hotkey: string; busy: boolean; onListen: () => void } | undefined;
   onHint: () => void;
   onAnswer: (answer: Answer) => void;
   onLater: () => void;
@@ -485,10 +582,24 @@ function ChallengeCard(props: {
             {hintsLeft}
           </button>
         )}
+        {props.voice && canAnswerByVoice(challenge.view.kind) && (
+          <button
+            type="button"
+            className={`later mic${props.voice.busy ? ' busy' : ''}`}
+            onClick={props.voice.onListen}
+            title={t(lang, 'voiceHow').replace('{hotkey}', props.voice.hotkey)}
+          >
+            <Mic size="1em" aria-hidden className="icon" /> {t(lang, 'voiceAnswer')}
+            {props.voice.hotkey ? ` (${props.voice.hotkey})` : ''}
+          </button>
+        )}
         <button type="button" className="later" onClick={props.onLater}>
           {t(lang, 'later')}
         </button>
       </div>
+      {props.voice && !canAnswerByVoice(challenge.view.kind) && (
+        <div className="hint">{t(lang, 'voiceOtherKinds')}</div>
+      )}
       {(challenge.view.kind === 'multiple-choice' || challenge.view.kind === 'true-false') && (
         <div className="hint">{t(lang, 'keys')}</div>
       )}

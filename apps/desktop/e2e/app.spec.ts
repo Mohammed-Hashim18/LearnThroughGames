@@ -28,7 +28,7 @@ async function windowTitled(title: string): Promise<Page> {
 }
 
 /** Starts the app with a fresh config folder: its own settings, progress, discovery file, lock. */
-async function launch(settings: Record<string, unknown> = {}) {
+async function launch(settings: Record<string, unknown> = {}, env: Record<string, string> = {}) {
   home = mkdtempSync(join(tmpdir(), 'gl-e2e-'));
   writeFileSync(
     join(home, 'settings.json'),
@@ -36,9 +36,34 @@ async function launch(settings: Record<string, unknown> = {}) {
   );
   app = await electron.launch({
     args: [appDir, `--user-data-dir=${join(home, 'electron')}`],
-    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: examplePack },
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: examplePack, ...env },
   });
 }
+
+/** A fake game, like the simulator: the hub's port and token come from the discovery file. */
+async function connectGame(capabilities: Record<string, unknown>): Promise<WebSocket> {
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities,
+    }),
+  );
+  return game;
+}
+
+const died = (id: string) =>
+  JSON.stringify({ type: 'event', id, name: 'player.died', at: new Date().toISOString() });
 
 // Tests tagged @own-settings start the app themselves, with their own settings.
 test.beforeEach(async ({ browserName: _ }, info) => {
@@ -217,5 +242,86 @@ test('the companion tells a fact in its bubble when the overlay shows facts', {
   await overlay.waitForTimeout(2_000);
   await expect(bubble.locator('.companion-intro')).toBeVisible();
   await overlay.screenshot({ path: join(appDir, 'test-results', 'companion-fact.png') });
+  game.close();
+});
+
+test('voice answers: what was heard is sent and graded; nothing is sent when unclear', {
+  tag: '@own-settings',
+}, async () => {
+  // GL_VOICE_TEST: the test says the words (no microphone, no model download).
+  await launch(
+    { questionScreen: 'overlay', voiceAnswers: true, cooldownSeconds: 0 },
+    { GL_VOICE_TEST: '1' },
+  );
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  const card = overlay.locator('.card');
+  // The pack has all five kinds; voice works for three. Skip the others (they say so).
+  for (let n = 0; ; n++) {
+    expect(n).toBeLessThan(30);
+    game.send(died(`d${n}`));
+    await expect(card.locator('.prompt')).toBeVisible();
+    if (await card.locator('.mic').count()) break;
+    await expect(card.getByText(/Voice answers work for/)).toBeVisible();
+    await card.getByRole('button', { name: 'Later' }).click();
+    await expect(card).toHaveCount(0);
+  }
+
+  // Silence or noise: nothing is sent, the question stays.
+  await overlay.evaluate(() => window.glVoiceTest?.say('[BLANK_AUDIO]'));
+  await card.locator('.mic').click();
+  await expect(overlay.locator('.voice-badge')).toContainText("Didn't catch that");
+  await expect(card.locator('.prompt')).toBeVisible();
+  await expect(card.locator('.verdict')).toHaveCount(0);
+
+  // Say an answer: the first choice's words ("True" on a true/false card), or a typed answer.
+  const typed = (await card.locator('.typed-input').count()) > 0;
+  const said = typed
+    ? 'The answer is Jupiter.'
+    : await card
+        .locator('.choice')
+        .first()
+        .evaluate((button) => button.lastChild?.textContent ?? '');
+  await overlay.evaluate((words) => window.glVoiceTest?.say(words), said);
+  await card.locator('.mic').click();
+  await expect(card.locator('.verdict')).toBeVisible();
+  await expect(overlay.locator('.voice-badge')).toContainText('Heard');
+  game.close();
+});
+
+test('voice answers in game mode: the hotkey answers the question the game shows', {
+  tag: '@own-settings',
+}, async () => {
+  await launch({ voiceAnswers: true, cooldownSeconds: 0 }, { GL_VOICE_TEST: '1' });
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({
+    events: ['player.died'],
+    effects: [],
+    surface: { kind: 'in-game', input: ['keyboard'], questionKinds: ['true-false'] },
+  });
+  const received: { type: string }[] = [];
+  game.on('message', (raw) => received.push(JSON.parse(String(raw))));
+  const hotkeyOn = () =>
+    app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('CommandOrControl+Shift+V'));
+
+  // No question: the hotkey stays free for other programs.
+  await overlay.waitForTimeout(500);
+  expect(await hotkeyOn()).toBe(false);
+  game.send(died('g1'));
+  await expect.poll(() => received.some((m) => m.type === 'challenge')).toBe(true);
+  // The game draws the question; the overlay only listens.
+  await expect(overlay.locator('.card')).toHaveCount(0);
+  await expect.poll(hotkeyOn).toBe(true);
+
+  await overlay.evaluate(() => window.glVoiceTest?.say('Yes, that is true.'));
+  // What the shortcut does when pressed.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.getTitle() === 'Game Learning overlay')
+      ?.webContents.send('gl:voice-hotkey'),
+  );
+  await expect.poll(() => received.some((m) => m.type === 'feedback')).toBe(true);
+  await expect(overlay.locator('.voice-badge')).toContainText('Heard');
+  await expect.poll(hotkeyOn).toBe(false);
   game.close();
 });

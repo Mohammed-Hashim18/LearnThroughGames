@@ -15,6 +15,8 @@ export interface OverlayBridge {
   setInteractive(interactive: boolean): void;
   /** Typed answers need the keyboard: lets the overlay take focus (and gives it back). */
   setKeyboard(on: boolean): void;
+  /** A question that can be answered by voice is waiting: the voice hotkey works while true. */
+  setVoiceReady(ready: boolean): void;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
@@ -30,6 +32,23 @@ export interface DisplaySettings {
   soundVolume: number;
 }
 
+/** Voice answers (settings voiceAnswers, voiceModel, voiceHotkey). */
+export interface VoiceConfig {
+  enabled: boolean;
+  model: 'tiny' | 'base' | 'small';
+  /** As shown to the player, e.g. "Ctrl+Shift+V" ("" = no hotkey). */
+  hotkey: string;
+  /** Tests only (GL_VOICE_TEST=1): window.glVoiceTest can stand in for the microphone. */
+  testSeam: boolean;
+}
+
+/** A speech model file being downloaded (the first time only). */
+export interface VoiceDownload {
+  file: string;
+  received: number;
+  total: number;
+}
+
 export const IPC = {
   message: 'gl:message',
   answer: 'gl:answer',
@@ -43,4 +62,8 @@ export const IPC = {
   xpBadge: 'gl:xp-badge',
   display: 'gl:display',
   toggleXpBadge: 'gl:toggle-xp-badge',
+  voiceConfig: 'gl:voice-config',
+  voiceHotkey: 'gl:voice-hotkey',
+  voiceReady: 'gl:voice-ready',
+  voiceDownload: 'gl:voice-download',
 } as const;
