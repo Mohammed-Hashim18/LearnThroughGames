@@ -31,6 +31,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Changed
 
+- **The question card in Hollow Knight looks like part of the game:** a dark translucent card with a thin pale frame and fleurs (an original drawing in the game's style, `scripts/hk-card-art.mjs`), the game's own fonts (Trajan for the title, Perpetua for the text; found in the game at runtime, not shipped), and **Amiri** for Arabic (bundled, SIL OFL 1.1). Choices are plain lines with their key number, the chosen one marked by a pointer and a soft glow; a title says why the card appeared ("After the fall", "At the bench"…); the answer shows a soft gold verdict (right) or a muted red one (wrong), the explanation and, when sent, a memory tip. Lessons use the same card; facts and study breaks look like the game's area titles. The card fades in (off with reduced motion); high contrast keeps a solid black card with white text and a yellow choice. If the game's fonts or Amiri cannot be loaded, the card uses Unity's default font as before (see the mod's log). Preview without the game: `node scripts/hk-card-preview.mjs`.
 - **Settings apply at once, without restarting the app** (#97): the game stays connected. Only the pack, the language, where questions appear and the readable font still restart.
 - The companion tells "did you know" facts in its speech bubble.
 - The example packs in the installer now include their voice files.
