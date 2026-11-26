@@ -4,7 +4,18 @@ A [Hollow Knight Modding API](https://github.com/hk-modding/api) mod. It connect
 
 - sends `player.died` when the Knight dies, `player.rested` at a bench, `area.entered` in a new region and `boss.started` when an enemy with 200+ health appears;
 - applies effects on the game's main thread: `currency.grant` (Geo) and `health.restore`;
-- **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller.
+- **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller;
+- **draws the companion next to the Knight** (#93): works in full screen too.
+
+## The companion in the game
+
+The companion floats behind the Knight's shoulder with a gentle bob and follows it around. When a save loads it drops in, falls into darkness and comes back in its Hollow Knight costume, then greets you. It thinks while a question is open, cheers (or comforts) after the answer, spins with sparkles when a reward (Geo, soul, shield) arrives, and says "Did you know?" when a fact shows. Its short lines are in a speech bubble, in Arabic or English (the app's language).
+
+It hides at menus, in cutscenes, during room transitions, in the game's pause menu and when the app is not running. It is drawn under the question card.
+
+- Setting **Companion in the game** (`companionInGame`, also in Options → Mods → Game Learning). Off: the app's window shows the companion instead (borderless mode only). While the mod draws it, the app's window hides its own, so there is only one. **Companion** (`companion`) turns it off everywhere. With questions on the app's window (`questionScreen: overlay`), the app's window keeps the companion.
+- The art is the overlay's own drawing (`apps/desktop/src/renderer/src/Companion.tsx`) rendered to PNGs in `art/` by `pnpm --filter @game-learning/desktop render:companion`, and embedded in the DLL. Run it again after changing the drawing.
+- Code: `src/Companion.cs` (Unity: follows the Knight, draws), `src/CompanionBrain.cs` (moods and lines) and `src/CompanionMotion.cs` (movement). The last two have no game code and are unit-tested; a test checks the lines match `packages/locales`.
 
 ## Questions in the game
 
@@ -17,7 +28,7 @@ When the Knight dies, the game pauses and a question card appears in the middle 
 | Later (skip this question) | Attack (**X**)                               | Attack (**X**) |
 | Hint (when hints are on)   | Dash (**C**) or **H**                        | Dash (**RT**)  |
 
-**Settings inside the game:** Options → Mods → Game Learning lists the companion's settings (template, when questions come, hints, time limit, rewards, facts, study breaks, daily goal), changed with left/right like the game's own options. Each change is saved in the app, which restarts a few seconds later; the mod reconnects by itself. The menu is in English (the game's menu font has no Arabic letters). The full list stays in the app (tray → Settings). With a PIN lock, the menu cannot change anything.
+**Settings inside the game:** Options → Mods → Game Learning lists the companion's settings (template, when questions come, hints, time limit, rewards, facts, study breaks, daily goal), changed with left/right like the game's own options. Each change is saved in the app and applies a few seconds later. The menu is in English (the game's menu font has no Arabic letters). The full list stays in the app (tray → Settings). With a PIN lock, the menu cannot change anything.
 
 Questions only start once a save is loaded, never on the title screen.
 

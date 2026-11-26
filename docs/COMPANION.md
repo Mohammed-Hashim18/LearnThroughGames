@@ -52,6 +52,8 @@ Same body and eyes, so it is still clearly our companion, dressed in the game's 
 
 The app already has a placeholder drawn in code (`apps/desktop/src/renderer/src/Companion.tsx`) with these moods and both costumes. The final art replaces its drawing; the behaviour stays.
 
+Inside Hollow Knight the mod draws the companion itself, next to the Knight, so it also shows in exclusive full screen (issue #93). It uses the same drawing, rendered to small PNGs by `pnpm --filter @game-learning/desktop render:companion` (into `integrations/hollow-knight/art/`); render again whenever the drawing changes.
+
 ## Prompts for exploring styles (AI sketches)
 
 Use these to explore ideas, then redraw the chosen one cleanly. Use AI images only as sketches; the final art must be our own.
