@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { cannedAnswer, KEPT_PROMPTS, NOTES } from './gemini-fixtures.ts';
 
 // A fresh browser profile: no progress yet, so the engine asks the pack's first question
 // ("The Sun is a star." → True) the first time the player falls.
@@ -46,4 +47,89 @@ test('Arabic: right-to-left page and the Arabic pack', async ({ page }) => {
   await page.getByTestId('play').click();
   await page.evaluate(() => window.__demo?.game.kill());
   await expect(page.getByTestId('question-card')).toContainText('سقطتَ');
+});
+
+test('own notes: paste notes, the (mocked) AI makes a pack, a death asks one of its questions', async ({
+  page,
+}) => {
+  // No key and no network in CI: Google's API is answered with canned JSON.
+  const requests: { url: string; key: string | null }[] = [];
+  await page.route('https://generativelanguage.googleapis.com/**', async (route) => {
+    const request = route.request();
+    requests.push({ url: request.url(), key: request.headers()['x-goog-api-key'] ?? null });
+    await route.fulfill({ json: cannedAnswer(request.postData() ?? '{}') });
+  });
+
+  await page.goto('./?lang=en');
+  await page.getByTestId('own-open').click();
+  const form = page.getByTestId('own-form');
+  await expect(form).toContainText('Make your own pack');
+  await expect(form).toContainText(
+    "Your notes and key go straight from your browser to Google's Gemini API",
+  );
+
+  // Without a key: a friendly message, and nothing is sent.
+  await page.getByTestId('own-notes').fill(NOTES);
+  await page.getByTestId('own-generate').click();
+  await expect(page.getByTestId('own-error')).toHaveAttribute('data-code', 'no-key');
+  expect(requests).toHaveLength(0);
+
+  await page.getByTestId('own-key').fill('fake-key-for-tests');
+  await page.getByTestId('own-generate').click();
+  const ready = page.getByTestId('own-ready');
+  await expect(ready).toBeVisible();
+  await expect(ready).toContainText('The water cycle');
+  await expect(ready).toContainText('7 questions');
+  expect(requests).toHaveLength(3);
+  for (const r of requests) {
+    expect(r.key).toBe('fake-key-for-tests');
+    expect(r.url).not.toContain('fake-key-for-tests');
+  }
+  // The key is only in sessionStorage; the pack is saved for next time.
+  const stored = await page.evaluate(() => ({
+    session: sessionStorage.getItem('game-learning:gemini-key'),
+    local: JSON.stringify(localStorage),
+  }));
+  expect(stored.session).toBe('fake-key-for-tests');
+  expect(stored.local).not.toContain('fake-key-for-tests');
+  expect(stored.local).toContain('game-learning:demo-own-pack');
+
+  await page.getByTestId('own-play').click();
+  await expect(page.getByTestId('hearts')).toHaveAttribute('data-hearts', '3');
+  await expect(page.locator('.topbar-pack')).toContainText('The water cycle');
+  await page.evaluate(() => window.__demo?.game.kill());
+  const card = page.getByTestId('question-card');
+  await expect(card).toBeVisible();
+  const text = (await card.textContent()) ?? '';
+  expect(KEPT_PROMPTS.some((prompt) => text.includes(prompt))).toBe(true);
+
+  // After a reload, the start screen offers the last pack again.
+  await page.reload();
+  await expect(page.getByTestId('own-last')).toContainText('The water cycle');
+});
+
+test('own notes: a bad key gets a clear message (Arabic)', async ({ page }) => {
+  await page.route('https://generativelanguage.googleapis.com/**', (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        error: {
+          code: 400,
+          message: 'API key not valid. Please pass a valid API key.',
+          status: 'INVALID_ARGUMENT',
+          details: [{ reason: 'API_KEY_INVALID' }],
+        },
+      },
+    }),
+  );
+  await page.goto('./?lang=ar');
+  await page.getByTestId('own-open').click();
+  await page.getByTestId('own-sample').click();
+  await expect(page.getByTestId('own-notes')).toHaveValue(/دورة الماء/);
+  await page.getByTestId('own-key').fill('wrong-key');
+  await page.getByTestId('own-generate').click();
+  const error = page.getByTestId('own-error');
+  await expect(error).toHaveAttribute('data-code', 'bad-key');
+  await expect(error).toContainText('لم تقبل Google هذا المفتاح');
+  await expect(error).not.toContainText('wrong-key');
 });

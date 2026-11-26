@@ -21,7 +21,8 @@ export const PACK_FOLDER: Record<Lang, string> = {
   en: 'solar-system',
 };
 
-interface RawPack {
+/** A pack's files, in memory. */
+export interface RawPack {
   manifest: PackManifest;
   questions: Question[];
   facts: Fact[];
