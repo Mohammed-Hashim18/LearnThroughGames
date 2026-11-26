@@ -1,0 +1,156 @@
+/* Dark theme matching the desktop app: deep blue-grey background, gold accent, blue second accent.
+   The site is dark-only (like the app), so the light palette is the same as the dark one. */
+:root,
+:root[data-theme="light"],
+::backdrop {
+  color-scheme: dark;
+  --gl-gold: #f4b942;
+  --gl-gold-soft: #ffe3a1;
+  --gl-orange: #f08a3c;
+  --gl-blue: #5b8def;
+  --gl-blue-deep: #2c4a86;
+
+  --sl-color-accent-low: #3a2a0c;
+  --sl-color-accent: var(--gl-gold);
+  --sl-color-accent-high: var(--gl-gold-soft);
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eef0f4;
+  --sl-color-gray-2: #c3c8d4;
+  --sl-color-gray-3: #8d94a5;
+  --sl-color-gray-4: #4f5667;
+  --sl-color-gray-5: #2e3442;
+  --sl-color-gray-6: #1f232c;
+  --sl-color-gray-7: #181b22;
+  --sl-color-black: #13151b;
+  --sl-color-bg-nav: #181b22;
+  --sl-color-bg-sidebar: #161920;
+  --sl-color-hairline-light: #2e3442;
+  --sl-color-hairline: #262b36;
+  --sl-color-hairline-shade: #0d0f13;
+  --sl-color-text-accent: var(--gl-gold-soft);
+  --sl-color-bg-inline-code: #262b36;
+}
+
+/* Arabic: Noto Sans Arabic, a little more line height. */
+:root[lang="ar"] {
+  --sl-font: "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-line-height: 1.85;
+}
+
+/* Headings get a hint of the gold→orange gradient on the landing page. */
+.hero h1 {
+  background: linear-gradient(100deg, var(--gl-gold-soft), var(--gl-gold) 45%, var(--gl-orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.25;
+  padding-block: 0.1em;
+}
+
+/* The companion floats gently, with a warm glow behind it. */
+.hero img {
+  filter: drop-shadow(0 0 2.5rem rgb(244 185 66 / 0.35));
+  animation: gl-float 4s ease-in-out infinite;
+}
+
+@keyframes gl-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero img {
+    animation: none;
+  }
+}
+
+/* A soft blue/gold glow behind the landing page. */
+[data-has-hero] .page {
+  background:
+    radial-gradient(60rem 30rem at 85% -5%, rgb(91 141 239 / 0.16), transparent 70%),
+    radial-gradient(50rem 30rem at 0% 10%, rgb(244 185 66 / 0.1), transparent 70%);
+}
+
+[data-has-hero] header {
+  background: transparent;
+}
+
+/* Secondary hero buttons in the blue accent. */
+.hero .sl-link-button.secondary {
+  border-color: var(--gl-blue);
+  color: #dbe6ff;
+}
+
+.hero .sl-link-button.secondary:hover {
+  background: rgb(91 141 239 / 0.15);
+}
+
+/* "How it works": three numbered steps. */
+.gl-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem 2.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: gl-step;
+}
+
+.gl-steps li {
+  counter-increment: gl-step;
+  position: relative;
+  margin: 0;
+  padding: 1.25rem 1.25rem 1.25rem 4rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background: linear-gradient(160deg, #1d2230, #171a21);
+}
+
+:root[dir="rtl"] .gl-steps li {
+  padding: 1.25rem 4rem 1.25rem 1.25rem;
+}
+
+.gl-steps li::before {
+  content: counter(gl-step);
+  position: absolute;
+  inset-inline-start: 1.1rem;
+  top: 1.1rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--gl-gold);
+  color: #1b1408;
+  font-weight: 700;
+}
+
+.gl-steps strong {
+  display: block;
+  color: var(--sl-color-white);
+  font-size: var(--sl-text-lg);
+  margin-bottom: 0.25rem;
+}
+
+/* Feature cards: blue icons, a subtle border that turns gold on hover. */
+.card {
+  border-radius: 0.75rem;
+  background: #181c25;
+  transition: border-color 0.2s;
+}
+
+.card:hover {
+  border-color: var(--gl-gold);
+}
+
+.card .icon {
+  color: var(--gl-blue);
+}
+
+.gl-note {
+  margin-top: 2.5rem;
+  text-align: center;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}

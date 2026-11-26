@@ -1,0 +1,82 @@
+name: Website
+
+# Builds the project website (apps/site, Astro Starlight) and deploys it to GitHub Pages:
+# https://mohammed-hashim18.github.io/LearnThroughGames/
+#
+# GitHub Pages has ONE deployment per repository. This workflow also builds the browser demo
+# (apps/web-demo, if that folder exists) into the same site under /play/, so it should be the
+# only workflow that deploys to Pages. Needs Settings → Pages → Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/site/**"
+      - "apps/web-demo/**"
+      - "docs/**"
+      - "packages/**"
+      - "content/examples/**"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "CHANGELOG.md"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push replaces a queued one, a running one finishes.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # The site and the demo do not need the desktop app's Electron binary.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the website
+        run: pnpm --filter @game-learning/site build
+
+      - name: Build the browser demo into /play/ (if apps/web-demo exists)
+        env:
+          # For the demo's vite.config, if it reads the base path from the environment.
+          BASE_PATH: /LearnThroughGames/play/
+          VITE_BASE: /LearnThroughGames/play/
+        run: |
+          if [ ! -f apps/web-demo/package.json ]; then
+            echo "apps/web-demo not found: deploying the website only."
+            exit 0
+          fi
+          # Workspace packages are used as TypeScript source (no build step), so only the demo builds.
+          pnpm --filter ./apps/web-demo run build --base=/LearnThroughGames/play/
+          rm -rf apps/site/dist/play
+          cp -r apps/web-demo/dist apps/site/dist/play
+          echo "Demo copied to apps/site/dist/play"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

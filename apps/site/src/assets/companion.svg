@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Game Learning companion</title>
+  <!-- The companion (general look, happy), from apps/desktop/src/renderer/src/Companion.tsx -->
+  <ellipse cx="100" cy="188" rx="46" ry="7" fill="#000" opacity="0.35"/>
+  <path d="M100 42 Q98 30 104 22" stroke="#3b2a1a" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="106" cy="18" r="9" fill="#fff4c2" stroke="#3b2a1a" stroke-width="4"/>
+  <path d="M100 40 C150 40 172 84 170 122 C168 160 138 176 100 176 C62 176 32 160 30 122 C28 84 50 40 100 40 Z" fill="#f4b942" stroke="#3b2a1a" stroke-width="6"/>
+  <ellipse cx="100" cy="140" rx="44" ry="28" fill="#ffe3a1"/>
+  <ellipse cx="62" cy="124" rx="10" ry="6" fill="#f28c8c" opacity="0.7"/>
+  <ellipse cx="138" cy="124" rx="10" ry="6" fill="#f28c8c" opacity="0.7"/>
+  <path d="M66 100 Q78 86 90 100" stroke="#1e2a4a" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M110 100 Q122 86 134 100" stroke="#1e2a4a" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M84 124 Q100 144 116 124 Z" fill="#3b2a1a"/>
+  <g fill="#fff4c2">
+    <path d="M30 40 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
+    <path d="M168 54 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z"/>
+    <path d="M160 150 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z"/>
+  </g>
+</svg>
