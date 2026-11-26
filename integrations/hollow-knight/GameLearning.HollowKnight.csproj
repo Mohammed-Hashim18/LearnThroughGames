@@ -33,6 +33,9 @@
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(HollowKnightManaged)\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(HollowKnightManaged)\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(HollowKnightManaged)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <!-- The companion's particles (trail, sparkles, puffs) and the game's own menu sounds. -->
+    <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(HollowKnightManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(HollowKnightManaged)\UnityEngine.AudioModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(HollowKnightManaged)\UnityEngine.TextRenderingModule.dll" Private="false" />
     <!-- InControl (controller input) lives in the game's first-pass assembly. -->
     <Reference Include="Assembly-CSharp-firstpass" HintPath="$(HollowKnightManaged)\Assembly-CSharp-firstpass.dll" Private="false" />

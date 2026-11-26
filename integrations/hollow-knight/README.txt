@@ -4,6 +4,8 @@ Game Learning - Hollow Knight mod
 When the Knight dies, the game pauses and shows a study question.
 A right answer gives Geo in the game. Works in full screen and with a controller.
 A small companion floats next to the Knight and cheers you on.
+To move it to a corner or hide it: Options > Mods > Game Learning >
+"Where the companion is".
 
 You need
 --------
