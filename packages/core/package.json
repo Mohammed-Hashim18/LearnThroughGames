@@ -6,7 +6,8 @@
   "description": "Domain logic with no IO: sessions, mechanics, challenges, grading, rewards, spaced repetition",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./voice": "./src/voice.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
