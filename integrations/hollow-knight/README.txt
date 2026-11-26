@@ -22,6 +22,9 @@ Install
    and press Jump. Attack = answer later. Dash or H = hint (when hints
    are on). (Your own game controls.)
 
+Arabic on the question card uses the Amiri font (SIL Open Font License 1.1,
+included in GameLearning.dll; its license is Amiri-OFL.txt in this zip).
+
 Without Lumafly
 ---------------
 Copy GameLearning.dll to:

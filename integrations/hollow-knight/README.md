@@ -38,6 +38,16 @@ These are your own Hollow Knight bindings. After answering, the result shows for
 
 Arabic is shaped and laid out right to left by the mod itself (`src/ArabicText.cs`), because Unity's built-in text cannot.
 
+### The card's look
+
+The card is drawn to feel like part of Hollow Knight: a dark, slightly blue translucent card with a thin pale frame, a fleur on its top and bottom lines, white text in the game's serif fonts, choices as plain lines with their key number, the chosen one marked by a small pointer and a soft glow. Its title says why it appeared ("After the fall", "At the bench", "A new land", "Before the battle", "A question"). After an answer: a soft gold verdict (right) or a muted pale red one (wrong) with the right answer, the explanation and, when the hub sends one, a memory tip. Lessons use the same card; facts while loading and the study break look like the game's area titles (centred text with a thin flourish, no box). The card fades and rises in (not with **Reduce motion**); the answer card fades out. **High contrast** keeps a solid black card, white text and a bright yellow choice.
+
+- **Fonts.** Latin text uses the game's own fonts, found in the running game (the Modding API's `MenuResources`, or by name): **Trajan** for titles and **Perpetua** for text. They are the game's, so the mod does not ship them. The game's fonts have no Arabic letters, so Arabic uses **Amiri** 1.003 (a classical Naskh, SIL OFL 1.1, from [aliftype/amiri](https://github.com/aliftype/amiri)), embedded in the DLL (`fonts/`, with its license). Unity can only make a font from a file, so the mod writes it to `%TEMP%\GameLearning\` and loads it with `new Font(path)`; if Unity falls back to its default font instead (it measures the same), the card keeps the default font, as before. Arabic shaping is unchanged.
+- **Art.** The frame (9-slice), fleurs, pointer, divider and glow are original drawings in the game's style, rendered to `art/card-*.png` by `node scripts/hk-card-art.mjs` and embedded in the DLL. If the game's own dialogue fleurs (`dialogue_fleur_top/bottom`) are loaded as sprites, the mod uses them instead (switch: `UseGameOrnaments` in `src/CardStyle.cs`).
+- **Log.** `ModLog.txt` lists what was found: lines starting with `card:` (the fonts in the game, the title, text and Arabic fonts used, the ornament sprites seen). Anything that fails falls back to the plain look; the card is always shown.
+- **Preview without the game.** `node scripts/hk-card-preview.mjs` screenshots `scripts/hk-card-preview.html` (the same sizes, colours, art and fonts, with Perpetua and Perpetua Titling from Windows standing in for the game's fonts) to `%TEMP%\hk-card-preview\`: questions, hints, right and wrong answers, a lesson, facts, a study break and high contrast, in English and Arabic.
+- **Code.** `src/CardLayout.cs` has the sizes and the layout math (card size, 9-slice, choice columns mirrored for Arabic, fleurs, fades); it has no game code and is unit-tested. `src/CardStyle.cs` loads the fonts and art and draws them; `src/QuestionCard.cs` lays out and draws the card.
+
 Prefer the app's window instead? Set `"questionScreen": "overlay"` in the settings file (tray icon → Open settings file).
 
 ## Install (players)
@@ -72,5 +82,8 @@ If the game is not in the default Steam folder, add
 | `src/HubConnection.cs`   | WebSocket client, discovery file, pairing, reconnect |
 | `src/QuestionCard.cs`    | The question card: drawing, input, pausing the game  |
 | `src/ArabicText.cs`      | Joins Arabic letters and lays them out right to left |
+| `src/CardLayout.cs`      | The card's sizes and layout math (unit-tested)       |
+| `src/CardStyle.cs`       | The card's fonts, frame, fleurs and pointer          |
+| `fonts/`                 | Amiri (Arabic font) and its license (OFL 1.1)        |
 | `src/Effects.cs`         | Applies effects and reports `effect.result`          |
 | `src/MainThreadPump.cs`  | Runs work on Unity's main thread                     |
