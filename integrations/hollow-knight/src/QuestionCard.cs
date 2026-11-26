@@ -21,6 +21,8 @@ internal sealed class QuestionCard : MonoBehaviour
     /// <summary>Default 8 s gives 3.6 s after a right answer and 6 s after a wrong one (Jump closes sooner).</summary>
     private float FeedbackSeconds => ((float?)_hub?.Settings?["feedbackSeconds"] ?? 8f) * 0.45f;
     private float WrongFeedbackSeconds => ((float?)_hub?.Settings?["feedbackSeconds"] ?? 8f) * 0.75f;
+    /// <summary>Extra reading time when a wrong answer comes with a memory tip.</summary>
+    private const float TipExtraSeconds = 4f;
     private bool _contrastFor;
     /// <summary>Safety net: never keep the game paused longer than this.</summary>
     private const float MaxOpenSeconds = 120f;
@@ -268,9 +270,13 @@ internal sealed class QuestionCard : MonoBehaviour
         var text = _correct ? Word("right") : miss + " " + Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
         var explanation = (string?)message["explanation"];
         _feedbackText = string.IsNullOrEmpty(explanation) ? text : text + "\n" + explanation;
+        // After a wrong answer: the memory tip, when the question has one (and a little more time to read it).
+        var tip = _correct ? null : (string?)message["tip"];
+        if (!string.IsNullOrEmpty(tip)) _feedbackText += "\n" + Word("tip") + " " + tip;
         _showingFeedback = true;
         _challengeId = null;
-        _feedbackUntil = Time.realtimeSinceStartup + (_correct ? FeedbackSeconds : WrongFeedbackSeconds);
+        _feedbackUntil = Time.realtimeSinceStartup + (_correct ? FeedbackSeconds : WrongFeedbackSeconds)
+            + (string.IsNullOrEmpty(tip) ? 0f : TipExtraSeconds);
         _layoutFor = -1;
     }
 
@@ -637,6 +643,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["right"] = ("أحسنت! إجابة صحيحة.", "Well done! That's right."),
         ["wrong"] = ("ليست هذه.", "Not quite."),
         ["answerIs"] = ("الإجابة:", "The answer:"),
+        ["tip"] = ("فكرة تساعدك على التذكّر:", "Memory tip:"),
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
         ["hintKey"] = ("تلميحات متبقية {n}، اطلبها بالاندفاع أو H", "Hints left: {n}. Dash or H for a hint."),

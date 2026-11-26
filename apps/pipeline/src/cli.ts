@@ -20,11 +20,24 @@ import { questions } from './steps/questions.ts';
 import { read } from './steps/read.ts';
 import { review } from './steps/review.ts';
 import { rework } from './steps/rework.ts';
+import { tips } from './steps/tips.ts';
 import { verify } from './steps/verify.ts';
 
 // `all` runs them in this order. `audio` needs a text-to-speech model; `balance` and `check` are offline.
 // `review` checks questions after they exist (and after `balance`, so it sees the final order).
-const STEPS = { read, facts, rework, verify, questions, balance, review, audio, check } as const;
+// `tips` writes a memory tip per question (shown after a wrong answer), checked by a second model.
+const STEPS = {
+  read,
+  facts,
+  rework,
+  verify,
+  questions,
+  balance,
+  review,
+  tips,
+  audio,
+  check,
+} as const;
 type StepName = keyof typeof STEPS;
 
 loadEnv();
@@ -37,7 +50,7 @@ let voiceInstance: TtsProvider | undefined;
 const program = new Command()
   .name('gl-pipeline')
   .description(
-    'Turn a book into a content pack: read → facts → rework → verify → questions → balance → review → audio → check',
+    'Turn a book into a content pack: read → facts → rework → verify → questions → balance → review → tips → audio → check',
   )
   .argument('<step>', `one of: ${Object.keys(STEPS).join(', ')}, all`)
   .requiredOption('-p, --pack <dir>', 'content pack folder (contains pack.json)')

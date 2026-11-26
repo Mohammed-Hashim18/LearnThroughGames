@@ -181,6 +181,22 @@ body,
   font-size: 18px;
   line-height: 1.7;
 }
+.memory-tip {
+  margin-block-start: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgb(120 200 255 / 10%);
+  border-inline-start: 4px solid #7cc8ff;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.memory-tip-title {
+  color: #7cc8ff;
+  font-weight: 700;
+}
+.memory-tip-title::after {
+  content: ":";
+}
 .learn-more-title {
   color: #e8c46a;
   font-weight: 700;

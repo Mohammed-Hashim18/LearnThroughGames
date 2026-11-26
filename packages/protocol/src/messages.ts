@@ -249,6 +249,11 @@ export const FeedbackMessage = z.object({
   timedOut: z.boolean().optional(),
   /** After a wrong answer: the part of the lesson that teaches it (Markdown). */
   learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
+  /**
+   * After a wrong answer: a short memory tip (a mnemonic, a vivid comparison, a little trick)
+   * that helps remember the right answer next time, when the question has one.
+   */
+  tip: z.string().optional(),
 });
 
 /**

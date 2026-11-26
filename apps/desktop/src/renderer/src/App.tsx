@@ -641,6 +641,14 @@ function FeedbackCard(props: {
         </div>
       )}
       <div className="explanation">{feedback.explanation}</div>
+      {feedback.tip && (
+        <div className="memory-tip" data-testid="memory-tip">
+          <span className="memory-tip-title">
+            <Lightbulb size="1em" aria-hidden className="icon" /> {t(lang, 'tip')}
+          </span>{' '}
+          {feedback.tip}
+        </div>
+      )}
       {feedback.learnMore && (
         <div className="learn-more">
           <div className="learn-more-title">

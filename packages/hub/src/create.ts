@@ -39,6 +39,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   dailyGoal?: number;
   /** Hints per question (0 = none). */
   hints?: number;
+  /** After a wrong answer, show the question's memory tip when it has one (default true). */
+  memoryTips?: boolean;
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -114,6 +116,7 @@ function liveOptions(
     dailyGoal: options.dailyGoal ?? 0,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
+    memoryTips: options.memoryTips ?? true,
     studyBreak:
       options.studyBreak && options.studyBreak.everyMinutes > 0
         ? {

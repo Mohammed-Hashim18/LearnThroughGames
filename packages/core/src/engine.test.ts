@@ -209,4 +209,29 @@ describe('Engine', () => {
     });
     expect(right[0]?.message).not.toHaveProperty('learnMore');
   });
+
+  it('sends the memory tip after a wrong answer only, unless memory tips are off', () => {
+    const tipped = { ...(questions[0] as Question), tip: 'الخلية مثل الطوبة في البيت.' };
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'ar' },
+      questions: [tipped],
+      store: new MemoryProgressStore(),
+      mechanics: [new DeathRecovery({ cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello([]));
+    const answer = (index: number) => {
+      engine.handleGameEvent('sim', died());
+      return engine.handleAnswer({
+        type: 'answer',
+        challengeId: engine.activeChallenge?.id ?? '',
+        answer: { kind: 'choice', index },
+      })[0]?.message;
+    };
+
+    expect(answer(0)).toMatchObject({ correct: false, tip: 'الخلية مثل الطوبة في البيت.' });
+    expect(answer(1)).not.toHaveProperty('tip');
+    engine.reconfigure({ memoryTips: false });
+    expect(answer(0)).not.toHaveProperty('tip');
+  });
 });

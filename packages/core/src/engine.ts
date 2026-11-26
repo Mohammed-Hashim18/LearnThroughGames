@@ -79,6 +79,8 @@ export interface EngineOptions {
   hints?: number;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
+  /** After a wrong answer, send the question's memory tip when it has one (default true). */
+  memoryTips?: boolean;
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
@@ -117,7 +119,14 @@ interface ActiveChallenge {
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'memoryTips'
 >;
 
 export class Engine {
@@ -575,6 +584,9 @@ export class Engine {
         rewards,
         ...(timedOut ? { timedOut: true } : {}),
         ...(correct ? {} : learnMoreFor(question, this.#options.lessons ?? [])),
+        ...(!correct && question.tip && this.#options.memoryTips !== false
+          ? { tip: question.tip }
+          : {}),
       },
     });
     out.push({ to: 'clients', message: this.state() });

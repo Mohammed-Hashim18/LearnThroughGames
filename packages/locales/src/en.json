@@ -9,6 +9,7 @@
     "wrong": "Not quite, that’s okay",
     "rightAnswer": "Right answer",
     "learnMore": "Learn more",
+    "tip": "Memory tip",
     "listen": "Listen again",
     "reward": "Reward",
     "later": "Later",
@@ -116,6 +117,7 @@
       "showWindowOnStart": "Open the main window when the app starts",
       "answerSeconds": "Seconds to answer (0 = no limit)",
       "hints": "Hints per question (0 = none)",
+      "memoryTips": "Memory tips after a wrong answer",
       "askOnDeath": "After a death",
       "askAtBench": "At a bench",
       "askOnNewArea": "On entering a new area",
@@ -247,7 +249,8 @@
       "break": "Study break",
       "skip": "End the break",
       "timeup": "Time's up",
-      "hint": "💡 Hint"
+      "hint": "💡 Hint",
+      "tip": "💡 Memory tip"
     },
     "pairing": {
       "title": "Connect a phone",
@@ -282,6 +285,7 @@
     "hint": ["Here's a little hint from me.", "Let me help you a bit."],
     "lesson": ["Let's read this together.", "This part is interesting!"],
     "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"],
-    "factIntro": "Did you know?"
+    "factIntro": "Did you know?",
+    "tipIntro": "A little trick to remember it:"
   }
 }

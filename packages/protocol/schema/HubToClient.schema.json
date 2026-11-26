@@ -403,6 +403,9 @@
           },
           "required": ["title", "body"],
           "additionalProperties": false
+        },
+        "tip": {
+          "type": "string"
         }
       },
       "required": ["type", "challengeId", "correct", "correctAnswer", "explanation", "rewards"],

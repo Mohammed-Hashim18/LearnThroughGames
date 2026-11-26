@@ -25,6 +25,7 @@ const FIELD_GROUP: Record<string, string> = {
   autoUpdate: 'play',
   answerSeconds: 'play',
   hints: 'play',
+  memoryTips: 'play',
   askOnDeath: 'when',
   askAtBench: 'when',
   askOnNewArea: 'when',
