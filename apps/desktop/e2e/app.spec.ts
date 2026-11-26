@@ -71,7 +71,11 @@ test.beforeEach(async ({ browserName: _ }, info) => {
 });
 
 test.afterEach(async () => {
-  await app?.close();
+  if (!app) return;
+  // Closing can hang on CI (e.g. while the voice worker shuts down); never let it fail the run.
+  const closed = app.close().then(() => true);
+  const timedOut = new Promise<false>((r) => setTimeout(() => r(false), 10_000));
+  if (!(await Promise.race([closed, timedOut]))) app.process().kill();
 });
 
 test('the main window opens with the pack and no game', async () => {
