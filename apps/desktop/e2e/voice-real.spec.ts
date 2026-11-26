@@ -177,7 +177,12 @@ test('the whole way: microphone, speech model, answer graded', async () => {
       '--use-fake-device-for-media-stream',
       `--use-file-for-fake-audio-capture=${wav}%noloop`,
     ],
-    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: examplePack, GL_VOICE_MODELS: models },
+    env: {
+      ...process.env,
+      GAME_LEARNING_HOME: home,
+      GL_PACK: examplePack,
+      GL_VOICE_MODELS: models,
+    },
   });
   try {
     let overlay: Page | undefined;
@@ -210,7 +215,12 @@ test('the whole way: microphone, speech model, answer graded', async () => {
     for (let n = 0; ; n++) {
       expect(n).toBeLessThan(30);
       game.send(
-        JSON.stringify({ type: 'event', id: `d${n}`, name: 'player.died', at: '2026-01-01T00:00:00Z' }),
+        JSON.stringify({
+          type: 'event',
+          id: `d${n}`,
+          name: 'player.died',
+          at: '2026-01-01T00:00:00Z',
+        }),
       );
       await expect(card.locator('.prompt')).toBeVisible();
       if (await card.locator('.mic').count()) break;
