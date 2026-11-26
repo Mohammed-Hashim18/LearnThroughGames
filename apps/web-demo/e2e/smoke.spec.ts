@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { cannedAnswer, KEPT_PROMPTS, NOTES } from './gemini-fixtures.ts';
 
-// A fresh browser profile: no progress yet, so the engine asks the pack's first question
-// ("The Sun is a star." → True) the first time the player falls.
+// A fresh browser profile: no progress yet. The engine mixes new questions a little; tests fix
+// its random so the first fall asks the pack's first question ("The Sun is a star." → True).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as { __demoRandom?: () => number }).__demoRandom = () => 0;
+  });
+});
 
 test('play, fall into a pit, answer the question, get the reward', async ({ page }) => {
   await page.goto('./?lang=en');
