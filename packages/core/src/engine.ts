@@ -152,7 +152,9 @@ export class Engine {
 
   constructor(options: EngineOptions) {
     this.#options = options;
-    this.#scheduler = new QuestionScheduler(options.questions, options.store);
+    this.#scheduler = new QuestionScheduler(options.questions, options.store, {
+      ...(options.random ? { random: options.random } : {}),
+    });
     this.#clock = options.clock ?? (() => new Date());
     this.#newId = options.newId ?? (() => crypto.randomUUID());
   }

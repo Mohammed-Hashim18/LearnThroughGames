@@ -95,6 +95,7 @@ describe('engine and surfaces', () => {
       { ...base, id: 'tf', type: 'true-false', prompt: 'True?', answer: true },
     ];
     const engine = new Engine({
+      random: () => 0,
       pack: { id: 'p', title: 'P', language: 'en' },
       questions,
       store: new MemoryProgressStore(),
