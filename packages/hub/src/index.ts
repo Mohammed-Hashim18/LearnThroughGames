@@ -6,6 +6,7 @@ export {
   type Triggers,
   warmedUpRecently,
 } from './create.ts';
+export { SESSION_HEADER } from './http-bridge.ts';
 export { checkPin, clearPin, hasPin, setPin } from './lock.ts';
 export { lanAddress, PhoneGateway, type PhoneGatewayOptions } from './phone-gateway.ts';
 export {

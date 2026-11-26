@@ -1,10 +1,11 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 import type { Engine, LiveEngineOptions, Outbound } from '@game-learning/core';
 import {
   ClientToHub,
+  type GameHello,
   GameToHub,
   Hello,
   type HubToClient,
@@ -13,6 +14,7 @@ import {
 } from '@game-learning/protocol';
 import { type Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { HttpGameBridge, sameToken } from './http-bridge.ts';
 
 export interface HubOptions {
   engine: Engine;
@@ -36,6 +38,11 @@ export interface HubOptions {
   log?: (message: string) => void;
   /** Settings shown in a game's own options menu (games that declare settingsMenu). */
   settingsMenu?: SettingsMenu;
+  /**
+   * A game connected over the HTTP bridge (no WebSocket, e.g. Luanti) that has not polled for
+   * this long counts as disconnected. Default 10 s.
+   */
+  httpGameTimeoutMs?: number;
 }
 
 /** What the app lets a game's options menu read and change. */
@@ -46,10 +53,16 @@ export interface SettingsMenu {
   set(key: string, value: unknown): boolean;
 }
 
+/** How the hub reaches a peer: a WebSocket, or the HTTP bridge's queue (games without WebSockets). */
+interface Link {
+  send(message: HubToClient | HubToGame): void;
+  close(code: number, reason: string): void;
+}
+
 type Peer =
   | {
       role: 'game';
-      socket: WebSocket;
+      link: Link;
       integrationId: string;
       showsChallenges: boolean;
       /** It shows the settings in its own menu, so it gets "settings" after every change. */
@@ -57,10 +70,12 @@ type Peer =
     }
   | {
       role: 'client';
-      socket: WebSocket;
+      link: Link;
       /** Remote screens (phones) get messages adapted to them, e.g. their own audio links. */
       rewrite?: (message: HubToClient) => HubToClient;
     };
+
+type GamePeer = Extract<Peer, { role: 'game' }>;
 
 const HELLO_TIMEOUT_MS = 5_000;
 
@@ -77,6 +92,7 @@ export class Hub {
   #http: Server | undefined;
   #discoveryPath: string | undefined;
   #ticker: ReturnType<typeof setInterval> | undefined;
+  #bridge: HttpGameBridge | undefined;
 
   constructor(options: HubOptions) {
     this.#options = options;
@@ -92,7 +108,23 @@ export class Hub {
 
   async start(): Promise<void> {
     const allowed = new Set(this.#options.allowedOrigins ?? []);
-    // One port for both: plain HTTP for audio files, WebSocket for the protocol.
+    this.#bridge = new HttpGameBridge(
+      {
+        token: this.token,
+        allowedOrigins: allowed,
+        log: this.#log,
+        connect: (hello, link) => {
+          const peer = this.#addGame(hello, { send: link.send, close: () => link.close() });
+          return {
+            message: (data) => this.#onGameMessage(peer, data),
+            disconnect: () => this.#removeGame(peer),
+          };
+        },
+      },
+      { timeoutMs: this.#options.httpGameTimeoutMs ?? 10_000 },
+    );
+    // One port for all: plain HTTP for audio files and games without WebSockets, WebSocket for
+    // the protocol.
     const http = createServer((req, res) => this.#serveHttp(req, res));
     // Listen first, then attach the WebSocket server: ws re-emits HTTP errors on itself, so a
     // busy port would otherwise throw from inside ws instead of rejecting here (and the app's
@@ -137,7 +169,8 @@ export class Hub {
   async stop(): Promise<void> {
     if (this.#ticker) clearInterval(this.#ticker);
     if (this.#discoveryPath) rmSync(this.#discoveryPath, { force: true });
-    for (const peer of this.#peers) peer.socket.close(1001, 'hub stopping');
+    this.#bridge?.closeAll();
+    for (const peer of this.#peers) peer.link.close(1001, 'hub stopping');
     await new Promise<void>((resolve) =>
       this.#server ? this.#server.close(() => resolve()) : resolve(),
     );
@@ -155,9 +188,13 @@ export class Hub {
     return `http://127.0.0.1:${this.port}/audio/${questionId}.wav?token=${this.token}`;
   }
 
-  /** GET /audio/<questionId>.wav?token=… — only ids, only from the audio folder, only with the token. */
+  /**
+   * GET /audio/<questionId>.wav?token=… — only ids, only from the audio folder, only with the token.
+   * /game/… — the HTTP bridge for games without WebSockets (http-bridge.ts).
+   */
   #serveHttp(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    if (this.#bridge && HttpGameBridge.handles(url.pathname)) return this.#bridge.handle(req, res);
     const match = /^\/audio\/([a-z0-9-]+)\.wav$/.exec(url.pathname);
     const dir = this.#options.audioDir;
     if (req.method !== 'GET' || !match?.[1] || !dir) return end(res, 404);
@@ -194,30 +231,12 @@ export class Hub {
         protocol: PROTOCOL_VERSION,
         sessionId: crypto.randomUUID(),
       } as const;
-      const { engine } = this.#options;
 
       if (hello.data.role === 'game') {
-        const integrationId = hello.data.integration.id;
-        const peer: Peer = {
-          role: 'game',
-          socket,
-          integrationId,
-          showsChallenges: engine.showsChallenges(hello.data),
-          settingsMenu: hello.data.capabilities.settingsMenu === true,
-        };
-        this.#peers.add(peer);
         send(socket, welcome);
-        this.#log(
-          `hub: game connected: ${hello.data.game.name} (${integrationId}), effects: ${hello.data.capabilities.effects.join(', ') || 'none'}`,
-        );
-        this.#dispatch(engine.gameConnected(hello.data));
-        if (peer.settingsMenu) this.#sendSettings(socket);
-        socket.on('message', (data) => this.#onGameMessage(peer, data));
-        socket.on('close', () => {
-          this.#peers.delete(peer);
-          this.#log(`hub: game disconnected: ${integrationId}`);
-          this.#dispatch(engine.gameDisconnected(integrationId));
-        });
+        const peer = this.#addGame(hello.data, socketLink(socket));
+        socket.on('message', (data) => this.#onGameMessage(peer, parse(data)));
+        socket.on('close', () => this.#removeGame(peer));
       } else {
         this.#addClient(socket, hello.data.client.name);
       }
@@ -237,7 +256,11 @@ export class Hub {
   }
 
   #addClient(socket: WebSocket, name: string, rewrite?: (message: HubToClient) => HubToClient) {
-    const peer: Peer = { role: 'client', socket, ...(rewrite ? { rewrite } : {}) };
+    const peer: Peer = {
+      role: 'client',
+      link: socketLink(socket),
+      ...(rewrite ? { rewrite } : {}),
+    };
     this.#peers.add(peer);
     send(socket, {
       type: 'welcome',
@@ -252,10 +275,36 @@ export class Hub {
     socket.on('close', () => this.#peers.delete(peer));
   }
 
-  #sendSettings(socket: WebSocket) {
+  /** A game said hello (over WebSocket or the HTTP bridge): the same path for both. */
+  #addGame(hello: GameHello, link: Link): GamePeer {
+    const { engine } = this.#options;
+    const integrationId = hello.integration.id;
+    const peer: GamePeer = {
+      role: 'game',
+      link,
+      integrationId,
+      showsChallenges: engine.showsChallenges(hello),
+      settingsMenu: hello.capabilities.settingsMenu === true,
+    };
+    this.#peers.add(peer);
+    this.#log(
+      `hub: game connected: ${hello.game.name} (${integrationId}), effects: ${hello.capabilities.effects.join(', ') || 'none'}`,
+    );
+    this.#dispatch(engine.gameConnected(hello));
+    if (peer.settingsMenu) this.#sendSettings(link);
+    return peer;
+  }
+
+  #removeGame(peer: GamePeer) {
+    if (!this.#peers.delete(peer)) return;
+    this.#log(`hub: game disconnected: ${peer.integrationId}`);
+    this.#dispatch(this.#options.engine.gameDisconnected(peer.integrationId));
+  }
+
+  #sendSettings(link: Link) {
     const menu = this.#options.settingsMenu;
     if (!menu) return;
-    send(socket, {
+    link.send({
       type: 'settings',
       values: menu.values(),
       locked: menu.locked(),
@@ -271,9 +320,9 @@ export class Hub {
     return existsSync(file) ? file : undefined;
   }
 
-  #onGameMessage(peer: Extract<Peer, { role: 'game' }>, raw: unknown) {
-    const message = GameToHub.safeParse(parse(raw));
-    if (!message.success) return send(peer.socket, badMessage(message.error.message));
+  #onGameMessage(peer: GamePeer, raw: unknown) {
+    const message = GameToHub.safeParse(raw);
+    if (!message.success) return peer.link.send(badMessage(message.error.message));
     const { engine } = this.#options;
     const data = message.data;
     if (data.type === 'event') {
@@ -282,12 +331,12 @@ export class Hub {
     } else if (data.type === 'settings.set') {
       const ok = this.#options.settingsMenu?.set(data.key, data.value) ?? false;
       this.#log(`hub: setting ${data.key} from the game ${ok ? 'saved' : 'refused'}`);
-      this.#sendSettings(peer.socket);
+      this.#sendSettings(peer.link);
     } else if (data.type === 'effect.result') {
       this.#log(`hub: effect ${data.effectId} ${data.status}`);
       this.#dispatch(engine.handleEffectResult(data));
     } else if (!peer.showsChallenges) {
-      send(peer.socket, badMessage('Answers need a "surface" in the hello capabilities'));
+      peer.link.send(badMessage('Answers need a "surface" in the hello capabilities'));
     } else {
       this.#dispatch(this.#fromScreen(data));
     }
@@ -295,7 +344,7 @@ export class Hub {
 
   #onClientMessage(peer: Extract<Peer, { role: 'client' }>, raw: unknown) {
     const message = ClientToHub.safeParse(parse(raw));
-    if (!message.success) return send(peer.socket, badMessage(message.error.message));
+    if (!message.success) return peer.link.send(badMessage(message.error.message));
     this.#dispatch(this.#fromScreen(message.data));
   }
 
@@ -314,7 +363,7 @@ export class Hub {
     this.#dispatch(this.#options.engine.reconfigure(changes));
     // Games with a settings menu also read some settings themselves (text size, the companion).
     for (const peer of this.#peers) {
-      if (peer.role === 'game' && peer.settingsMenu) this.#sendSettings(peer.socket);
+      if (peer.role === 'game' && peer.settingsMenu) this.#sendSettings(peer.link);
     }
   }
 
@@ -327,7 +376,7 @@ export class Hub {
         this.#log(`hub: asking the game for ${m.name} ${JSON.stringify(m.params)}`);
       for (const peer of this.#peers) {
         if (item.to === 'clients' && peer.role === 'client') {
-          send(peer.socket, peer.rewrite ? peer.rewrite(item.message) : item.message);
+          peer.link.send(peer.rewrite ? peer.rewrite(item.message) : item.message);
         }
         // Games with their own UI (e.g. a console game server) get questions like a screen.
         if (
@@ -336,14 +385,14 @@ export class Hub {
           peer.showsChallenges &&
           isForSurface(item.message)
         ) {
-          send(peer.socket, item.message);
+          peer.link.send(item.message);
         }
         if (
           item.to === 'game' &&
           peer.role === 'game' &&
           peer.integrationId === item.integrationId
         ) {
-          send(peer.socket, item.message);
+          peer.link.send(item.message);
         }
       }
     }
@@ -387,12 +436,13 @@ function send(socket: WebSocket, message: HubToClient | HubToGame) {
   if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
 }
 
-function badMessage(detail: string): HubToGame {
-  return { type: 'error', code: 'bad-message', message: detail.slice(0, 500) };
+function socketLink(socket: WebSocket): Link {
+  return {
+    send: (message) => send(socket, message),
+    close: (code, reason) => socket.close(code, reason),
+  };
 }
 
-function sameToken(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
+function badMessage(detail: string): HubToGame {
+  return { type: 'error', code: 'bad-message', message: detail.slice(0, 500) };
 }
