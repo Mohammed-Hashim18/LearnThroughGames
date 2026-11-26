@@ -169,6 +169,39 @@ test('the companion drops in when a save loads and changes into the game costume
   game.close();
 });
 
+test('the overlay hides its companion while the game draws its own (#93)', async () => {
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'hollow-knight', name: 'Hollow Knight mod', version: '0' },
+      game: { id: 'hollow-knight', name: 'Hollow Knight' },
+      capabilities: {
+        events: ['play.started', 'play.stopped'],
+        effects: [],
+        surface: { kind: 'in-game', input: ['keyboard'] },
+        companion: true,
+      },
+    }),
+  );
+  game.send(
+    JSON.stringify({ type: 'event', id: 'p1', name: 'play.started', at: new Date().toISOString() }),
+  );
+  // Long enough for the overlay's drop-in to have shown it.
+  await overlay.waitForTimeout(1_500);
+  await expect(overlay.locator('.companion')).toHaveCount(0);
+  game.close();
+});
+
 test('the companion tells a fact in its bubble when the overlay shows facts', {
   tag: '@own-settings',
 }, async () => {

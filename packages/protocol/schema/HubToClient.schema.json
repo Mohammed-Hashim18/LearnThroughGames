@@ -67,6 +67,9 @@
               },
               "playing": {
                 "type": "boolean"
+              },
+              "drawsCompanion": {
+                "type": "boolean"
               }
             },
             "required": ["integrationId", "gameName", "effects"],

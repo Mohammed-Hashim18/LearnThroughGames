@@ -105,6 +105,11 @@ export const GameHello = z.object({
      * "settings" (current values) and accepts "settings.set".
      */
     settingsMenu: z.boolean().optional(),
+    /**
+     * The game draws the companion character itself, next to the player (e.g. the Hollow Knight
+     * mod). Other screens may then hide their own companion while the player wants it in the game.
+     */
+    companion: z.boolean().optional(),
   }),
 });
 
@@ -254,6 +259,8 @@ export const SettingsMessage = z.object({
   type: z.literal('settings'),
   values: Data,
   locked: z.boolean(),
+  /** The content's language (BCP 47), for the game's own text before any question arrives. */
+  language: z.string().optional(),
 });
 
 /**
@@ -351,6 +358,8 @@ export const StateMessage = z.object({
       showsChallenges: z.boolean().optional(),
       /** In actual play (a save is loaded), not at a menu. Screens may greet the player then. */
       playing: z.boolean().optional(),
+      /** The game draws the companion itself (capabilities.companion, and it shows the questions). */
+      drawsCompanion: z.boolean().optional(),
     }),
   ),
   xp: z.number(),

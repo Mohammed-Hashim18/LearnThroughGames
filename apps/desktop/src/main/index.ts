@@ -1022,6 +1022,7 @@ function displayOf(settings: Settings) {
     feedbackSeconds: settings.feedbackSeconds,
     soundVolume: settings.sounds ? settings.soundVolume : 0,
     companion: settings.companion,
+    companionInGame: settings.companionInGame,
   };
 }
 

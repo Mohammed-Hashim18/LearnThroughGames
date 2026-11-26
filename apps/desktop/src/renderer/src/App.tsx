@@ -74,6 +74,7 @@ export function App() {
     feedbackSeconds: FEEDBACK_SECONDS,
     soundVolume: 0,
     companion: false,
+    companionInGame: true,
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
   // The message listener is set up once; it reads the current volume through a ref.
@@ -81,6 +82,7 @@ export function App() {
   soundVolume.current = display.soundVolume;
   const buddy = useCompanion(onHubMessage, {
     enabled: display.companion,
+    inGame: display.companionInGame,
     reduceMotion: display.reduceMotion,
     questionOnScreen: card !== undefined,
   });
