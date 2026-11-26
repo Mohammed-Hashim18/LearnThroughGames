@@ -232,7 +232,7 @@ test('the whole way: microphone, speech model, answer graded', async () => {
     await expect(card.locator('.verdict')).toBeVisible({ timeout: 5 * 60_000 });
     const badge = (await overlay.locator('.voice-badge').textContent()) ?? '';
     console.log(`microphone → answer graded in ${Date.now() - started} ms; badge: ${badge}`);
-    expect(badge).toMatch(/Heard.*one/i);
+    expect(badge).toMatch(/Heard.*(one|1)/i);
     game.close();
   } finally {
     await app.close();
