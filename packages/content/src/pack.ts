@@ -23,6 +23,9 @@ export class Pack {
   async manifest(): Promise<PackManifest> {
     return this.#read(PackManifest, 'pack.json');
   }
+  writeManifest(manifest: PackManifest) {
+    return this.#write(PackManifest, manifest, 'pack.json');
+  }
 
   /** Absolute path to the source file named in the manifest. */
   async sourceFile(): Promise<string> {

@@ -8,7 +8,9 @@
   "exports": {
     "./prompts": "./src/prompts.ts",
     "./balance": "./src/balance.ts",
-    "./draft-question": "./src/draft-question.ts"
+    "./draft-question": "./src/draft-question.ts",
+    "./make-pack": "./src/make-pack.ts",
+    "./fake-llm": "./src/fake-llm.ts"
   },
   "bin": {
     "gl-pipeline": "./src/cli.ts"

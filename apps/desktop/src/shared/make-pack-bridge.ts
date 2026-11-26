@@ -1,0 +1,134 @@
+/**
+ * "Make a pack from my notes" window ⇄ main process. The AI runs in the main process (the real
+ * pipeline steps); the window only sends the form and shows progress. The Gemini key goes one
+ * way (window → main) and is never sent back.
+ */
+
+export type NotesLanguage = 'ar' | 'en';
+
+/** Progress steps as the window shows them (`plan` is shown with `read`, `check` with the last). */
+export type MakePackPhase =
+  | 'read'
+  | 'plan'
+  | 'facts'
+  | 'lessons'
+  | 'verify'
+  | 'questions'
+  | 'review'
+  | 'audio'
+  | 'check';
+
+export type MakePackErrorCode =
+  | 'no-key'
+  | 'bad-key'
+  | 'quota'
+  | 'busy'
+  | 'network'
+  | 'too-short'
+  | 'too-long'
+  | 'too-few'
+  | 'bad-file'
+  | 'cancelled'
+  | 'locked'
+  | 'running'
+  | 'failed';
+
+export interface MakePackStatus {
+  language: NotesLanguage;
+  /** A parent's PIN locks making and switching packs. */
+  locked: boolean;
+  /** Where the Gemini key comes from (the key itself is never sent to the window). */
+  key: 'saved' | 'session' | 'env' | 'none';
+  /** Electron's safeStorage can encrypt on this PC. */
+  canSaveKey: boolean;
+  /** A voice can be added for packs in this language. */
+  voice: Record<NotesLanguage, boolean>;
+  running: boolean;
+  /** GL_FAKE_LLM=1: a fake AI answers (tests). */
+  testMode: boolean;
+}
+
+export interface MakePackRequest {
+  title: string;
+  language: NotesLanguage;
+  grade?: number;
+  ageRange?: string;
+  /** The notes, when no PDF is chosen. */
+  notes: string;
+  /** Use the PDF chosen with chooseFile. */
+  usePdf: boolean;
+  /** A newly typed key: saved encrypted, then used. Empty: use the saved one. */
+  key?: string;
+  voice: boolean;
+}
+
+export type ChosenFile =
+  | { kind: 'text'; name: string; text: string }
+  | { kind: 'pdf'; name: string; pages: number }
+  | { kind: 'error'; code: 'bad-file' | 'too-long' };
+
+export type MakePackProgress =
+  | { type: 'phase'; phase: MakePackPhase; state: 'active' | 'done' }
+  | { type: 'log'; phase: MakePackPhase; message: string };
+
+export interface MakePackSummary {
+  dir: string;
+  id: string;
+  title: string;
+  language: NotesLanguage;
+  lessons: number;
+  facts: number;
+  factsTaught: number;
+  questions: number;
+  types: Partial<Record<'multiple-choice' | 'true-false' | 'typed' | 'ordering' | 'matching', number>>;
+  lessonIssues: { high: number; low: number };
+  questionIssues: { high: number; low: number };
+  removedQuestions: number;
+  audio: number;
+  ms: number;
+}
+
+export type MakePackResult =
+  | { ok: true; summary: MakePackSummary }
+  | { ok: false; code: MakePackErrorCode };
+
+/** A pack made on this PC (listed in the main window). */
+export interface MyPack {
+  dir: string;
+  id: string;
+  title: string;
+  language: string;
+  lessons: number;
+  questions: number;
+  /** When it was made (ISO date). */
+  made: string;
+}
+
+export const MAKE_PACK_IPC = {
+  status: 'gl-make:status',
+  chooseFile: 'gl-make:choose-file',
+  saveKey: 'gl-make:save-key',
+  clearKey: 'gl-make:clear-key',
+  start: 'gl-make:start',
+  cancel: 'gl-make:cancel',
+  study: 'gl-make:study',
+  openFolder: 'gl-make:open-folder',
+  getKeyPage: 'gl-make:get-key-page',
+  progress: 'gl-make:progress',
+} as const;
+
+/** window.gameLearningMakePack in the "make a pack" window. */
+export interface MakePackBridge {
+  status(): Promise<MakePackStatus>;
+  chooseFile(): Promise<ChosenFile | undefined>;
+  saveKey(key: string): Promise<MakePackStatus>;
+  clearKey(): Promise<MakePackStatus>;
+  start(request: MakePackRequest): Promise<MakePackResult>;
+  cancel(): Promise<void>;
+  /** Studies the pack (the app restarts). */
+  study(dir: string): Promise<void>;
+  openFolder(dir: string): Promise<void>;
+  /** Opens Google AI Studio's key page in the browser. */
+  getKeyPage(): Promise<void>;
+  onProgress(listener: (progress: MakePackProgress) => void): () => void;
+}
