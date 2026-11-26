@@ -89,6 +89,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https:
 
 | Doc                                                                  | What it covers                                             |
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Website](https://mohammed-hashim18.github.io/LearnThroughGames/)    | All the docs below as a website, in English and Arabic     |
 | [User guide](docs/USER-GUIDE.md)                                     | Every feature and setting                                  |
 | [Roadmap](docs/ROADMAP.md)                                           | V1, V2, V3 and their phases                                |
 | [Architecture](docs/ARCHITECTURE.md) · [Protocol](docs/PROTOCOL.md)  | How the parts fit; how a game mod talks to the hub         |
