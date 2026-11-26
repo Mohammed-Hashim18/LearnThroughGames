@@ -26,6 +26,8 @@ export default defineConfig({
   renderer: {
     root: resolve(import.meta.dirname, 'src/renderer'),
     plugins: [react()],
+    // The speech-recognition worker (voice answers) is an ES module.
+    worker: { format: 'es' },
     build: {
       rollupOptions: {
         input: {

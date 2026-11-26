@@ -43,7 +43,17 @@
     "matchHint": "Choose its partner",
     "typeKeys": "Type, then press Enter",
     "hollow-knight:soul.grant": "soul",
-    "hollow-knight:shield": "seconds of shield"
+    "hollow-knight:shield": "seconds of shield",
+    "voiceAnswer": "Say it",
+    "voiceHow": "Press the mic or {hotkey}, then say the answer",
+    "voiceListening": "Listening… say your answer",
+    "voiceThinking": "Understanding…",
+    "voiceLoading": "Getting voice answers ready…",
+    "voiceDownloading": "Downloading the speech model, first time only: {done}/{total} MB",
+    "voiceHeard": "Heard",
+    "voiceMissed": "Didn't catch that, try again",
+    "voiceError": "Voice answers are not working (microphone or speech model)",
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
   },
   "home": {
     "player": "Player",
@@ -137,7 +147,10 @@
       "soundVolume": "Sound volume (0 to 1)",
       "companion": "Show the companion",
       "uiLanguage": "App language",
-      "companionPowers": "Companion's powers: soul and a short shield for right answers"
+      "companionPowers": "Companion's powers: soul and a short shield for right answers",
+      "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
+      "voiceModel": "Speech model",
+      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)"
     },
     "groups": {
       "play": "How to play",
@@ -146,7 +159,8 @@
       "rewards": "Rewards",
       "screen": "Screen and sound",
       "pack": "What to study",
-      "more": "More"
+      "more": "More",
+      "voice": "Voice answers"
     },
     "options": {
       "gentle": "Gentle (default)",
@@ -166,7 +180,10 @@
       "often": "Often",
       "auto": "Same as the content",
       "ar": "العربية",
-      "en": "English"
+      "en": "English",
+      "tiny": "Tiny (about 40 MB, fastest)",
+      "base": "Base (about 80 MB, recommended)",
+      "small": "Small (about 250 MB, best for Arabic, about 4 times slower)"
     }
   },
   "report": {

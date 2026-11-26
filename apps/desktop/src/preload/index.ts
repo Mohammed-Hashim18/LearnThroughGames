@@ -4,6 +4,8 @@ import {
   type DisplaySettings,
   IPC,
   type OverlayBridge,
+  type VoiceConfig,
+  type VoiceDownload,
   type XpBadgeMode,
 } from '../shared/bridge.ts';
 
@@ -12,6 +14,9 @@ const bridge: OverlayBridge & {
   onXpBadge(listener: (mode: XpBadgeMode) => void): () => void;
   onToggleXpBadge(listener: () => void): () => void;
   onDisplay(listener: (display: DisplaySettings) => void): () => void;
+  onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
+  onVoiceHotkey(listener: () => void): () => void;
+  onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -38,6 +43,21 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.toggleXpBadge, handler);
     return () => ipcRenderer.off(IPC.toggleXpBadge, handler);
   },
+  onVoiceConfig(listener) {
+    const handler = (_: unknown, config: VoiceConfig) => listener(config);
+    ipcRenderer.on(IPC.voiceConfig, handler);
+    return () => ipcRenderer.off(IPC.voiceConfig, handler);
+  },
+  onVoiceHotkey(listener) {
+    const handler = () => listener();
+    ipcRenderer.on(IPC.voiceHotkey, handler);
+    return () => ipcRenderer.off(IPC.voiceHotkey, handler);
+  },
+  onVoiceDownload(listener) {
+    const handler = (_: unknown, download: VoiceDownload) => listener(download);
+    ipcRenderer.on(IPC.voiceDownload, handler);
+    return () => ipcRenderer.off(IPC.voiceDownload, handler);
+  },
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),
@@ -45,6 +65,7 @@ const bridge: OverlayBridge & {
   hint: (challengeId) => ipcRenderer.send(IPC.hint, challengeId),
   setInteractive: (interactive) => ipcRenderer.send(IPC.interactive, interactive),
   setKeyboard: (on) => ipcRenderer.send(IPC.keyboard, on),
+  setVoiceReady: (ready) => ipcRenderer.send(IPC.voiceReady, ready),
 };
 
 contextBridge.exposeInMainWorld('gameLearning', bridge);
