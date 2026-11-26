@@ -1,0 +1,58 @@
+name: Web demo (GitHub Pages)
+
+# Builds the browser demo (apps/web-demo) and publishes it on GitHub Pages.
+# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web-demo/**"
+      - "packages/core/**"
+      - "packages/content/**"
+      - "packages/locales/**"
+      - "packages/protocol/**"
+      - "content/examples/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push replaces a waiting one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # The desktop app's Electron binary is not needed to build the web demo.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # base './' (the default) works at any address, e.g. https://<owner>.github.io/<repo>/
+      - run: pnpm --filter @game-learning/web-demo build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web-demo/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

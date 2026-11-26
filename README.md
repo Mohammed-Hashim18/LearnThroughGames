@@ -61,6 +61,7 @@ pnpm install
 pnpm test          # unit and end-to-end tests
 pnpm app           # start the app (it starts the hub)
 pnpm sim           # no game? a fake one: press d to "die"
+pnpm demo          # the browser demo (a tiny platformer, no game needed)
 pnpm mod:install   # build the Hollow Knight mod into the game's Mods folder
 pnpm pipeline all -p <pack>   # book or notes → content pack (needs a Gemini key in .env)
 ```
@@ -80,6 +81,7 @@ Other games (later) ─────┘   (WebSocket)          └── Phone (a
 | `packages/content`           | Content pack format: facts, lessons, questions.                                      |
 | `apps/desktop`               | Electron app: main window, overlay, companion, settings.                             |
 | `apps/pipeline`              | CLI that turns a book or notes into a content pack.                                  |
+| `apps/web-demo`              | Browser demo: a tiny platformer driven by the real engine.                           |
 | `integrations/hollow-knight` | Hollow Knight Modding API mod.                                                       |
 | `integrations/simulator`     | A fake game, to develop without owning one.                                          |
 

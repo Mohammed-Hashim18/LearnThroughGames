@@ -8,6 +8,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Added
 
+- **Web demo** (`apps/web-demo`): play in the browser, no install and no other game. A short original platformer where deaths, benches and doors bring questions, lessons and facts from the example packs (Arabic and English), driven by the real engine; progress stays in the browser. Published on GitHub Pages.
 - **The companion:** a small character in the overlay that drops in when a save loads, changes into a Hollow Knight-style costume, and reacts with moods and short lines (Arabic and English). Placeholder art.
 - **Arabic example pack** "عالم الحيوان المدهش": notes written for the project, turned into lessons, facts, questions and Arabic voice by the AI pipeline. New players on an Arabic Windows start with it.
 - **Companion powers** (#94): a right answer also refills soul and gives a 5-second shield in Hollow Knight (setting `companionPowers`).
