@@ -97,21 +97,56 @@ public class CompanionBrainTests
     }
 
     [Fact]
-    public void EntersInThreeStepsThenGreets()
+    public void FliesInThenChangesWhenItReachesTheKnightThenGreets()
     {
         var brain = Brain();
         brain.Enter(100f, animate: true);
-        Assert.Equal(CompanionPhase.Drop, brain.Phase(100.5f));
-        Assert.Equal(CompanionPhase.Dark, brain.Phase(100f + CompanionBrain.DropSeconds + 0.1f));
-        Assert.Equal(CompanionPhase.Reveal, brain.Phase(100f + CompanionBrain.DropSeconds + CompanionBrain.DarkSeconds + 0.1f));
+        Assert.Equal(CompanionPhase.Approach, brain.Phase(100.5f));
+        // Still flying while it is far: no change yet.
+        Assert.Equal(CompanionPhase.Approach, brain.Phase(102f));
         brain.Tick(101f, questionOnScreen: false);
         Assert.Null(brain.Line);
 
-        var shown = 100f + CompanionBrain.DropSeconds + CompanionBrain.DarkSeconds + CompanionBrain.RevealSeconds;
+        brain.Reached(102f);
+        Assert.Equal(CompanionPhase.Change, brain.Phase(102.1f));
+        var shown = 102f + CompanionBrain.ChangeSeconds;
         Assert.Equal(CompanionPhase.Shown, brain.Phase(shown));
         brain.Tick(shown, questionOnScreen: false);
         Assert.Equal(CompanionMood.Happy, brain.Mood);
         Assert.Equal("Let's play and learn together!", brain.Line);
+    }
+
+    [Fact]
+    public void ItFliesAShortWhileEvenWhenItStartsClose()
+    {
+        var brain = Brain();
+        brain.Enter(10f, animate: true);
+        brain.Reached(10.1f); // too soon: ignored
+        Assert.Equal(CompanionPhase.Approach, brain.Phase(10.2f));
+        brain.Reached(10f + CompanionBrain.MinApproachSeconds);
+        Assert.Equal(CompanionPhase.Change, brain.Phase(10f + CompanionBrain.MinApproachSeconds + 0.01f));
+    }
+
+    [Fact]
+    public void ItChangesAnywayIfItNeverReachesTheKnight()
+    {
+        var brain = Brain();
+        brain.Enter(0f, animate: true);
+        Assert.Equal(CompanionPhase.Change, brain.Phase(CompanionBrain.MaxApproachSeconds + 0.1f));
+        Assert.Equal(CompanionPhase.Shown, brain.Phase(CompanionBrain.MaxApproachSeconds + CompanionBrain.ChangeSeconds));
+        // Reaching it later changes nothing.
+        brain.Reached(CompanionBrain.MaxApproachSeconds + 2f);
+        Assert.Equal(CompanionPhase.Shown, brain.Phase(CompanionBrain.MaxApproachSeconds + 2.1f));
+    }
+
+    [Fact]
+    public void ANewSaveStartsANewArrival()
+    {
+        var brain = Brain();
+        brain.Enter(0f, animate: true);
+        brain.Reached(1f);
+        brain.Enter(50f, animate: true);
+        Assert.Equal(CompanionPhase.Approach, brain.Phase(51f));
     }
 
     [Fact]
@@ -276,12 +311,35 @@ public class CompanionMotionTests
     }
 
     [Fact]
-    public void TheDropStartsAboveAndLandsInPlace()
+    public void TheFlightStartsOffTheScreenBehindTheKnight()
     {
-        Assert.Equal(-100f, CompanionMotion.DropY(0f, -100f, 400f), 3);
-        Assert.Equal(400f, CompanionMotion.DropY(1f, -100f, 400f), 3);
-        // It overshoots a little before settling.
-        Assert.Contains(Enumerable.Range(1, 99), i => CompanionMotion.DropY(i / 100f, -100f, 400f) > 400f);
+        // Facing right: it comes from the top-left, off the screen.
+        var (x, y) = CompanionMotion.ApproachStart(heroFacingRight: true, half: 50f, width: 1920f, height: 1080f);
+        Assert.True(x < 0f && y > 1080f);
+        // Facing left: from the top-right.
+        (x, y) = CompanionMotion.ApproachStart(heroFacingRight: false, half: 50f, width: 1920f, height: 1080f);
+        Assert.True(x > 1920f && y > 1080f);
+    }
+
+    [Fact]
+    public void ItHasReachedTheKnightWhenCloseToItsPlace()
+    {
+        Assert.True(CompanionMotion.Reached((10f, 5f), (11f, 5.5f)));
+        Assert.False(CompanionMotion.Reached((0f, 0f), (5f, 5f)));
+    }
+
+    [Fact]
+    public void TheChangeSwellsFlashesAndSwapsLookAtThePeak()
+    {
+        var start = CompanionMotion.Change(0f);
+        var peak = CompanionMotion.Change(0.5f);
+        var end = CompanionMotion.Change(1f);
+        Assert.Equal(1f, start.Scale, 3);
+        Assert.False(start.NewLook);
+        Assert.True(peak.Scale > 1.2f && peak.Flash > 0.99f && peak.NewLook);
+        Assert.Equal(1f, end.Scale, 3);
+        Assert.Equal(0f, end.Flash, 3);
+        Assert.True(end.NewLook);
     }
 
     [Fact]
