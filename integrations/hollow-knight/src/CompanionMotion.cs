@@ -4,7 +4,8 @@ namespace GameLearning.HollowKnight;
 
 /// <summary>
 /// Where the in-game companion floats and how it moves (no Unity code, so it can be unit-tested).
-/// Screen positions here are GUI pixels: x to the right, y down from the top of the screen.
+/// It moves in world units (like the Knight); the pixel helpers below (bob, hop, sink, the
+/// entrance) are GUI pixels at the current screen size: x to the right, y down from the top.
 /// </summary>
 internal static class CompanionMotion
 {
@@ -12,13 +13,34 @@ internal static class CompanionMotion
     public const float BehindUnits = 1.4f;
     /// <summary>Above the Knight's centre (world units): about level with the top of its horns.</summary>
     public const float AboveUnits = 1.3f;
-    /// <summary>The companion's size at 1080p, in pixels.</summary>
-    public const float SizeAt1080 = 120f;
-    /// <summary>How quickly it catches up (per second); higher is snappier.</summary>
-    public const float FollowRate = 5f;
+    /// <summary>The companion's size at 1080p, in pixels (following the Knight).</summary>
+    public const float SizeAt1080 = 110f;
+    /// <summary>Smaller in the corner, out of the way.</summary>
+    public const float CornerScale = 0.7f;
+    /// <summary>The corner it stays in (viewport: 0,0 is the bottom left, 1,1 the top right).</summary>
+    public const float CornerViewportX = 0.07f;
+    public const float CornerViewportY = 0.15f;
     /// <summary>The float: one slow bob up and down, like the overlay's 3.2 s animation.</summary>
     public const float BobSeconds = 3.2f;
     public const float BobAt1080 = 8f;
+
+    /// <summary>
+    /// The spring's stiffness (per second) when close: it trails the Knight by about half a
+    /// second, like the game's own companions (Grimmchild, the weavers).
+    /// </summary>
+    public const float FollowOmega = 4.5f;
+    /// <summary>When far behind (a dash, a fall) it hurries: this stiffness at CatchUpUnits away.</summary>
+    public const float CatchUpOmega = 11f;
+    public const float CatchUpUnits = 6f;
+    /// <summary>Farther than this in one go (a respawn, a teleport): it vanishes in a puff and reappears.</summary>
+    public const float TeleportUnits = 12f;
+    /// <summary>It leans into the way it moves: degrees per unit/second, and at most this much.</summary>
+    public const float TiltPerSpeed = 1.6f;
+    public const float MaxTiltDegrees = 14f;
+    /// <summary>A faint trail behind it while it moves faster than this (units/second).</summary>
+    public const float TrailMinSpeed = 2f;
+    /// <summary>With a question card open it floats this far (0 to 1) toward the card's side.</summary>
+    public const float CardPull = 0.7f;
 
     /// <summary>The point to float to, in world units, from the Knight's position and facing.</summary>
     public static (float X, float Y) TargetWorld(float heroX, float heroY, bool facingRight) =>
@@ -27,24 +49,57 @@ internal static class CompanionMotion
     /// <summary>Unity's screen point (y up from the bottom) as a GUI point (y down from the top).</summary>
     public static (float X, float Y) ScreenToGui(float x, float y, float screenHeight) => (x, screenHeight - y);
 
-    /// <summary>One smoothing step toward the target that does not depend on the frame rate.</summary>
-    public static (float X, float Y) Follow((float X, float Y) current, (float X, float Y) target, float deltaSeconds)
+    /// <summary>
+    /// One step of a critically damped spring (no bounce, no overshoot from rest), solved exactly,
+    /// so it is stable at any frame time: a long frame lands it on the target, never past it.
+    /// </summary>
+    public static (float Position, float Velocity) SpringStep(float position, float velocity, float target, float omega, float deltaSeconds)
     {
-        var k = 1f - (float)Math.Exp(-FollowRate * Math.Max(0f, deltaSeconds));
-        return (current.X + (target.X - current.X) * k, current.Y + (target.Y - current.Y) * k);
+        if (!(deltaSeconds > 0f) || float.IsNaN(position) || float.IsNaN(velocity)) return (position, velocity);
+        var offset = position - target;
+        var decay = (float)Math.Exp(-omega * deltaSeconds);
+        var temp = (velocity + omega * offset) * deltaSeconds;
+        return (target + (offset + temp) * decay, (velocity - omega * temp) * decay);
     }
 
-    /// <summary>
-    /// Jump straight to the target instead of gliding: far away (a new room, the camera cut) or
-    /// the first frame it is shown.
-    /// </summary>
-    public static bool ShouldSnap((float X, float Y) current, (float X, float Y) target, float screenHeight)
+    /// <summary>The spring's stiffness for how far it is from where it wants to be: farther, faster.</summary>
+    public static float SpringOmega(float distance)
+    {
+        var t = Clamp01((distance - 1f) / (CatchUpUnits - 1f));
+        return FollowOmega + (CatchUpOmega - FollowOmega) * t;
+    }
+
+    /// <summary>The Knight moved so far at once that gliding there would look wrong.</summary>
+    public static bool IsTeleport((float X, float Y) current, (float X, float Y) target)
     {
         var dx = target.X - current.X;
         var dy = target.Y - current.Y;
-        var far = screenHeight * 0.45f;
-        return dx * dx + dy * dy > far * far;
+        return dx * dx + dy * dy > TeleportUnits * TeleportUnits;
     }
+
+    /// <summary>The lean in degrees (Unity: positive turns counter-clockwise): moving right leans right.</summary>
+    public static float Tilt(float velocityX) => Clamp(-velocityX * TiltPerSpeed, -MaxTiltDegrees, MaxTiltDegrees);
+
+    /// <summary>Trail particles per second at this speed (units/second).</summary>
+    public static float TrailRate(float speed) => speed < TrailMinSpeed ? 0f : Math.Min(40f, (speed - TrailMinSpeed) * 6f);
+
+    /// <summary>Where the card's side is (viewport x): the side of the screen the companion is on.</summary>
+    public static float CardSideViewportX(float selfViewportX) => selfViewportX < 0.5f ? 0.11f : 0.89f;
+
+    /// <summary>Part of the way from a to b (t from 0 to 1).</summary>
+    public static (float X, float Y) Toward((float X, float Y) a, (float X, float Y) b, float t)
+    {
+        t = Clamp01(t);
+        return (a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
+    }
+
+    /// <summary>Idle: every GlanceEvery seconds it glances the other way for a moment.</summary>
+    public const float GlanceEvery = 7f;
+    public const float GlanceSeconds = 0.9f;
+
+    /// <summary>Glancing the other way, after `idleSeconds` of quiet (no mood, the Knight still).</summary>
+    public static bool Glancing(float idleSeconds) =>
+        idleSeconds >= GlanceEvery && idleSeconds % GlanceEvery < GlanceSeconds;
 
     /// <summary>The gentle float, in pixels (negative is up).</summary>
     public static float Bob(float seconds, float scale) =>

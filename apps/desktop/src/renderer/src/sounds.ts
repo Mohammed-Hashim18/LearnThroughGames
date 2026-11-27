@@ -1,28 +1,19 @@
 /**
- * Short feedback sounds, made with the Web Audio API (issue #8). No sound files: nothing to
- * download or license, and they work offline. Each sound is a few soft notes with a smooth
- * start and end, so they never click or startle.
+ * Short feedback sounds (issue #8). Right and wrong answers play two bundled clips from Kenney's
+ * Interface Sounds (CC0, see sounds/README.md), so they work offline. The reward sparkle is made
+ * with the Web Audio API: a few soft notes with a smooth start and end, so it never clicks.
  */
 export type SoundKind = 'correct' | 'wrong' | 'reward';
 
+const CLIPS: Partial<Record<SoundKind, string>> = {
+  correct: new URL('./sounds/confirmation_001.ogg?no-inline', import.meta.url).href,
+  wrong: new URL('./sounds/error_002.ogg?no-inline', import.meta.url).href,
+};
+
 /** Notes: frequency (Hz), start and length (seconds). */
-const SOUNDS: Record<SoundKind, { wave: OscillatorType; notes: [number, number, number][] }> = {
-  // Two rising notes (C5 → G5): "well done".
-  correct: {
-    wave: 'triangle',
-    notes: [
-      [523.25, 0, 0.12],
-      [783.99, 0.1, 0.22],
-    ],
-  },
-  // Two soft falling low notes: "not this time", gentle on purpose.
-  wrong: {
-    wave: 'sine',
-    notes: [
-      [329.63, 0, 0.16],
-      [261.63, 0.14, 0.26],
-    ],
-  },
+const SOUNDS: Partial<
+  Record<SoundKind, { wave: OscillatorType; notes: [number, number, number][] }>
+> = {
   // A quick sparkle (C6 E6 G6) when an in-game reward arrives.
   reward: {
     wave: 'triangle',
@@ -40,9 +31,17 @@ let context: AudioContext | undefined;
 export function playSound(kind: SoundKind, volume: number): void {
   if (volume <= 0) return;
   try {
+    const clip = CLIPS[kind];
+    if (clip) {
+      const audio = new Audio(clip);
+      audio.volume = Math.min(volume, 1);
+      void audio.play().catch(() => {});
+      return;
+    }
+    const sound = SOUNDS[kind];
+    if (!sound) return;
     context ??= new AudioContext();
     const ctx = context;
-    const sound = SOUNDS[kind];
     const start = ctx.currentTime + 0.01;
     for (const [frequency, at, length] of sound.notes) {
       const oscillator = ctx.createOscillator();

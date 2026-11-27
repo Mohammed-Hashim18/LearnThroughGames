@@ -152,6 +152,7 @@
       "soundVolume": "Sound volume (0 to 1)",
       "companion": "Show the companion",
       "companionInGame": "Draw the companion inside the game (works in full screen; off: on the app window)",
+      "companionPlace": "Where the companion is in the game",
       "uiLanguage": "App language",
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
@@ -189,7 +190,10 @@
       "en": "English",
       "tiny": "Tiny (about 40 MB, fastest)",
       "base": "Base (about 80 MB, recommended)",
-      "small": "Small (about 250 MB, best for Arabic, about 4 times slower)"
+      "small": "Small (about 250 MB, best for Arabic, about 4 times slower)",
+      "follow": "Follows your character",
+      "corner": "In a corner of the screen",
+      "hidden": "Hidden"
     }
   },
   "report": {

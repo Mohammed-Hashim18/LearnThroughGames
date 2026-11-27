@@ -11,7 +11,7 @@
     <RootNamespace>GameLearning.HollowKnight</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <!-- The tests are their own project (tests/): none of its files belong to the mod. -->
@@ -33,6 +33,9 @@
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(HollowKnightManaged)\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(HollowKnightManaged)\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(HollowKnightManaged)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <!-- The companion's particles (trail, sparkles, puffs) and the game's own menu sounds. -->
+    <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(HollowKnightManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(HollowKnightManaged)\UnityEngine.AudioModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(HollowKnightManaged)\UnityEngine.TextRenderingModule.dll" Private="false" />
     <!-- InControl (controller input) lives in the game's first-pass assembly. -->
     <Reference Include="Assembly-CSharp-firstpass" HintPath="$(HollowKnightManaged)\Assembly-CSharp-firstpass.dll" Private="false" />
@@ -43,13 +46,19 @@
     <EmbeddedResource Include="art/*.png" LogicalName="GameLearning.art.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The question card's Arabic font: Amiri 1.003 (SIL OFL 1.1, github.com/aliftype/amiri); its licence ships with it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="fonts/Amiri-Regular.ttf" LogicalName="GameLearning.fonts.Amiri-Regular.ttf" />
+    <EmbeddedResource Include="fonts/Amiri-OFL.txt" LogicalName="GameLearning.fonts.Amiri-OFL.txt" />
+  </ItemGroup>
+
   <Target Name="InstallMod" AfterTargets="Build" Condition="'$(InstallMod)' == 'true'">
     <MakeDir Directories="$(HollowKnightManaged)\Mods\GameLearning" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(HollowKnightManaged)\Mods\GameLearning" />
     <Message Importance="high" Text="Installed to $(HollowKnightManaged)\Mods\GameLearning" />
   </Target>
 
-  <!-- Release zip for players (pnpm mod:zip): GameLearning.dll + README.txt → bin/GameLearning-HollowKnight-<version>.zip -->
+  <!-- Release zip for players (pnpm mod:zip): GameLearning.dll + README.txt + Amiri-OFL.txt → bin/GameLearning-HollowKnight-<version>.zip -->
   <Target Name="ZipMod" AfterTargets="Build" Condition="'$(ZipMod)' == 'true'">
     <PropertyGroup>
       <ZipStage>$(BaseIntermediateOutputPath)zip\</ZipStage>
@@ -58,6 +67,7 @@
     <RemoveDir Directories="$(ZipStage)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ZipStage)" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\README.txt" DestinationFolder="$(ZipStage)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\fonts\Amiri-OFL.txt" DestinationFolder="$(ZipStage)" />
     <ZipDirectory SourceDirectory="$(ZipStage)" DestinationFile="$(ZipFile)" Overwrite="true" />
     <Message Importance="high" Text="Mod zip: $(ZipFile)" />
   </Target>

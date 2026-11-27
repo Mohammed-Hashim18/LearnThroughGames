@@ -35,6 +35,8 @@ public sealed class GameLearningMod : Mod, IMenuMod
 
         ModHooks.AfterPlayerDeadHook += OnPlayerDied;
         ModHooks.SetPlayerBoolHook += OnSetPlayerBool;
+        ModHooks.TakeHealthHook += OnTakeHealth;
+        ModHooks.BeforeAddHealthHook += OnAddHealth;
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
         On.HealthManager.Start += OnEnemyStart;
         On.GameManager.BeginSceneTransition += OnSceneTransition;
@@ -52,6 +54,19 @@ public sealed class GameLearningMod : Mod, IMenuMod
     }
 
     private void OnPlayerDied() => _hub?.SendEvent("player.died");
+
+    // ── The companion reacts to the Knight: flinches when hit, glows on a heal (cosmetic only) ──
+    private static int OnTakeHealth(int damage)
+    {
+        if (damage > 0) Companion.Instance?.HeroHurt();
+        return damage;
+    }
+
+    private static int OnAddHealth(int amount)
+    {
+        if (amount > 0) Companion.Instance?.HeroHealed();
+        return amount;
+    }
 
     // ── NPCs: talking to someone may bring a fact (shown in our banner, not in their words:
     //    the game's dialogue font has no Arabic letters) ─────────────────────────

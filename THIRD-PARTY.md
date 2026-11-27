@@ -21,6 +21,8 @@ Game Learning is built on open-source work. This file lists what ships with the 
 
 **Speech model (downloaded, not shipped):** voice answers download OpenAI's **Whisper** (`tiny`, `base` or `small`) as converted to ONNX by Hugging Face's onnx-community ([onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base)). Whisper's code and weights are under the **MIT** license.
 
+The overlay bundles two clips from [Kenney’s Interface Sounds](https://kenney.nl/assets/interface-sounds) under CC0 1.0. See the [sound credits](apps/desktop/src/renderer/src/sounds/README.md).
+
 ## In the content pipeline (not shipped to players)
 
 | What          | Used for                                      | License    |
@@ -32,7 +34,13 @@ Game Learning is built on open-source work. This file lists what ships with the 
 
 ## In the Hollow Knight mod
 
-The mod uses the community **Hollow Knight Modding API** and its MonoMod hooks, which players install with Lumafly; they are not bundled. Hollow Knight itself is © Team Cherry; the mod contains none of the game's files.
+The mod uses the community **Hollow Knight Modding API** and its MonoMod hooks, which players install with Lumafly; they are not bundled. Hollow Knight itself is © Team Cherry; the mod contains none of the game's files. The question card uses the game's own fonts (Trajan, Perpetua) and, when they are loaded, its dialogue fleurs, by finding them in the running game; nothing of them is copied into the mod.
+
+| What                                                   | Used for                                      | License |
+| ------------------------------------------------------ | --------------------------------------------- | ------- |
+| [Amiri](https://github.com/aliftype/amiri) 1.003 (TTF) | Arabic text on the question card (in the DLL) | OFL-1.1 |
+
+Amiri is © 2010-2022 The Amiri Project Authors. Its license is in `integrations/hollow-knight/fonts/Amiri-OFL.txt`, embedded in the DLL next to the font, and shipped in the mod's zip. The card's frame, fleurs and pointer (`integrations/hollow-knight/art/card-*.png`) are original drawings made for this project.
 
 ## Tools (development only)
 

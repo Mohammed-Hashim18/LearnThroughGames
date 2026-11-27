@@ -18,10 +18,12 @@ internal sealed class QuestionCard : MonoBehaviour
     // Accessibility settings from the app (textScale, highContrast, feedbackSeconds).
     private float TextScale => Mathf.Clamp((float?)_hub?.Settings?["textScale"] ?? 1f, 0.5f, 3f);
     private bool HighContrast => (bool?)_hub?.Settings?["highContrast"] ?? false;
+    private bool ReduceMotion => (bool?)_hub?.Settings?["reduceMotion"] ?? false;
     /// <summary>Default 8 s gives 3.6 s after a right answer and 6 s after a wrong one (Jump closes sooner).</summary>
     private float FeedbackSeconds => ((float?)_hub?.Settings?["feedbackSeconds"] ?? 8f) * 0.45f;
     private float WrongFeedbackSeconds => ((float?)_hub?.Settings?["feedbackSeconds"] ?? 8f) * 0.75f;
-    private bool _contrastFor;
+    /// <summary>Extra reading time when a wrong answer comes with a memory tip.</summary>
+    private const float TipExtraSeconds = 4f;
     /// <summary>Safety net: never keep the game paused longer than this.</summary>
     private const float MaxOpenSeconds = 120f;
 
@@ -30,6 +32,11 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private string? _challengeId;
     private string _language = "ar";
+    /// <summary>Why the card opened ("player.died", "player.rested"...): its title says so.</summary>
+    private string _reason = "";
+    /// <summary>When the card appeared (it fades in) and when its content last changed (the answer fades in).</summary>
+    private float _shownAt;
+    private float _contentAt;
     private string _prompt = "";
     private List<string> _choices = new();
     private bool _trueFalse;
@@ -56,19 +63,27 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private bool _showingFeedback;
     private bool _correct;
-    private string _feedbackText = "";
+    private string _verdict = "";
+    private string _answerText = "";
+    private string _explanation = "";
+    private string _tip = "";
     private float _feedbackUntil;
 
     // A study break: the game stays paused between questions until the break ends.
     private string? _breakId;
     private bool _breakSkippable;
     private string _breakText = "";
+    private float _breakShownAt;
 
     // A short lesson (e.g. at a bench) uses the text card; its question comes after Continue.
     private string? _lessonId;
+    private string _lessonTitle = "";
+    private string _lessonBody = "";
 
     // A fact while the game loads: a banner at the bottom, the game keeps running.
     private string _factText = "";
+    private string _factSource = "";
+    private float _factAt;
     private float _factUntil;
     private const float FactSeconds = 5f;
 
@@ -79,19 +94,22 @@ internal sealed class QuestionCard : MonoBehaviour
     // move while still sitting.
     private bool _inputWasAccepted = true;
 
-    private Texture2D? _panel;
-    private Texture2D? _highlight;
-    private GUIStyle? _text;
+    private CardStyle? _style;
     private int _layoutFor = -1;
+    private readonly List<string> _titleLines = new();
     private readonly List<string> _promptLines = new();
     private readonly List<List<string>> _choiceLines = new();
-    private readonly List<string> _feedbackLines = new();
+    private readonly List<string> _answerLines = new();
+    private readonly List<string> _bodyLines = new();
+    private readonly List<string> _tipLabelLines = new();
+    private readonly List<string> _tipLines = new();
     private readonly List<string> _hintLines = new();
 
     public void Init(HubConnection hub, Action<string> log)
     {
         _hub = hub;
         _log = log;
+        _style = new CardStyle(log);
     }
 
     private bool Open => _challengeId != null || _showingFeedback;
@@ -153,9 +171,11 @@ internal sealed class QuestionCard : MonoBehaviour
                 ShowHint(message);
                 break;
             case "fact":
-                var source = (string?)message["source"];
-                _factText = ((string?)message["text"] ?? "") + (string.IsNullOrEmpty(source) ? "" : "  · " + source);
+                _factText = (string?)message["text"] ?? "";
+                _factSource = (string?)message["source"] ?? "";
                 _language = ((string?)message["language"] ?? _language).Split('-')[0];
+                if (Time.realtimeSinceStartup >= _factUntil) _factAt = Time.realtimeSinceStartup;
+                _factLayoutFor = -1;
                 // A fact while an NPC talks stays longer than one while loading.
                 _factUntil = Time.realtimeSinceStartup + ((string?)message["reason"] == "npc.talked" ? 9f : FactSeconds);
                 break;
@@ -164,10 +184,12 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private void ShowChallenge(JObject message)
     {
+        var wasOpen = Open;
         var view = (JObject)message["view"]!;
         _challengeId = (string)message["id"]!;
         _language = ((string?)message["language"] ?? "ar").Split('-')[0];
         _prompt = (string?)view["prompt"] ?? "";
+        _reason = (string?)message["reason"] ?? "";
         var kind = (string?)view["kind"];
         _trueFalse = kind == "true-false";
         _sequence = kind is "ordering" or "matching";
@@ -192,6 +214,9 @@ internal sealed class QuestionCard : MonoBehaviour
         _removed.Clear();
         _clue = "";
         _layoutFor = -1;
+        // A question right after its lesson stays on the same card; otherwise the card fades in.
+        if (!wasOpen) _shownAt = Time.realtimeSinceStartup;
+        _contentAt = Time.realtimeSinceStartup;
         Pause();
     }
 
@@ -236,12 +261,13 @@ internal sealed class QuestionCard : MonoBehaviour
             if (!Open) Resume();
             return;
         }
+        if (_breakId == null) _breakShownAt = Time.realtimeSinceStartup;
         _breakId = (string?)message["id"];
         _breakSkippable = (bool?)message["skippable"] ?? false;
         var done = (int?)message["done"] ?? 0;
         var needed = (int?)message["needed"] ?? 0;
         var key = "break." + ((string?)message["unlock"] ?? "right-answers");
-        _breakText = Word("breakTitle") + "  " + Word(key).Replace("{done}", done.ToString()).Replace("{needed}", needed.ToString())
+        _breakText = Word(key).Replace("{done}", done.ToString()).Replace("{needed}", needed.ToString())
             + (_breakSkippable ? "  " + Word("breakSkip") : "");
         Pause();
     }
@@ -251,9 +277,12 @@ internal sealed class QuestionCard : MonoBehaviour
         _language = ((string?)message["language"] ?? "ar").Split('-')[0];
         _lessonId = (string?)message["id"];
         // The body is Markdown; the card shows plain text.
-        var body = System.Text.RegularExpressions.Regex.Replace((string?)message["body"] ?? "", @"[*_#>]", "");
-        _feedbackText = ((string?)message["title"] ?? "") + "\n" + body;
+        _lessonBody = System.Text.RegularExpressions.Regex.Replace((string?)message["body"] ?? "", @"[*_#>]", "");
+        _lessonTitle = (string?)message["title"] ?? "";
+        _reason = (string?)message["reason"] ?? "";
         _correct = true;
+        if (!Open) _shownAt = Time.realtimeSinceStartup;
+        _contentAt = Time.realtimeSinceStartup;
         _showingFeedback = true;
         _challengeId = null;
         _feedbackUntil = Time.realtimeSinceStartup + 90f;
@@ -264,13 +293,16 @@ internal sealed class QuestionCard : MonoBehaviour
     private void ShowFeedback(JObject message)
     {
         _correct = (bool?)message["correct"] ?? false;
-        var miss = (bool?)message["timedOut"] == true ? Word("timeUp") : Word("wrong");
-        var text = _correct ? Word("right") : miss + " " + Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
-        var explanation = (string?)message["explanation"];
-        _feedbackText = string.IsNullOrEmpty(explanation) ? text : text + "\n" + explanation;
+        _verdict = _correct ? Word("right") : (bool?)message["timedOut"] == true ? Word("timeUp") : Word("wrong");
+        _answerText = _correct ? "" : Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
+        _explanation = (string?)message["explanation"] ?? "";
+        // After a wrong answer: the memory tip, when the hub sends one (and a little more time to read it).
+        _tip = _correct ? "" : (string?)message["tip"] ?? "";
         _showingFeedback = true;
         _challengeId = null;
-        _feedbackUntil = Time.realtimeSinceStartup + (_correct ? FeedbackSeconds : WrongFeedbackSeconds);
+        _contentAt = Time.realtimeSinceStartup;
+        _feedbackUntil = Time.realtimeSinceStartup + (_correct ? FeedbackSeconds : WrongFeedbackSeconds)
+            + (_tip.Length > 0 ? TipExtraSeconds : 0f);
         _layoutFor = -1;
     }
 
@@ -285,7 +317,7 @@ internal sealed class QuestionCard : MonoBehaviour
             case "boolean":
                 return Word((bool?)answer["value"] == true ? "true" : "false");
             case "order":
-                return string.Join(_language == "ar" ? " ← " : " → ", Strings(answer["items"]).ToArray());
+                return string.Join(_language == "ar" ? " ‹ " : " › ", Strings(answer["items"]).ToArray());
             case "pairs":
                 var right = Strings(answer["right"]);
                 return string.Join(_language == "ar" ? "، " : ", ",
@@ -412,221 +444,350 @@ internal sealed class QuestionCard : MonoBehaviour
     }
 
     // ── Drawing ────────────────────────────────────────────────────────────────
+    // Hollow Knight's look: a dark translucent card with a thin pale frame and fleurs, the game's
+    // serif fonts, white text, the chosen line marked by a pointer and a soft glow. Sizes and
+    // positions come from CardLayout (unit-tested); fonts and art from CardStyle.
+
+    // Colours: pale whites and greys, a soft gold, a muted red. No saturated colours.
+    private static readonly Color TextWhite = new(0.96f, 0.96f, 0.97f);
+    private static readonly Color TitleGrey = new(0.80f, 0.81f, 0.84f);
+    private static readonly Color ChoiceGrey = new(0.73f, 0.75f, 0.79f);
+    private static readonly Color Dim = new(0.55f, 0.57f, 0.61f);
+    private static readonly Color RemovedGrey = new(0.34f, 0.35f, 0.38f);
+    private static readonly Color Gold = new(0.96f, 0.87f, 0.62f);
+    private static readonly Color PaleRed = new(0.87f, 0.57f, 0.54f);
+    private static readonly Color SoftText = new(0.83f, 0.84f, 0.87f);
+    /// <summary>High contrast: the chosen line and the right answer in bright yellow.</summary>
+    private static readonly Color Yellow = new(1f, 0.85f, 0f);
+
+    private int _factLayoutFor = -1;
+    private readonly List<string> _factLines = new();
+    private readonly List<string> _factSourceLines = new();
+    private int _breakLayoutFor = -1;
+    private string _breakLaidOut = "";
+    private readonly List<string> _breakLines = new();
+    private readonly List<string> _breakTitleLines = new();
+
+    private float Scale => CardLayout.Scale(Screen.height);
+    private bool Rtl => _language == "ar";
+    private TextAnchor Leading => Rtl ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+    private int Size(float baseSize) => CardLayout.FontSize(baseSize, Scale, TextScale);
+    private CardFont TitleKind => _style!.Pick(Rtl, title: true);
+    private CardFont BodyKind => _style!.Pick(Rtl, title: false);
+    private GUIStyle StyleOf(CardFont kind, float baseSize) => _style!.Style(kind, Size(baseSize));
+    private float LineStep(CardFont kind, float baseSize) => CardLayout.LineStep(Size(baseSize), kind);
+
+    private List<string> Wrap(string text, float width, CardFont kind, float baseSize)
+    {
+        var style = StyleOf(kind, baseSize);
+        return ArabicText.Lines(text, width, s => style.CalcSize(new GUIContent(s)).x);
+    }
+
+    /// <summary>Changes when anything that moves the lines changes: the screen, the text size, the fonts.</summary>
+    private int LayoutKey(float width) =>
+        ((int)width * 31 + Size(CardLayout.BodySize)) * 31 + _style!.Version;
 
     private void OnGUI()
     {
+        if (_style == null) return;
+        var fact = !Open && Time.realtimeSinceStartup < _factUntil;
+        if (!Open && _breakId == null && !fact) return;
         GUI.depth = -1000;
-        var scale = Screen.height / 1080f;
-        EnsureStyles(scale);
-        if (_breakId != null) DrawBreak();
-        if (!Open)
+        try
         {
-            if (Time.realtimeSinceStartup < _factUntil) DrawFact();
-            return;
+            _style.EnsureLoaded();
+            if (_breakId != null) DrawBreak();
+            if (fact) DrawFact();
+            else if (Open) DrawCard();
         }
+        catch (Exception e) when (e is not ExitGUIException)
+        {
+            // Never leave a paused game with nothing on screen: drop the fonts and art and draw plainly.
+            if (_style.Plain) throw;
+            _log($"card: drawing failed ({e.Message}); using the plain look");
+            _style.UsePlainLook();
+            _layoutFor = _factLayoutFor = _breakLayoutFor = -1;
+        }
+    }
 
-        var width = Mathf.Min(Screen.width * 0.62f, 1150f * scale);
-        var pad = 36f * scale;
-        var lineHeight = _text!.lineHeight * 1.25f;
-        var inner = width - 2 * pad;
-        Layout(inner);
+    private void DrawCard()
+    {
+        var now = Time.realtimeSinceStartup;
+        var s = Scale;
+        var width = CardLayout.CardWidth(Screen.width, Screen.height);
+        Layout(width, s);
 
-        var lines = _showingFeedback
-            ? _feedbackLines.Count + 1
-            : _promptLines.Count + 0.5f + _progressLines.Count + (_progressLines.Count > 0 ? 0.4f : 0f)
-              + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 0.4f + _hintLines.Count + (_timeLimit > 0 ? 1f : 0f)
-              + _clueLines.Count + (_clueLines.Count > 0 ? 0.4f : 0f);
-        var height = lines * lineHeight + 2 * pad;
-        var x = (Screen.width - width) / 2f;
-        var y = (Screen.height - height) / 2f;
-        GUI.DrawTexture(new Rect(x, y, width, height), _panel);
+        var titleKind = TitleKind;
+        var bodyKind = BodyKind;
+        var lesson = _lessonId != null;
+        var stack = new CardStack();
+        var title = stack.Add(_titleLines.Count, LineStep(titleKind, _showingFeedback && !lesson ? CardLayout.VerdictSize : CardLayout.TitleSize));
+        var divider = stack.AddHeight(CardLayout.DividerHeight * s, 8 * s);
+        int prompt = -1, progress = -1, clue = -1, timer = -1, answer = -1, body = -1, tipLabel = -1, tip = -1;
+        var choices = new List<int>();
+        var choiceStep = LineStep(bodyKind, CardLayout.ChoiceSize);
+        var bodyStep = LineStep(bodyKind, CardLayout.BodySize);
+        var showTimer = !_showingFeedback && _timeLimit > 0 && !_waiting;
+        if (_showingFeedback)
+        {
+            answer = stack.Add(_answerLines.Count, LineStep(bodyKind, CardLayout.PromptSize - 2), 22 * s);
+            body = stack.Add(_bodyLines.Count, bodyStep, 14 * s);
+            tipLabel = stack.Add(_tipLabelLines.Count, LineStep(titleKind, CardLayout.SmallSize), 24 * s);
+            tip = stack.Add(_tipLines.Count, bodyStep, 4 * s);
+        }
+        else
+        {
+            prompt = stack.Add(_promptLines.Count, LineStep(bodyKind, CardLayout.PromptSize), 22 * s);
+            progress = stack.Add(_progressLines.Count, bodyStep, 16 * s);
+            for (var i = 0; i < _choiceLines.Count; i++) choices.Add(stack.Add(_choiceLines[i].Count, choiceStep, i == 0 ? 26 * s : 12 * s));
+            clue = stack.Add(_clueLines.Count, bodyStep, 22 * s);
+            timer = stack.Add(showTimer ? 1 : 0, LineStep(titleKind, CardLayout.BodySize), 18 * s);
+        }
+        var footerLines = _waiting ? new List<string> { "…" } : _hintLines;
+        var footer = stack.Add(footerLines.Count, LineStep(bodyKind, CardLayout.SmallSize), 26 * s);
 
-        var rtl = _language == "ar";
-        _text.alignment = rtl ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-        var cy = y + pad;
+        var height = stack.Height + (CardLayout.PadTop + CardLayout.PadBottom) * s;
+        var reduce = ReduceMotion;
+        var card = CardLayout.Card(Screen.width, Screen.height, width, height, CardLayout.RiseOffset(now - _shownAt, s, reduce));
+        var alpha = CardLayout.FadeIn(now - _shownAt, reduce)
+            * (_showingFeedback && !lesson ? CardLayout.FadeOut(_feedbackUntil - now, CardLayout.FadeSeconds, reduce) : 1f);
+        var content = alpha * CardLayout.FadeIn(now - _contentAt, reduce);
+        var contrast = HighContrast;
+
+        _style!.Panel(card, s, contrast, alpha);
+        _style.Fleurs(card, s, alpha);
+
+        var inner = new Box(card.X + CardLayout.PadX * s, card.Y + CardLayout.PadTop * s, CardLayout.InnerWidth(width, s), stack.Height);
+        float Top(int block) => inner.Y + stack.Top(block);
+
+        // Title: the moment ("After the fall"), the verdict, or "A lesson". Centred, in the game's caps serif.
+        var titleColor = !_showingFeedback || lesson ? TitleGrey
+            : _correct ? (contrast ? Yellow : Gold) : (contrast ? new Color(1f, 0.6f, 0.6f) : PaleRed);
+        var titleSize = _showingFeedback && !lesson ? CardLayout.VerdictSize : CardLayout.TitleSize;
+        var titleStyle = StyleOf(titleKind, titleSize);
+        var titleStep = LineStep(titleKind, titleSize);
+        if (_showingFeedback && !lesson && _correct && !contrast && _titleLines.Count > 0)
+        {
+            // A right answer glows softly gold.
+            var w = titleStyle.CalcSize(new GUIContent(_titleLines[0])).x + 220 * s;
+            var h = titleStep * _titleLines.Count + 40 * s;
+            CardStyle.Image(new Box(card.X + (card.W - w) / 2f, Top(title) - 20 * s, w, h), _style.Glow, new Color(Gold.r, Gold.g, Gold.b, 0.22f * content));
+        }
+        Lines(_titleLines, new Box(inner.X, Top(title), inner.W, titleStep), titleStep, titleStyle, TextAnchor.UpperCenter, titleColor, content);
+        CardStyle.Image(CardLayout.Divider(card.X + card.W / 2f, Top(divider), s), _style.Divider, new Color(1f, 1f, 1f, 0.8f * content));
 
         if (_showingFeedback)
         {
-            _text.normal.textColor = _lessonId != null ? Color.white
-                : _correct ? new Color(0.45f, 0.9f, 0.6f) : new Color(1f, 0.72f, 0.35f);
-            foreach (var line in _feedbackLines)
+            var answerSize = CardLayout.PromptSize - 2;
+            var anchor = lesson ? Leading : TextAnchor.UpperCenter;
+            Lines(_answerLines, new Box(inner.X, Top(answer), inner.W, 0), LineStep(bodyKind, answerSize), StyleOf(bodyKind, answerSize), anchor, TextWhite, content);
+            Lines(_bodyLines, new Box(inner.X, Top(body), inner.W, 0), bodyStep, StyleOf(bodyKind, CardLayout.BodySize), Leading, SoftText, content);
+            Lines(_tipLabelLines, new Box(inner.X, Top(tipLabel), inner.W, 0), LineStep(titleKind, CardLayout.SmallSize), StyleOf(titleKind, CardLayout.SmallSize), Leading, contrast ? Yellow : Gold, content);
+            Lines(_tipLines, new Box(inner.X, Top(tip), inner.W, 0), bodyStep, StyleOf(bodyKind, CardLayout.BodySize), Leading, contrast ? TextWhite : SoftText, content);
+        }
+        else
+        {
+            Lines(_promptLines, new Box(inner.X, Top(prompt), inner.W, 0), LineStep(bodyKind, CardLayout.PromptSize), StyleOf(bodyKind, CardLayout.PromptSize), Leading, TextWhite, content);
+            // Ordering / matching: what was picked so far.
+            Lines(_progressLines, new Box(inner.X, Top(progress), inner.W, 0), bodyStep, StyleOf(bodyKind, CardLayout.BodySize), Leading, contrast ? TextWhite : Gold, content);
+            DrawChoices(inner, choices, stack, choiceStep, s, contrast, content);
+            Lines(_clueLines, new Box(inner.X, Top(clue), inner.W, 0), bodyStep, StyleOf(bodyKind, CardLayout.BodySize), Leading, contrast ? Yellow : Gold, content);
+            if (showTimer)
             {
-                GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
-                cy += lineHeight;
+                // Countdown: drawn every frame, outside the cached layout.
+                var left = Mathf.Max(0, Mathf.CeilToInt(_timeLimit - (now - _openedAt)));
+                var color = left <= 5 ? (contrast ? Yellow : PaleRed) : (contrast ? TextWhite : TitleGrey);
+                CardStyle.Text(new Box(inner.X, Top(timer), inner.W, LineStep(titleKind, CardLayout.BodySize)), left.ToString(), StyleOf(titleKind, CardLayout.BodySize), TextAnchor.UpperCenter, color, content);
             }
-            return;
         }
+        var smallStep = LineStep(bodyKind, CardLayout.SmallSize);
+        Lines(footerLines, new Box(inner.X, Top(footer), inner.W, 0), smallStep, StyleOf(bodyKind, CardLayout.SmallSize), TextAnchor.UpperCenter, contrast ? TextWhite : Dim, content);
+    }
 
-        _text.normal.textColor = Color.white;
-        foreach (var line in _promptLines)
-        {
-            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
-            cy += lineHeight;
-        }
-        cy += lineHeight * 0.5f;
-
-        // Ordering / matching: what was picked so far.
-        _text.normal.textColor = new Color(0.62f, 0.88f, 0.71f);
-        foreach (var line in _progressLines)
-        {
-            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
-            cy += lineHeight;
-        }
-        if (_progressLines.Count > 0) cy += lineHeight * 0.4f;
-
+    /// <summary>Each choice: its key number, its text, and for the chosen one the pointer and a soft glow.</summary>
+    private void DrawChoices(Box inner, List<int> blocks, CardStack stack, float step, float s, bool contrast, float alpha)
+    {
+        var style = StyleOf(BodyKind, CardLayout.ChoiceSize);
+        var numberStyle = StyleOf(BodyKind, CardLayout.SmallSize + 3);
         for (var i = 0; i < _choiceLines.Count; i++)
         {
-            var blockHeight = _choiceLines[i].Count * lineHeight;
-            if (i == _selected)
+            var top = inner.Y + stack.Top(blocks[i]);
+            var (pointer, number, text) = CardLayout.Choice(inner, top, stack.HeightOf(blocks[i]), step, s, Rtl);
+            var removed = _removed.Contains(i);
+            var chosen = i == _selected && !removed;
+            if (chosen && !contrast)
             {
-                GUI.DrawTexture(new Rect(x + pad * 0.5f, cy - lineHeight * 0.1f, width - pad, blockHeight + lineHeight * 0.2f), _highlight);
+                var widest = 0f;
+                foreach (var line in _choiceLines[i]) widest = Mathf.Max(widest, style.CalcSize(new GUIContent(line)).x);
+                var glowText = new Box(Rtl ? text.Right - widest : text.X, text.Y, widest, text.H);
+                CardStyle.Image(CardLayout.Glow(glowText, s, Rtl), _style!.Glow, new Color(1f, 1f, 1f, 0.11f * alpha));
             }
-            _text.normal.textColor = _removed.Contains(i) ? new Color(0.4f, 0.42f, 0.47f)
-                : i == _selected ? Color.white : new Color(0.82f, 0.85f, 0.9f);
-            foreach (var line in _choiceLines[i])
+            if (chosen)
             {
-                GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
-                cy += lineHeight;
+                var tint = contrast ? new Color(Yellow.r, Yellow.g, Yellow.b, alpha) : new Color(1f, 1f, 1f, alpha);
+                if (_style!.Pointer != null) CardStyle.Image(pointer, _style.Pointer, tint, mirror: Rtl);
+                // Without the art: a plain arrow of text.
+                else CardStyle.Text(new Box(pointer.X, top, pointer.W, step), Rtl ? "«" : "»", style, TextAnchor.UpperCenter, tint, 1f);
             }
-            cy += lineHeight * 0.35f;
-        }
-
-        if (_clueLines.Count > 0)
-        {
-            _text.normal.textColor = new Color(1f, 0.84f, 0.4f);
-            foreach (var line in _clueLines)
-            {
-                GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
-                cy += lineHeight;
-            }
-            cy += lineHeight * 0.4f;
-        }
-
-        _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
-        cy += lineHeight * 0.4f;
-        if (_timeLimit > 0 && !_waiting)
-        {
-            // Countdown: drawn every frame, outside the cached layout.
-            var left = Mathf.Max(0, Mathf.CeilToInt(_timeLimit - (Time.realtimeSinceStartup - _openedAt)));
-            _text.normal.textColor = new Color(1f, 0.71f, 0.33f);
-            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), left.ToString(), _text);
-            _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
-            cy += lineHeight;
-        }
-        foreach (var line in _waiting ? new List<string> { "…" } : _hintLines)
-        {
-            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
-            cy += lineHeight;
+            var color = removed ? RemovedGrey : chosen ? (contrast ? Yellow : TextWhite) : (contrast ? TextWhite : ChoiceGrey);
+            CardStyle.Text(number, (i + 1).ToString(), numberStyle, Rtl ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
+                removed ? RemovedGrey : chosen ? color : (contrast ? TextWhite : Dim), alpha);
+            Lines(_choiceLines[i], text, step, style, Leading, color, alpha);
         }
     }
 
-    /// <summary>The study break: a banner at the top with what is left to do.</summary>
+    /// <summary>Draws lines one under the other from the top of <paramref name="box"/>.</summary>
+    private static void Lines(List<string> lines, Box box, float step, GUIStyle style, TextAnchor anchor, Color color, float alpha, bool shadow = false)
+    {
+        for (var i = 0; i < lines.Count; i++)
+        {
+            CardStyle.Text(new Box(box.X, box.Y + i * step, box.W, step), lines[i], style, anchor, color, alpha, shadow);
+        }
+    }
+
+    /// <summary>The study break: like the game's area titles, at the top: a title, a thin line, what is left to do.</summary>
     private void DrawBreak()
     {
-        var width = Mathf.Min(Screen.width * 0.7f, 1300f * Screen.height / 1080f);
-        var pad = 16f * Screen.height / 1080f;
-        var lines = ArabicText.Lines(_breakText, width - 2 * pad, Measure);
-        var lineHeight = _text!.lineHeight * 1.2f;
-        var x = (Screen.width - width) / 2f;
-        var y = Screen.height * 0.04f;
-        GUI.DrawTexture(new Rect(x, y, width, lines.Count * lineHeight + 2 * pad), _panel);
-        _text.alignment = _language == "ar" ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-        _text.normal.textColor = new Color(1f, 0.83f, 0.47f);
-        foreach (var line in lines)
+        var s = Scale;
+        var width = Mathf.Min(Screen.width * CardLayout.BannerWidthShare, CardLayout.BannerMaxWidth * s);
+        var key = LayoutKey(width);
+        if (key != _breakLayoutFor || _breakLaidOut != _breakText + _language)
         {
-            GUI.Label(new Rect(x + pad, y + pad, width - 2 * pad, lineHeight), line, _text);
-            y += lineHeight;
+            _breakLayoutFor = key;
+            _breakLaidOut = _breakText + _language;
+            _breakTitleLines.Clear();
+            _breakTitleLines.AddRange(Wrap(Word("breakTitle"), width, TitleKind, CardLayout.TitleSize));
+            _breakLines.Clear();
+            _breakLines.AddRange(Wrap(_breakText, width, BodyKind, CardLayout.BreakSize));
         }
+        var alpha = CardLayout.FadeIn(Time.realtimeSinceStartup - _breakShownAt, ReduceMotion);
+        var titleStep = LineStep(TitleKind, CardLayout.TitleSize);
+        var step = LineStep(BodyKind, CardLayout.BreakSize);
+        var stack = new CardStack();
+        var title = stack.Add(_breakTitleLines.Count, titleStep);
+        var divider = stack.AddHeight(CardLayout.DividerHeight * s, 6 * s);
+        var text = stack.Add(_breakLines.Count, step, 8 * s);
+        var x = (Screen.width - width) / 2f;
+        var y = Screen.height * 0.05f;
+        Backdrop(new Box(x, y, width, stack.Height), s, alpha);
+        Lines(_breakTitleLines, new Box(x, y + stack.Top(title), width, 0), titleStep, StyleOf(TitleKind, CardLayout.TitleSize), TextAnchor.UpperCenter, HighContrast ? Yellow : Gold, alpha, shadow: true);
+        CardStyle.Image(CardLayout.Divider(Screen.width / 2f, y + stack.Top(divider), s), _style!.Divider, new Color(1f, 1f, 1f, 0.8f * alpha));
+        Lines(_breakLines, new Box(x, y + stack.Top(text), width, 0), step, StyleOf(BodyKind, CardLayout.BreakSize), TextAnchor.UpperCenter, TextWhite, alpha, shadow: true);
     }
 
-    /// <summary>The loading-screen fact: a banner near the bottom; play is not paused.</summary>
+    /// <summary>The fact while loading: like the game's area titles, centred near the bottom with a thin fleur under it. Play goes on.</summary>
     private void DrawFact()
     {
-        var width = Mathf.Min(Screen.width * 0.7f, 1300f * Screen.height / 1080f);
-        var pad = 20f * Screen.height / 1080f;
-        var lines = ArabicText.Lines(_factText, width - 2 * pad, Measure);
-        var lineHeight = _text!.lineHeight * 1.2f;
-        var height = lines.Count * lineHeight + 2 * pad;
-        var x = (Screen.width - width) / 2f;
-        var y = Screen.height - height - Screen.height * 0.06f;
-        GUI.DrawTexture(new Rect(x, y, width, height), _panel);
-        _text.alignment = _language == "ar" ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-        _text.normal.textColor = Color.white;
-        foreach (var line in lines)
+        var s = Scale;
+        var now = Time.realtimeSinceStartup;
+        var width = Mathf.Min(Screen.width * CardLayout.BannerWidthShare, CardLayout.BannerMaxWidth * s);
+        var key = LayoutKey(width);
+        if (key != _factLayoutFor)
         {
-            GUI.Label(new Rect(x + pad, y + pad, width - 2 * pad, lineHeight), line, _text);
-            y += lineHeight;
+            _factLayoutFor = key;
+            _factLines.Clear();
+            _factLines.AddRange(Wrap(_factText, width, BodyKind, CardLayout.FactSize));
+            _factSourceLines.Clear();
+            if (_factSource.Length > 0) _factSourceLines.AddRange(Wrap(_factSource, width, TitleKind, CardLayout.SmallSize));
         }
+        var reduce = ReduceMotion;
+        var alpha = CardLayout.FadeIn(now - _factAt, reduce) * CardLayout.FadeOut(_factUntil - now, CardLayout.FactFadeOutSeconds, reduce);
+        var step = LineStep(BodyKind, CardLayout.FactSize);
+        var sourceStep = LineStep(TitleKind, CardLayout.SmallSize);
+        var fleurH = CardLayout.FleurBottomHeight * 0.8f * s;
+        var stack = new CardStack();
+        var text = stack.Add(_factLines.Count, step);
+        var source = stack.Add(_factSourceLines.Count, sourceStep, 4 * s);
+        var fleur = stack.AddHeight(fleurH, 6 * s);
+        var x = (Screen.width - width) / 2f;
+        var y = Screen.height * 0.93f - stack.Height;
+        Backdrop(new Box(x, y, width, stack.Height), s, alpha);
+        Lines(_factLines, new Box(x, y + stack.Top(text), width, 0), step, StyleOf(BodyKind, CardLayout.FactSize), TextAnchor.UpperCenter, TextWhite, alpha, shadow: true);
+        Lines(_factSourceLines, new Box(x, y + stack.Top(source), width, 0), sourceStep, StyleOf(TitleKind, CardLayout.SmallSize), TextAnchor.UpperCenter, HighContrast ? TextWhite : TitleGrey, alpha, shadow: true);
+        var fleurW = CardLayout.FleurWidth * 0.8f * s;
+        CardStyle.Image(new Box((Screen.width - fleurW) / 2f, y + stack.Top(fleur), fleurW, fleurH), _style!.FleurBottom, new Color(1f, 1f, 1f, 0.9f * alpha));
     }
 
-    private void Layout(float inner)
+    /// <summary>Behind a banner: a soft dark shade (no box), or solid black in high contrast.</summary>
+    private void Backdrop(Box text, float s, float alpha)
     {
-        var key = (int)inner * 31 + (_showingFeedback ? 1 : 0);
-        if (key == _layoutFor) return;
-        _layoutFor = key;
-        _promptLines.Clear();
-        _choiceLines.Clear();
-        _feedbackLines.Clear();
-        _progressLines.Clear();
-        _hintLines.Clear();
-        _clueLines.Clear();
-        if (_showingFeedback)
+        var pad = 28 * s;
+        if (HighContrast)
         {
-            _feedbackLines.AddRange(ArabicText.Lines(_feedbackText, inner, Measure));
+            CardStyle.Image(new Box(text.X - pad, text.Y - pad, text.W + 2 * pad, text.H + 2 * pad), _style!.Black, new Color(1f, 1f, 1f, alpha));
             return;
         }
-        _promptLines.AddRange(ArabicText.Lines(_prompt, inner, Measure));
+        var w = text.W + 260 * s;
+        var h = text.H + 150 * s;
+        CardStyle.Image(new Box(text.X + (text.W - w) / 2f, text.Y + (text.H - h) / 2f, w, h), _style!.Glow, new Color(0.01f, 0.015f, 0.03f, 0.82f * alpha));
+    }
+
+    private void Layout(float width, float s)
+    {
+        var key = LayoutKey(width) * 2 + (_showingFeedback ? 1 : 0);
+        if (key == _layoutFor) return;
+        _layoutFor = key;
+        foreach (var list in new[] { _titleLines, _promptLines, _answerLines, _bodyLines, _tipLabelLines, _tipLines, _progressLines, _hintLines, _clueLines }) list.Clear();
+        _choiceLines.Clear();
+        var inner = CardLayout.InnerWidth(width, s);
+        var titleKind = TitleKind;
+        var bodyKind = BodyKind;
+        if (_showingFeedback)
+        {
+            if (_lessonId != null)
+            {
+                _titleLines.AddRange(Wrap(Word("lessonTitle"), inner, titleKind, CardLayout.TitleSize));
+                _answerLines.AddRange(Wrap(_lessonTitle, inner, bodyKind, CardLayout.PromptSize - 2));
+                _bodyLines.AddRange(Wrap(_lessonBody, inner, bodyKind, CardLayout.BodySize));
+            }
+            else
+            {
+                _titleLines.AddRange(Wrap(_verdict, inner, titleKind, CardLayout.VerdictSize));
+                if (_answerText.Length > 0) _answerLines.AddRange(Wrap(_answerText, inner, bodyKind, CardLayout.PromptSize - 2));
+                if (_explanation.Length > 0) _bodyLines.AddRange(Wrap(_explanation, inner, bodyKind, CardLayout.BodySize));
+                if (_tip.Length > 0)
+                {
+                    _tipLabelLines.AddRange(Wrap(Word("tip"), inner, titleKind, CardLayout.SmallSize));
+                    _tipLines.AddRange(Wrap(_tip, inner, bodyKind, CardLayout.BodySize));
+                }
+            }
+            _hintLines.AddRange(Wrap(Word("continue"), inner, bodyKind, CardLayout.SmallSize));
+            return;
+        }
+        _titleLines.AddRange(Wrap(Word(TitleKey(_reason)), inner, titleKind, CardLayout.TitleSize));
+        _promptLines.AddRange(Wrap(_prompt, inner, bodyKind, CardLayout.PromptSize));
         if (_slots != null)
         {
             // Matching: one line per left item, "?" on the one waiting for a partner.
             for (var i = 0; i < _slots.Count; i++)
             {
                 var partner = i < _picked.Count ? _picked[i] : i == _picked.Count ? "?" : "";
-                _progressLines.AddRange(ArabicText.Lines($"{_slots[i]}: {partner}", inner, Measure));
+                _progressLines.AddRange(Wrap($"{_slots[i]}: {partner}", inner, bodyKind, CardLayout.BodySize));
             }
         }
         else if (_picked.Count > 0)
         {
             var order = string.Join("   ", _picked.Select((item, i) => $"{i + 1}. {item}").ToArray());
-            _progressLines.AddRange(ArabicText.Lines(order, inner, Measure));
+            _progressLines.AddRange(Wrap(order, inner, bodyKind, CardLayout.BodySize));
         }
-        if (_clue.Length > 0) _clueLines.AddRange(ArabicText.Lines(_clue, inner, Measure));
-        _hintLines.AddRange(ArabicText.Lines(Word(_sequence ? "hintPick" : "hint"), inner, Measure));
+        if (_clue.Length > 0) _clueLines.AddRange(Wrap(_clue, inner, bodyKind, CardLayout.BodySize));
+        _hintLines.AddRange(Wrap(Word(_sequence ? "hintPick" : "hint"), inner, bodyKind, CardLayout.SmallSize));
         // Its own line: Latin key names inside an Arabic sentence come out jumbled.
-        if (_hintsLeft > 0) _hintLines.AddRange(ArabicText.Lines(Word("hintKey").Replace("{n}", _hintsLeft.ToString()), inner, Measure));
-        for (var i = 0; i < _choices.Count; i++)
-        {
-            // "1. choice" in reading order; the number is the key that answers it.
-            _choiceLines.Add(ArabicText.Lines($"{i + 1}. {_choices[i]}", inner, Measure));
-        }
+        if (_hintsLeft > 0) _hintLines.AddRange(Wrap(Word("hintKey").Replace("{n}", _hintsLeft.ToString()), inner, bodyKind, CardLayout.SmallSize));
+        var choiceWidth = CardLayout.ChoiceTextWidth(width, s);
+        // The number (the key that answers it) is drawn beside the text, in its own column.
+        foreach (var choice in _choices) _choiceLines.Add(Wrap(choice, choiceWidth, bodyKind, CardLayout.ChoiceSize));
     }
 
-    private float Measure(string shaped) => _text!.CalcSize(new GUIContent(shaped)).x;
-
-    private void EnsureStyles(float scale)
+    /// <summary>The card's title says why it appeared.</summary>
+    private static string TitleKey(string reason) => reason switch
     {
-        if (_panel == null || _contrastFor != HighContrast)
-        {
-            // High contrast: a solid black card and a bright yellow highlight.
-            _contrastFor = HighContrast;
-            _panel = Solid(_contrastFor ? Color.black : new Color(0.07f, 0.08f, 0.11f, 0.92f));
-            _highlight = Solid(_contrastFor ? new Color(1f, 0.83f, 0f, 0.6f) : new Color(0.25f, 0.42f, 0.75f, 0.55f));
-        }
-        var size = Mathf.RoundToInt(30 * scale * TextScale);
-        if (_text == null || _text.fontSize != size)
-        {
-            _text = new GUIStyle(GUI.skin.label) { fontSize = size, wordWrap = false, richText = false, clipping = TextClipping.Overflow };
-            _layoutFor = -1;
-        }
-    }
-
-    private static Texture2D Solid(Color color)
-    {
-        var texture = new Texture2D(1, 1);
-        texture.SetPixel(0, 0, color);
-        texture.Apply();
-        return texture;
-    }
+        "player.died" => "title.died",
+        "player.rested" => "title.bench",
+        "area.entered" => "title.area",
+        "boss.started" => "title.boss",
+        _ => "title.question",
+    };
 
     // ── Words ──────────────────────────────────────────────────────────────────
 
@@ -640,12 +801,21 @@ internal sealed class QuestionCard : MonoBehaviour
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
         ["hintKey"] = ("تلميحات متبقية {n}، اطلبها بالاندفاع أو H", "Hints left: {n}. Dash or H for a hint."),
-        ["breakTitle"] = ("استراحة دراسة:", "Study break:"),
+        ["breakTitle"] = ("استراحة دراسة", "Study break"),
         ["timeUp"] = ("انتهى الوقت.", "Time's up."),
-        ["break.right-answers"] = ("أجب {done}/{needed} إجابات صحيحة لتعود للعب.", "get {done}/{needed} right answers to play again."),
-        ["break.questions"] = ("أجب {done}/{needed} أسئلة لتعود للعب.", "answer {done}/{needed} questions to play again."),
-        ["break.minutes"] = ("ادرس {done}/{needed} دقائق ثم تعود للعب.", "study {done}/{needed} minutes, then play again."),
+        ["break.right-answers"] = ("أجب {done}/{needed} إجابات صحيحة لتعود للعب.", "Get {done}/{needed} right answers to play again."),
+        ["break.questions"] = ("أجب {done}/{needed} أسئلة لتعود للعب.", "Answer {done}/{needed} questions to play again."),
+        ["break.minutes"] = ("ادرس {done}/{needed} دقائق ثم تعود للعب.", "Study {done}/{needed} minutes, then play again."),
         ["breakSkip"] = ("(الضرب: إنهاء)", "(Attack: end it)"),
+        ["tip"] = ("فكرة تساعدك على التذكّر", "Memory tip"),
+        ["continue"] = ("القفز: متابعة", "Jump: continue"),
+        ["lessonTitle"] = ("درس قصير", "A short lesson"),
+        // The card's title: why it appeared (the game's caps serif in English).
+        ["title.question"] = ("سؤال", "A question"),
+        ["title.died"] = ("بعد السقوط", "After the fall"),
+        ["title.bench"] = ("عند المقعد", "At the bench"),
+        ["title.area"] = ("أرض جديدة", "A new land"),
+        ["title.boss"] = ("قبل المعركة", "Before the battle"),
         ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 

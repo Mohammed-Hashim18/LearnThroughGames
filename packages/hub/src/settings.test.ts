@@ -32,6 +32,15 @@ describe('loadSettings', () => {
     expect(messages.join('\n')).toContain('cooldownSeconds');
   });
 
+  it('keeps the in-game companion following by default and accepts the other places', () => {
+    expect(DEFAULT_SETTINGS.companionPlace).toBe('follow');
+    const file = tempFile();
+    writeFileSync(file, JSON.stringify({ companionPlace: 'corner' }));
+    expect(loadSettings(file).companionPlace).toBe('corner');
+    writeFileSync(file, JSON.stringify({ companionPlace: 'somewhere' }));
+    expect(loadSettings(file, () => {}).companionPlace).toBe('follow');
+  });
+
   it('falls back to the defaults when the file is not JSON', () => {
     const file = tempFile();
     writeFileSync(file, '{ cooldownSeconds: 10');
