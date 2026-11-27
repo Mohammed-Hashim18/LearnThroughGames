@@ -238,67 +238,82 @@ Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prot
 
 ### Built into the game
 
-| Idea                                       | What it does                                                                                                                     | Value | Effort | When           |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | -------------- |
-| **The Shade keeps your mistake** ⭐        | When you die after a wrong answer, your Shade holds that question. Beat the Shade and answer it again to win a bonus             | 5     | 3      | Next           |
-| **Areas are chapters**                     | Each unit is tied to an area (Greenpath = unit 1); entering it brings that unit's lesson, and the map lights up as you master it | 4     | 3      | V2             |
-| **The boss's weakness**                    | At a boss door: "answer 3 and I'll tell you its weakness", then a real buff for the fight                                        | 4     | 3      | V2             |
-| **The Scholar's Charm**                    | A charm that turns learning on; more notches = harder questions and bigger rewards                                               | 4     | 3      | V2             |
-| **The companion arrives, then changes** ⭐ | It flies in in its own look and changes into the game's style when it reaches the Knight                                         | 3     | 2      | Built (branch) |
-| **Knowledge journal**                      | Like the game's Hunter's Journal: each mastered fact fills an entry with a small drawing                                         | 4     | 3      | V2             |
-| **Free a grub**                            | Each mastered lesson frees a grub that thanks you (the game's own collectible)                                                   | 3     | 2      | V2             |
-| **Story chapters**                         | Each mastered unit unlocks a short chapter of the companion's story                                                              | 3     | 3      | V3             |
+| Idea                                         | What it does                                                                                                                     | Value | Effort | When           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | -------------- |
+| **The Shade keeps your mistake** ✅ (branch) | When you die after a wrong answer, your Shade holds that question. Beat the Shade and answer it again to win a bonus             | 5     | 3      | Built          |
+| **Areas are chapters**                       | Each unit is tied to an area (Greenpath = unit 1); entering it brings that unit's lesson, and the map lights up as you master it | 4     | 3      | V2             |
+| **The boss's weakness**                      | At a boss door: "answer 3 and I'll tell you its weakness", then a real buff for the fight                                        | 4     | 3      | V2             |
+| **The Scholar's Charm**                      | A charm that turns learning on; more notches = harder questions and bigger rewards                                               | 4     | 3      | V2             |
+| **The companion arrives, then changes** ⭐   | It flies in in its own look and changes into the game's style when it reaches the Knight                                         | 3     | 2      | Built (branch) |
+| **Knowledge journal**                        | Like the game's Hunter's Journal: each mastered fact fills an entry with a small drawing                                         | 4     | 3      | V2             |
+| **Free a grub**                              | Each mastered lesson frees a grub that thanks you (the game's own collectible)                                                   | 3     | 2      | V2             |
+| **Story chapters**                           | Each mastered unit unlocks a short chapter of the companion's story                                                              | 3     | 3      | V3             |
 
 ### Better learning
 
-| Idea                            | What it does                                                                                                                     | Value | Effort | When |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
-| **Learning-gain check** ⭐      | The same 5 questions before and after playing; shows the gain (e.g. 2/5 → 4/5) and can export it for a report                    | 5     | 2      | Next |
-| **Bet on your answer**          | Say "sure" or "not sure" first; sure and right doubles the reward, sure and wrong costs a little (teaches knowing what you know) | 4     | 2      | V2   |
-| **"Why?" after a right answer** | Sometimes a second question asks for the reason, to move from memorising to understanding                                        | 4     | 2      | V2   |
-| **Three levels per question**   | The pipeline writes easy, medium and hard versions; the app picks the level from your mastery                                    | 4     | 3      | V2   |
-| **Tomorrow's test**             | Type "tomorrow's test is on chapter 3" and today's questions come from it                                                        | 4     | 2      | V2   |
-| **Exam practice**               | A timed set before an exam, with a score per lesson                                                                              | 3     | 2      | V2   |
-| **Explain like a gamer**        | The AI rewrites a lesson with examples from the game being played                                                                | 3     | 2      | V3   |
+| Idea                                                                                                         | What it does                                                                                                                     | Value | Effort | When  |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Learning-gain check** ✅ (branch)                                                                          | The same 5 questions before and after playing; shows the gain (e.g. 2/5 → 4/5) and can export it for a report                    | 5     | 2      | Built |
+| **Bet on your answer** ✅ (branch: "I'm sure", also on the Hollow Knight card; sure and wrong costs nothing) | Say "sure" or "not sure" first; sure and right doubles the reward, sure and wrong costs a little (teaches knowing what you know) | 4     | 2      | Built |
+| **"Why?" after a right answer**                                                                              | Sometimes a second question asks for the reason, to move from memorising to understanding                                        | 4     | 2      | V2    |
+| **Three levels per question**                                                                                | The pipeline writes easy, medium and hard versions; the app picks the level from your mastery                                    | 4     | 3      | V2    |
+| **Tomorrow's test** ✅ (branch: "focus lesson" in the main window)                                           | Type "tomorrow's test is on chapter 3" and today's questions come from it                                                        | 4     | 2      | Built |
+| **Exam practice**                                                                                            | A timed set before an exam, with a score per lesson                                                                              | 3     | 2      | V2    |
+| **Explain like a gamer**                                                                                     | The AI rewrites a lesson with examples from the game being played                                                                | 3     | 2      | V3    |
 
 ### Reach and growth
 
-| Idea                                    | What it does                                                                                          | Value | Effort | When |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
-| **Streamer mode**                       | Viewers answer in the chat; a right answer from the audience helps the streamer in the game           | 5     | 3      | V2   |
-| **Photo of the lesson → pack**          | Photograph a book page with the phone pad; minutes later it is a pack                                 | 5     | 3      | V2   |
-| **A class without a speed leaderboard** | A teacher shares a code and sees which facts the class knows, not who was fastest                     | 4     | 4      | V3   |
-| **One-file packs to share**             | A pack as one `.glpack` file that can be sent on WhatsApp or by e-mail and opened with a double click | 4     | 2      | V2   |
-| **Curriculum tags**                     | Packs tagged by grade and subject (and by country curriculum) so schools find them                    | 3     | 2      | V2   |
-| **Language packs**                      | Vocabulary with audio and typed answers (Arabic speakers learning English and the reverse)            | 4     | 2      | V2   |
-| **"Add your game in a day" kit**        | Templates for Unity (BepInEx), Minecraft and Godot mods that speak the protocol                       | 4     | 3      | V2   |
+| Idea                                    | What it does                                                                                          | Value | Effort | When  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Streamer mode**                       | Viewers answer in the chat; a right answer from the audience helps the streamer in the game           | 5     | 3      | V2    |
+| **Photo of the lesson → pack**          | Photograph a book page with the phone pad; minutes later it is a pack                                 | 5     | 3      | V2    |
+| **A class without a speed leaderboard** | A teacher shares a code and sees which facts the class knows, not who was fastest                     | 4     | 4      | V3    |
+| **One-file packs to share** ✅ (branch) | A pack as one `.glpack` file that can be sent on WhatsApp or by e-mail and opened with a double click | 4     | 2      | Built |
+| **Curriculum tags**                     | Packs tagged by grade and subject (and by country curriculum) so schools find them                    | 3     | 2      | V2    |
+| **Language packs**                      | Vocabulary with audio and typed answers (Arabic speakers learning English and the reverse)            | 4     | 2      | V2    |
+| **"Add your game in a day" kit**        | Templates for Unity (BepInEx), Minecraft and Godot mods that speak the protocol                       | 4     | 3      | V2    |
 
 ### For the hackathon
 
-| Idea                           | What it does                                                                                                                  | Value | Effort | When |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
-| **Judge mode** ✅ (branch)     | One button in the browser demo shows every moment in about 60 seconds: death, question, reward, bench lesson, fact, companion | 5     | 2      | Now  |
-| **Ready packs for testers** ⭐ | Three general Arabic packs (science, geography, general knowledge)                                                            | 4     | 2      | Now  |
+| Idea                                                                      | What it does                                                                                                                  | Value | Effort | When  |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Judge mode** ✅ (branch)                                                | One button in the browser demo shows every moment in about 60 seconds: death, question, reward, bench lesson, fact, companion | 5     | 2      | Now   |
+| **Ready packs for testers** ✅ (branch: space, the human body, geography) | Three general Arabic packs (science, geography, general knowledge)                                                            | 4     | 2      | Built |
 
 ### More ideas (27 Nov, later)
 
-| Idea                                         | What it does                                                                                                                       | Value | Effort | When  |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
-| **The Shade keeps your mistake** ✅ (branch) | Built: the question missed at a death comes back when you beat your Shade (`player.recovered`)                                     | 5     | 3      | Built |
-| **Learning check** ✅ (branch)               | Built: 5 questions before and after playing, the change, anonymous results to copy                                                 | 5     | 2      | Built |
-| **Mistake notebook**                         | Every question you missed, in one page with its explanation; "practise these 5" sends them to the next deaths                      | 4     | 2      | V2    |
-| **Streak shield**                            | A day without play does not break the streak if you did a 2-minute review on the phone                                             | 3     | 2      | V2    |
-| **Quiet hours**                              | Parents set hours with no questions (late at night: just play, or no game at all)                                                  | 3     | 1      | V2    |
-| **Homework first**                           | Optional: the first 10 minutes of play ask a little more, then it gets lighter                                                     | 3     | 2      | V2    |
-| **Sibling duel**                             | Two players on one PC: the companion asks each in turn; the winner's companion gets a hat                                          | 3     | 3      | V3    |
-| **Seasonal packs**                           | Ramadan, national day, summer: short themed packs that appear at the right time                                                    | 3     | 2      | V2    |
-| **Ask the companion**                        | Press a key and type "why?" after an explanation; it answers from the lesson text (offline: the lesson section; online: opt-in AI) | 4     | 3      | V3    |
-| **Picture questions**                        | "Which of these is a mammal?" with four pictures (the pipeline can find or draw them)                                              | 4     | 3      | V2    |
-| **Voice of a parent**                        | A parent records the praise lines ("Well done, habibi!") the companion uses                                                        | 3     | 2      | V2    |
-| **Progress you can hold**                    | A printable certificate per mastered unit, with the companion and the date                                                         | 3     | 1      | V2    |
-| **Exam countdown**                           | "Exam in 5 days": spaced repetition plans the reviews so everything is fresh on the day                                            | 4     | 3      | V2    |
-| **Offline classroom**                        | One teacher PC runs the hub; the class's PCs and phones join over the school network (no internet)                                 | 4     | 4      | V3    |
-| **Accessibility: one-switch play**           | Answer with a single button (choices light up in turn) for players with motor difficulties                                         | 3     | 2      | V2    |
-| **Research mode**                            | Anonymous, opt-in export of learning-check results and answer times for teachers or a university study                             | 4     | 2      | V2    |
-| **Pack quality badge**                       | A pack shows "checked by AI", "checked by a teacher", or "community rated"                                                         | 3     | 2      | V2    |
-| **Arabic dialect voice**                     | The question voice in the learner's dialect (Gulf, Egyptian, Levantine) as an option, with Modern Standard Arabic text             | 3     | 2      | V2    |
+| Idea                                                                 | What it does                                                                                                                       | Value | Effort | When  |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **The Shade keeps your mistake** ✅ (branch)                         | Built: the question missed at a death comes back when you beat your Shade (`player.recovered`)                                     | 5     | 3      | Built |
+| **Learning check** ✅ (branch)                                       | Built: 5 questions before and after playing, the change, anonymous results to copy                                                 | 5     | 2      | Built |
+| **Mistake notebook** ✅ (branch: in "My progress")                   | Every question you missed, in one page with its explanation; "practise these 5" sends them to the next deaths                      | 4     | 2      | Built |
+| **Streak shield**                                                    | A day without play does not break the streak if you did a 2-minute review on the phone                                             | 3     | 2      | V2    |
+| **Quiet hours** ✅ (branch)                                          | Parents set hours with no questions (late at night: just play, or no game at all)                                                  | 3     | 1      | Built |
+| **Homework first**                                                   | Optional: the first 10 minutes of play ask a little more, then it gets lighter                                                     | 3     | 2      | V2    |
+| **Sibling duel**                                                     | Two players on one PC: the companion asks each in turn; the winner's companion gets a hat                                          | 3     | 3      | V3    |
+| **Seasonal packs**                                                   | Ramadan, national day, summer: short themed packs that appear at the right time                                                    | 3     | 2      | V2    |
+| **Ask the companion**                                                | Press a key and type "why?" after an explanation; it answers from the lesson text (offline: the lesson section; online: opt-in AI) | 4     | 3      | V3    |
+| **Picture questions**                                                | "Which of these is a mammal?" with four pictures (the pipeline can find or draw them)                                              | 4     | 3      | V2    |
+| **Voice of a parent**                                                | A parent records the praise lines ("Well done, habibi!") the companion uses                                                        | 3     | 2      | V2    |
+| **Progress you can hold** ✅ (branch: certificates in "My progress") | A printable certificate per mastered unit, with the companion and the date                                                         | 3     | 1      | Built |
+| **Exam countdown** ✅ (branch)                                       | "Exam in 5 days": spaced repetition plans the reviews so everything is fresh on the day                                            | 4     | 3      | Built |
+| **Offline classroom**                                                | One teacher PC runs the hub; the class's PCs and phones join over the school network (no internet)                                 | 4     | 4      | V3    |
+| **Accessibility: one-switch play**                                   | Answer with a single button (choices light up in turn) for players with motor difficulties                                         | 3     | 2      | V2    |
+| **Research mode**                                                    | Anonymous, opt-in export of learning-check results and answer times for teachers or a university study                             | 4     | 2      | V2    |
+| **Pack quality badge**                                               | A pack shows "checked by AI", "checked by a teacher", or "community rated"                                                         | 3     | 2      | V2    |
+| **Arabic dialect voice**                                             | The question voice in the learner's dialect (Gulf, Egyptian, Levantine) as an option, with Modern Standard Arabic text             | 3     | 2      | V2    |
+
+### More ideas (27 Nov, evening)
+
+From building "I'm sure" and from fixing the three Arabic tester packs by hand.
+
+| Idea                               | What it does                                                                                                                                                                          | Value | Effort | When |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
+| **Word check against the notes**   | A pipeline step that lists every word in the lessons and questions that is not in the notes or a common-word list; it would have caught «السنوبية» and «الممتوسط» in the tester packs | 4     | 2      | Next |
+| **Teacher review page**            | Every AI-made question on one page with keep / edit / remove; a reviewed pack earns the "checked by a teacher" badge                                                                  | 5     | 3      | V2   |
+| **"You know what you know" badge** | When "I'm sure" answers are right 9 times in 10 (over 20 answers), the player gets a badge; calibration is a real study skill                                                         | 3     | 1      | V2   |
+| **Sure trend for parents**         | The weekly summary shows how often "sure" was right this week compared with last week                                                                                                 | 3     | 1      | V2   |
+| **Mistakes at the bench**          | Resting at a bench offers the top 3 questions from the mistake notebook as a quiet review, with no penalty                                                                            | 4     | 1      | V2   |
+| **Lifeblood for streaks**          | In Hollow Knight, 5 right in a row gives a blue Lifeblood mask (the game's own extra health)                                                                                          | 4     | 2      | V2   |
+| **Pack from a video lesson**       | Paste a lesson video's transcript (or its link, when captions exist) and the pipeline makes a pack from it                                                                            | 4     | 2      | V2   |
+| **Question of the day**            | One question a day on the phone page, so the streak can be kept on days without play                                                                                                  | 3     | 2      | V2   |

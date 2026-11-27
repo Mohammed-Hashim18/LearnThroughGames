@@ -39,7 +39,10 @@ So we can prove nothing was lost (every fact is taught and tested), show "learn 
   "language": "en",
   "subject": "science",
   "audience": { "grade": 4, "ageRange": "9-10" },
-  "source": { "title": "Written for this project as a sample", "pageOffset": 0 },
+  "source": {
+    "title": "Written for this project as a sample",
+    "pageOffset": 0
+  },
   "license": "CC-BY-SA-4.0",
   "units": [
     {
@@ -198,7 +201,7 @@ Not every screen can show every type: a game's own UI declares the kinds it supp
 pnpm pipeline check --pack content/examples/solar-system
 ```
 
-It validates every file and reports facts that are not taught or not tested.
+It validates every file and reports facts that are not taught or not tested. It also lists words to look at: a word in a lesson, question or fact that the source never uses but that is one letter from a word it does (e.g. «السنوبية» when the notes say «الجنوبية», or a letter typed twice). Arabic forms that differ by a grammar letter (يكون / تكون, كوكب / كواكب) and short words are not reported. It is a list for a person to check, not an automatic fix.
 
 ## Questions read aloud
 
