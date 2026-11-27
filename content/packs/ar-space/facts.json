@@ -1,0 +1,266 @@
+[
+  {
+    "id": "u1-l1-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الشمس هي نجم يتكون من كرة ضخمة من الغازات الساخنة التي تُطلق الضوء والحرارة.",
+    "kind": "definition",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تُعد الشمس أقرب نجم إلى كوكب الأرض.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يصل ضوء الشمس إلى الأرض في نحو ثماني دقائق.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الشمس أكبر بكثير من الأرض وتتسع لأكثر من مليون كرة بحجم الأرض.",
+    "kind": "comparison",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "بدون ضوء الشمس وحرارتها لا تستطيع النباتات أن تنمو ولا تكون الحياة على الأرض ممكنة.",
+    "kind": "function",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تضم المجموعة الشمسية ثمانية كواكب تدور حول الشمس.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تترتب الكواكب من الأقرب إلى الشمس كالتالي: عطارد، ثم الزهرة، ثم الأرض، ثم المريخ، ثم المشتري، ثم زحل، ثم أورانوس، ثم نبتون.",
+    "kind": "classification",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "كوكب عطارد هو أصغر كواكب المجموعة الشمسية وأقربها إلى الشمس.",
+    "kind": "comparison",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "كوكب الزهرة هو أشد الكواكب حرارة لأن غلافه الجوي السميك يحبس الحرارة.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يُسمى كوكب المريخ بالكوكب الأحمر بسبب لون تربته.",
+    "kind": "vocabulary",
+    "pages": [
+      2
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "كوكب المشتري هو أكبر كواكب المجموعة الشمسية.",
+    "kind": "comparison",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يشتهر كوكب زحل بحلقاته الجميلة المصنوعة من قطع الجليد والصخور.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تدور الأرض حول نفسها مرة كل يوم تقريبًا.",
+    "kind": "process",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يُسبّب دوران الأرض حول نفسها حدوث الليل والنهار.",
+    "kind": "process",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تدور الأرض حول الشمس مرة كل سنة، أي في نحو 365 يومًا.",
+    "kind": "process",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "القمر تابع للأرض يدور حولها ويحتاج إلى نحو شهر ليُكمل دورته.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "القمر لا يُصدر ضوءًا من نفسه بل يعكس ضوء الشمس.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تتغير أشكال القمر التي نراها خلال الشهر من الهلال إلى البدر ثم إلى الهلال من جديد.",
+    "kind": "process",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "النجوم التي نراها في الليل هي شموس بعيدة جدًا عنا.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "تبدو النجوم التي نراها في الليل صغيرة بسبب بعدها الشديد عنا.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l3-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "تسمى مجموعة النجوم التي تنتمي إليها شمسنا مجرة درب التبانة.",
+    "kind": "definition",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "لا يوجد هواء في الفضاء.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يلبس رواد الفضاء بدلات خاصة تحتوي على هواء للتنفس لعدم وجود هواء في الفضاء.",
+    "kind": "function",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "كان رائد الفضاء نيل آرمسترونغ أول إنسان يمشي على سطح القمر عام 1969.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  }
+]

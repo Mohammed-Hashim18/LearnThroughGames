@@ -1,0 +1,47 @@
+{
+  "formatVersion": 1,
+  "id": "ar-space",
+  "title": "الفضاء والكواكب",
+  "language": "ar",
+  "subject": "science",
+  "audience": {
+    "ageRange": "8+"
+  },
+  "source": {
+    "title": "ملاحظات كُتبت لهذا المشروع",
+    "file": "notes.md"
+  },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "المجموعة الشمسية",
+      "lessons": [
+        {
+          "id": "u1-l1",
+          "title": "الشمس والكواكب",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "u1-l2",
+          "title": "الأرض والقمر",
+          "pages": [
+            3,
+            3
+          ]
+        },
+        {
+          "id": "u1-l3",
+          "title": "النجوم والفضاء",
+          "pages": [
+            4,
+            4
+          ]
+        }
+      ]
+    }
+  ]
+}

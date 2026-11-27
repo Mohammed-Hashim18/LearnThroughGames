@@ -1,0 +1,343 @@
+[
+  {
+    "id": "u1-l1-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يوجد على الأرض سبع قارات هي: آسيا، وأفريقيا، وأمريكا الشمالية، وأمريكا الجنوبية، وأنتاركتيكا، وأوروبا، وأستراليا.",
+    "kind": "classification",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "آسيا هي أكبر القارات من حيث المساحة.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "آسيا هي القارة التي تضم أكبر عدد من السكان.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "أستراليا هي أصغر قارات العالم.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "أنتاركتيكا هي القارة القطبية الجنوبية.",
+    "kind": "definition",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يغطي الجليد قارة أنتاركتيكا.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "أنتاركتيكا هي أبرد مكان على سطح الأرض.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "تغطي المياه أكثر من سبعين في المئة من سطح الأرض.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "المحيط الهادئ هو أكبر محيطات العالم مساحة.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "المحيط الهادئ هو أعمق محيطات العالم.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "مياه البحار والمحيطات هي مياه مالحة.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "أغلب مياه الأنهار والبحيرات هي مياه عذبة.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f13",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يفصل البحر الأحمر بين قارة أفريقيا وشبه الجزيرة العربية.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "نهر النيل هو من أطول أنهار العالم.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يجري نهر النيل في أفريقيا.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يصب نهر النيل في البحر الأبيض المتوسط.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يقع نهر الأمازون في أمريكا الجنوبية.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "نهر الأمازون هو أكبر نهر في العالم من حيث كمية الماء التي يحملها.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يقع جبل إيفرست في سلسلة جبال الهيمالايا.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "جبل إيفرست هو أعلى جبل على الأرض.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الصحراء هي مكان قليل المطر جدًا.",
+    "kind": "definition",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "تقع الصحراء الكبرى في شمال أفريقيا.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الصحراء الكبرى هي أكبر صحراء حارة في العالم.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يقع الربع الخالي في شبه الجزيرة العربية.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الربع الخالي هو من أكبر الصحاري الرملية في العالم.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f13",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الواحة هي مكان في الصحراء يوجد فيه ماء ونباتات ويعيش حوله الناس.",
+    "kind": "definition",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "الخريطة هي رسم يبيّن الأماكن من الأعلى بحجم أصغر من الحقيقة.",
+    "kind": "definition",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "الجهات الأصلية أربع وهي: الشمال والجنوب والشرق والغرب.",
+    "kind": "classification",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "تشرق الشمس من جهة الشرق وتغرب من جهة الغرب.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "خط الاستواء هو خط وهمي يقسم الأرض إلى نصف شمالي ونصف جنوبي.",
+    "kind": "definition",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "المناطق القريبة من خط الاستواء تكون حارة.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "supporting"
+  }
+]
