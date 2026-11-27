@@ -64,6 +64,8 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   readonly #ttsModel: string;
   readonly #voice: string;
   readonly #fallbackModels: string[];
+  /** Models out of daily quota or not available to this key: never retried in later rounds. */
+  readonly #longBlocks = new Set<string>();
   /** Model name → time (ms) until which it is skipped (busy, daily limit, not allowed). */
   readonly #skipUntil: Map<string, number>;
   readonly #statusFile: string | undefined;
@@ -251,6 +253,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
             limited = 0;
             if (/PerDay|per day/i.test(message)) {
               this.#skip(model, nextDailyReset());
+              this.#longBlocks.add(model);
               this.#log(`gemini: ${model} reached its daily limit; next model`);
               break;
             }
@@ -262,6 +265,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
           if (status === 400 || status === 403 || status === 404) {
             if (/API key|permission|not found|no longer available|not supported/i.test(message)) {
               this.#skip(model, Date.now() + 7 * 24 * 3_600_000);
+              this.#longBlocks.add(model);
               this.#log(`gemini: ${model} is not available to this key; next model`);
               break;
             }
@@ -291,7 +295,11 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
 
   /** Skipped for more than an hour: daily limit reached or not available to this key. */
   #blockedLong(model: string): boolean {
-    return (this.#skipUntil.get(model) ?? 0) > Date.now() + 3_600_000;
+    if (this.#usable(model)) return false;
+    // Marked in this run (a daily limit can reset in less than an hour), or long from the file.
+    return (
+      this.#longBlocks.has(model) || (this.#skipUntil.get(model) ?? 0) > Date.now() + 3_600_000
+    );
   }
 
   #skip(model: string, until: number) {
