@@ -1,0 +1,23 @@
+# Port of the Game Learning app (shown in the app's main window under "Connect another game").
+# /gl_connect saves a port for one world; this one is for every world.
+game_learning.port (App port) int 47474 1 65535
+
+# Token shown in the app's main window under "Connect another game".
+# /gl_connect saves a token for one world; this one is for every world.
+game_learning.token (App token) string
+
+# How often to ask the app for new questions, in seconds.
+game_learning.poll_seconds (Ask the app every … seconds) float 1.0 0.5 10.0
+
+# Item given for a right answer. Empty: bread or an apple, whichever exists in this game.
+game_learning.reward_item (Reward item) string
+
+# How much of the app's reward ("Geo") makes one item. The app gives 50 by default: 2 items.
+game_learning.currency_per_item (Reward per item) int 25 1 1000
+
+# Most items given for one answer.
+game_learning.max_reward_items (Most items per answer) int 5 1 99
+
+# Size of a region in nodes. Entering another region sends "area.entered" (the app asks a
+# question there only when "new areas" is on). 0 turns it off.
+game_learning.area_size (Region size for new areas) int 256 0 10000
