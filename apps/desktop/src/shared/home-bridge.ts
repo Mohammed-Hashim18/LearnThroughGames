@@ -17,6 +17,9 @@ export interface HomeStatus {
   /** A PIN locks the settings: player, template, pack and phone stay as they are. */
   locked: boolean;
   templates: { id: string; name: string; description: string }[];
+  /** The pack's lessons, and the one questions focus on ('' = all). */
+  lessons: { id: string; title: string }[];
+  focusLesson: string;
   preset: string;
   phones: number;
   /** A downloaded update waiting for a restart (its version). */
@@ -40,6 +43,7 @@ export type HomeAction =
   | 'quit'
   | 'player'
   | 'template'
+  | 'focus'
   | 'installUpdate'
   | 'language';
 

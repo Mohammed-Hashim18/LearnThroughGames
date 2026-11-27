@@ -66,6 +66,8 @@
     "xp": "XP",
     "streak": "right in a row",
     "today": "Today",
+    "focus": "Focus (tomorrow's test)",
+    "focusAll": "All lessons",
     "template": "Template",
     "settings": "Settings",
     "progress": "My progress",
@@ -180,7 +182,8 @@
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
       "voiceModel": "Speech model",
-      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)"
+      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)",
+      "focusLesson": "Focus lesson (chosen in the main window)"
     },
     "groups": {
       "play": "How to play",

@@ -113,6 +113,11 @@ export const Settings = z.object({
    * when the question has one, to help remember the right answer next time.
    */
   memoryTips: z.boolean().default(true),
+  /**
+   * "Tomorrow's test": a lesson id of the studied pack; questions come only from it. Empty: all
+   * lessons. Chosen in the main window.
+   */
+  focusLesson: z.string().max(80).default(''),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /**

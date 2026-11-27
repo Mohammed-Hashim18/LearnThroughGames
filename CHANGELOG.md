@@ -19,6 +19,7 @@ What changed in each release, for players and contributors. The format follows [
 ### Changed
 
 - **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+- **Focus (tomorrow's test):** choose a lesson in the main window and every question comes from it, until "All lessons" is chosen again (setting `focusLesson`, applied at once).
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 

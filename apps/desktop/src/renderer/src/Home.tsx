@@ -143,6 +143,24 @@ export function HomeApp() {
           </small>
         </span>
       </div>
+      {status.lessons.length > 1 && (
+        <div className="field">
+          <span className="label">{t.focus}</span>
+          <select
+            value={status.focusLesson}
+            disabled={status.locked}
+            onChange={(e) => act('focus', e.target.value)}
+            data-testid="focus"
+          >
+            <option value="">{t.focusAll}</option>
+            {status.lessons.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="field">
         <span className="label">{t.template}</span>
         <select

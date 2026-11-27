@@ -79,6 +79,11 @@ export interface EngineOptions {
    * from `from` until `to`. May wrap past midnight (21 → 7). Equal hours: no quiet time.
    */
   quietHours?: { from: number; to: number } | undefined;
+  /**
+   * "Tomorrow's test": only questions of this lesson (by their facts' lesson), until it is
+   * cleared. Unknown or empty lesson: every question.
+   */
+  focusLesson?: string | undefined;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
@@ -134,6 +139,7 @@ export type LiveEngineOptions = Pick<
   | 'audioUrl'
   | 'quietHours'
   | 'memoryTips'
+  | 'focusLesson'
 >;
 
 export class Engine {
@@ -671,9 +677,22 @@ export class Engine {
 
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
-    return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
-      kinds ? kinds.has(q.type) : true,
+    const inFocus = this.#focusFilter();
+    return this.#scheduler.next(
+      now,
+      this.#lastQuestionId,
+      (q) => (kinds ? kinds.has(q.type) : true) && inFocus(q),
     );
+  }
+
+  /** Questions of the focus lesson only (see EngineOptions.focusLesson). */
+  #focusFilter(): (q: Question) => boolean {
+    const focus = this.#options.focusLesson;
+    if (!focus) return () => true;
+    const lessonOf = new Map((this.#options.facts ?? []).map((f) => [f.id, f.lessonId]));
+    const inLesson = (q: Question) => q.factIds.some((id) => lessonOf.get(id) === focus);
+    // A lesson with no questions (or a pack without facts): no focus.
+    return this.#options.questions.some(inLesson) ? inLesson : () => true;
   }
 
   #ask(
