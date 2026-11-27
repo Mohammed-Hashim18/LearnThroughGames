@@ -1,0 +1,47 @@
+{
+  "formatVersion": 1,
+  "id": "ar-our-world",
+  "title": "عالمنا: جغرافيا ممتعة",
+  "language": "ar",
+  "subject": "geography",
+  "audience": {
+    "ageRange": "8+"
+  },
+  "source": {
+    "title": "ملاحظات كُتبت لهذا المشروع",
+    "file": "notes.md"
+  },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "عالمنا",
+      "lessons": [
+        {
+          "id": "u1-l1",
+          "title": "القارات والمحيطات",
+          "pages": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "u1-l2",
+          "title": "الأنهار والجبال والصحاري",
+          "pages": [
+            3,
+            4
+          ]
+        },
+        {
+          "id": "u1-l3",
+          "title": "الخرائط والجهات",
+          "pages": [
+            5,
+            5
+          ]
+        }
+      ]
+    }
+  ]
+}

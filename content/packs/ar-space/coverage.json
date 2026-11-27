@@ -1,0 +1,15 @@
+{
+  "totalFacts": 24,
+  "coveredFacts": 24,
+  "missingFactIds": [],
+  "unknownFactIds": [],
+  "issues": [],
+  "questionIssues": [
+    {
+      "questionId": "u1-l2-q10",
+      "problem": "الحقائق لا تذكر تعريف البدر أو أنه يكون على شكل دائرة كاملة ممتلئة بالضوء.",
+      "kind": "not-answerable",
+      "severity": "high"
+    }
+  ]
+}

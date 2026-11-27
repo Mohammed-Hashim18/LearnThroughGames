@@ -1,0 +1,47 @@
+{
+  "formatVersion": 1,
+  "id": "ar-human-body",
+  "title": "جسم الإنسان",
+  "language": "ar",
+  "subject": "science",
+  "audience": {
+    "ageRange": "8+"
+  },
+  "source": {
+    "title": "ملاحظات كُتبت لهذا المشروع",
+    "file": "notes.md"
+  },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "كيف يعمل جسمك",
+      "lessons": [
+        {
+          "id": "u1-l1",
+          "title": "العظام والعضلات",
+          "pages": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "u1-l2",
+          "title": "القلب والتنفس",
+          "pages": [
+            2,
+            3
+          ]
+        },
+        {
+          "id": "u1-l3",
+          "title": "الهضم والحواس",
+          "pages": [
+            4,
+            5
+          ]
+        }
+      ]
+    }
+  ]
+}
