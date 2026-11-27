@@ -9,14 +9,14 @@ What changed in each release, for players and contributors. The format follows [
 - **Learning check** in the main window: the same 5 questions before and after playing, the score each time and the change (e.g. 2/5 → 4/5), and anonymous results to copy. Saved per player.
 - **Second chance (the Shade keeps your mistake):** a question answered wrong (or put off) at a death comes back when the player gets back what they lost; in Hollow Knight, when they beat their Shade. New standard event `player.recovered`. Needs a real play-test.
 - **Web demo: judge mode.** A button (or `?tour=1`) runs a one-minute guided tour of every learning moment, with captions in Arabic and English, driving the real game and engine.
-
-### Changed
-
-- **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
 - **One-file packs (`.glpack`):** share the pack you study as one file and open one with a double click (checked before anything is written: safe paths, allowed file types, size limits, a valid manifest). `@game-learning/content/bundle`.
 - **Quiet hours** (settings `quietFrom`, `quietUntil`, whole hours): no questions, lessons, facts or study breaks in that time, e.g. 21 → 7 for the night. Applied at once.
 - **Certificates:** "My progress" shows a certificate for each lesson the player has mastered (80% of its facts strong), with the player's name, the lesson and the date; Ctrl+P prints only the certificates (or saves them as a PDF).
 - **Mistake notebook** in "My progress": the questions answered wrong last time, newest first, with the right answer and the explanation.
+
+### Changed
+
+- **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
