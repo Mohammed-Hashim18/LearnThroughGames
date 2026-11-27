@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  Clapperboard,
   CodeXml,
   Download,
   Heart,
@@ -15,6 +16,7 @@ import {
   RotateCcw,
   Shield,
   Sparkles,
+  Square,
   Star,
   WandSparkles,
 } from 'lucide-react';
@@ -26,6 +28,7 @@ import { type DemoPack, loadPack, type RawPack, toDemoPack } from './packs.ts';
 import { DemoSession } from './session.ts';
 import { LocalStorageProgressStore } from './store.ts';
 import { demoText, isRtl, LINKS, t } from './text.ts';
+import { runTour, TOUR_STEPS, type TourStep } from './tour.ts';
 import { type Card, type CardActions, CardView } from './ui/Cards.tsx';
 import { Companion } from './ui/Companion.tsx';
 import { playSound } from './ui/sounds.ts';
@@ -75,6 +78,12 @@ export function App() {
   const [xp, setXp] = useState(0);
   const [rightThisRun, setRightThisRun] = useState(0);
   const [banner, setBanner] = useState<string | undefined>();
+  /** Judge mode: wanted (button or ?tour=1), its current step, and how to stop it. */
+  const [tourWanted, setTourWanted] = useState(
+    () => new URLSearchParams(window.location.search).get('tour') === '1',
+  );
+  const [tourStep, setTourStep] = useState<TourStep | undefined>();
+  const tourStop = useRef<(() => void) | undefined>(undefined);
   const text = demoText(lang);
   const rtl = isRtl(lang);
 
@@ -206,6 +215,43 @@ export function App() {
     game.setPaused(false);
   }, [game]);
 
+  // Judge mode: the tour drives the real game and engine (see tour.ts).
+  useEffect(() => {
+    if (!tourWanted || !session) return;
+    if (screen === 'start' && examplePack) {
+      setOwnPack(undefined);
+      game.reset();
+      game.setPaused(false);
+      setRightThisRun(0);
+      setScreen('playing');
+      return;
+    }
+    if (screen !== 'playing' || tourStop.current) return;
+    const { level } = game;
+    const tour = runTour({
+      subscribe: session.subscribe,
+      kill: () => game.kill(),
+      goToBench: () => {
+        const bench = level.benches[0];
+        if (bench) game.teleport(bench.col);
+      },
+      goThroughDoor: () => {
+        const door = level.doors[0];
+        if (door) game.teleport(door.col + 1);
+      },
+      answerFor: (challenge, right) => session.answerFor(challenge, right),
+      answer: (id, answer) => session.answer(id, answer),
+      lessonDone: (id) => session.lessonDone(id),
+      closeCard,
+      onStep: setTourStep,
+    });
+    tourStop.current = tour.stop;
+    void tour.done.finally(() => {
+      if (tourStop.current === tour.stop) tourStop.current = undefined;
+    });
+  }, [tourWanted, session, screen, examplePack, game, closeCard]);
+  useEffect(() => () => tourStop.current?.(), []);
+
   const actions = useMemo<CardActions>(
     () => ({
       answer: (id, answer) => sessionRef.current?.answer(id, answer),
@@ -243,6 +289,16 @@ export function App() {
     setOwnPack(undefined);
     start();
   };
+  const startTour = () => {
+    setTourWanted(true);
+    playExample();
+  };
+  const stopTour = useCallback(() => {
+    tourStop.current?.();
+    tourStop.current = undefined;
+    setTourWanted(false);
+    setTourStep(undefined);
+  }, []);
   const playOwn = (raw: RawPack) => {
     setOwnPack(toDemoPack(raw, 'own'));
     start();
@@ -342,12 +398,47 @@ export function App() {
             />
           )}
 
+          {tourStep === 'end' && (
+            <div className="panel-wrap">
+              <div className="panel won enter" data-testid="tour-end" dir={rtl ? 'rtl' : 'ltr'}>
+                <Clapperboard size="2em" aria-hidden className="icon big-icon" />
+                <h2>{text.tour.endTitle}</h2>
+                <p>{text.tour.steps.end}</p>
+                <p>{text.tour.endText}</p>
+                <div className="panel-actions">
+                  <button
+                    type="button"
+                    className="play"
+                    onClick={() => {
+                      stopTour();
+                      start();
+                    }}
+                  >
+                    <Play size="1em" aria-hidden className="icon" /> {text.tour.playYourself}
+                  </button>
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => {
+                      stopTour();
+                      setScreen('start');
+                    }}
+                  >
+                    <WandSparkles size="1em" aria-hidden className="icon" /> {text.own.open}
+                  </button>
+                  <Links lang={lang} />
+                </div>
+              </div>
+            </div>
+          )}
+
           {screen === 'start' && (
             <StartScreen
               lang={lang}
               ready={examplePack !== undefined}
               onPlay={playExample}
               onPlayOwn={playOwn}
+              onTour={startTour}
             />
           )}
           {screen === 'won' && (
@@ -406,6 +497,21 @@ export function App() {
           <CardView card={card} actions={actions} />
         </div>
       )}
+      {tourStep && tourStep !== 'end' && (
+        <div className="tour-caption" dir={rtl ? 'rtl' : 'ltr'} data-testid="tour-caption">
+          {tourStep !== 'intro' && (
+            <small>
+              {text.tour.step
+                .replace('{n}', String(TOUR_STEPS.indexOf(tourStep)))
+                .replace('{total}', String(TOUR_STEPS.length - 2))}
+            </small>
+          )}
+          <strong>{text.tour.steps[tourStep]}</strong>
+          <button type="button" className="link-button" onClick={stopTour}>
+            <Square size="0.9em" aria-hidden className="icon" /> {text.tour.stop}
+          </button>
+        </div>
+      )}
       <KeyboardInput game={game} enabled={playing && !card} />
     </div>
   );
@@ -420,6 +526,7 @@ function StartScreen(props: {
   ready: boolean;
   onPlay: () => void;
   onPlayOwn: (pack: RawPack) => void;
+  onTour: () => void;
 }) {
   const text = demoText(props.lang);
   const [view, setView] = useState<'menu' | 'notes'>('menu');
@@ -473,6 +580,19 @@ function StartScreen(props: {
         >
           <Play size="1em" aria-hidden className="icon" />{' '}
           {props.ready ? text.play : text.loadingPack}
+        </button>
+        <button
+          type="button"
+          className="own-open tour-open"
+          onClick={props.onTour}
+          disabled={!props.ready}
+          data-testid="tour-open"
+        >
+          <Clapperboard size="1.4em" aria-hidden className="icon" />
+          <span>
+            <strong>{text.tour.open}</strong>
+            <small>{text.tour.openSub}</small>
+          </span>
         </button>
         <div className="own-choices">
           <span className="own-or">{text.own.or}</span>
