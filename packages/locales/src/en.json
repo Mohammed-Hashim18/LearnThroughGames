@@ -222,7 +222,16 @@
     "goal": "days with the goal met",
     "learned": "Learned this week",
     "weak": "To practise next",
-    "none": "Nothing yet."
+    "none": "Nothing yet.",
+    "messageTitle": "A message to send",
+    "messageNote": "Click in the box, press Ctrl+A then Ctrl+C, and paste it in WhatsApp or an e-mail. It has no name in it.",
+    "msgHead": "📚 This week with \"{title}\":",
+    "msgAnswers": "• {asked} answers, {percent}% right",
+    "msgPlay": "• {minutes} minutes of play on {days} day(s)",
+    "msgLearned": "• Learned: {items}",
+    "msgWeak": "• To practise: {items}",
+    "msgNothing": "• No play yet this week.",
+    "msgFooter": "(Game Learning: the progress stays on our PC)"
   },
   "hints": {
     "startsWith": "It starts with \"{letter}\" ({letters} letters).",

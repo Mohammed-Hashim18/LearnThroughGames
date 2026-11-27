@@ -4,7 +4,13 @@ import { join, resolve } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ProgressFile } from './progress-store.ts';
-import { weeklyDue, weeklyHtml, weeklySummary } from './weekly.ts';
+import {
+  type WeeklySummary,
+  weeklyDue,
+  weeklyHtml,
+  weeklyMessage,
+  weeklySummary,
+} from './weekly.ts';
 
 const examplePack = resolve(import.meta.dirname, '../../../content/examples/solar-system');
 const now = new Date(2026, 10, 23, 18, 0);
@@ -64,5 +70,45 @@ describe('weeklyDue', () => {
     expect(weeklyDue(new Date(now.getTime() + 3 * 86_400_000))).toBe(false);
     expect(weeklyDue(new Date(now.getTime() + 7 * 86_400_000))).toBe(true);
     expect(weeklyDue(new Date(now.getTime() + 8 * 86_400_000))).toBe(false);
+  });
+});
+
+describe('weeklyMessage', () => {
+  const week: WeeklySummary = {
+    title: 'Our world',
+    from: '2026-11-21',
+    to: '2026-11-27',
+    asked: 40,
+    right: 30,
+    playMinutes: 95,
+    daysPlayed: 4,
+    learned: ['Seven continents.', 'Asia is the biggest.', 'The Nile is long.', 'A fourth one.'],
+    weak: ['Oceans are salty.', 'Deserts are dry.', 'A third one.'],
+  };
+
+  it('is a short plain message with the numbers, 3 facts learned and 2 to practise', () => {
+    const text = weeklyMessage(week, 'en');
+    expect(text).toContain('"Our world"');
+    expect(text).toContain('40 answers, 75% right');
+    expect(text).toContain('95 minutes of play on 4 day(s)');
+    expect(text).toContain('Learned: Seven continents.; Asia is the biggest.; The Nile is long.');
+    expect(text).not.toContain('A fourth one');
+    expect(text).toContain('To practise: Oceans are salty.; Deserts are dry.');
+    expect(text).not.toContain('A third one');
+  });
+
+  it('is in Arabic for an Arabic pack, and says when there was no play', () => {
+    const empty = { ...week, asked: 0, right: 0, playMinutes: 0, daysPlayed: 0 };
+    const text = weeklyMessage(empty, 'ar');
+    expect(text).toContain('«Our world»');
+    expect(text).toContain('لم يلعب بعد');
+    expect(text).not.toContain('إجابة');
+  });
+
+  it('is shown in the weekly page, escaped', () => {
+    const html = weeklyHtml({ ...week, title: '<Our world>' }, 'en');
+    expect(html).toContain('<textarea readonly');
+    expect(html).toContain('&#60;Our world&#62;');
+    expect(html).not.toContain('<Our world>');
   });
 });

@@ -222,7 +222,16 @@
     "goal": "أيام حقق فيها الهدف",
     "learned": "تعلّمت هذا الأسبوع",
     "weak": "للتدريب في الأسبوع القادم",
-    "none": "لا شيء بعد."
+    "none": "لا شيء بعد.",
+    "messageTitle": "رسالة جاهزة للإرسال",
+    "messageNote": "اضغط داخل المربع ثم Ctrl+A ثم Ctrl+C، والصقها في واتساب أو بريد. لا يوجد فيها اسم.",
+    "msgHead": "📚 هذا الأسبوع مع «{title}»:",
+    "msgAnswers": "• {asked} إجابة، {percent}% صحيحة",
+    "msgPlay": "• {minutes} دقيقة لعب في {days} يوم",
+    "msgLearned": "• تعلّم: {items}",
+    "msgWeak": "• يحتاج تدريبًا على: {items}",
+    "msgNothing": "• لم يلعب بعد هذا الأسبوع.",
+    "msgFooter": "(Game Learning: التقدّم محفوظ على جهازنا)"
   },
   "hints": {
     "startsWith": "تبدأ بحرف «{letter}» ({letters} أحرف).",
