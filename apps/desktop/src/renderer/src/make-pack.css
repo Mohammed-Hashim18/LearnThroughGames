@@ -1,3 +1,7 @@
+.make-pack .lang-switch {
+  display: inline-flex;
+  gap: 0.4em;
+}
 .make-pack .stack {
   display: flex;
   flex-direction: column;

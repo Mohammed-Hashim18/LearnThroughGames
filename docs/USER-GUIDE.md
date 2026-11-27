@@ -8,6 +8,18 @@ The main window shows the game status, XP, player, template and language, with b
 
 **Language:** **العربية / English** at the top of the main window switches the app's windows. If you study an example pack, you also get the example in that language; your own packs stay as they are.
 
+## Make a pack from my notes
+
+**اصنع حزمة من ملاحظاتي / Make a pack from my notes** in the main window (or the tray menu) turns your own notes into a pack, with no command line:
+
+1. Paste your notes, or **Choose a file…** (`.md`, `.txt`, or a `.pdf` of up to 30 pages). Lines that start with `## ` begin a new part; long notes are split into lessons of a few hundred words.
+2. Optional: a title, the language of the notes (العربية / English), and who will study it (age, grade).
+3. The first time, paste your own **Gemini key** (free from [Google AI Studio](https://aistudio.google.com/apikey)). It is saved encrypted on this PC (Windows protects it for your Windows user) in its own file in the app's config folder, never in `settings.json` and never in the log. **Change** or **Remove the key** at any time. Developers can set `GEMINI_API_KEY` in the environment instead.
+4. Press **Make it**. The app runs the same AI steps as `pnpm pipeline all`: reading → finding the facts → writing the lessons → checking the lessons → writing the questions → checking the questions. It takes a few minutes (about 1.5 to 3 minutes for a page of notes); **Cancel** stops at once and keeps nothing. Questions the check marks as seriously wrong are taken out.
+5. The result shows the lessons, facts and questions (by type) and what the checks found. **Study this pack now** switches to it (the app restarts); **Open folder** shows its files.
+
+Packs you made are listed under **My packs** in the main window: press **Study** to switch between them. They live in `%APPDATA%\game-learning\packs\`. Reading questions aloud is off by default: for English packs you can tick it (Gemini voice, free, slower); for Arabic packs it appears only when a Sawtak voice is configured (`SAWTAK_API_KEY`, `SAWTAK_VOICE`). A parent's PIN locks making and switching packs. What is sent: see [PRIVACY.md](PRIVACY.md).
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:
