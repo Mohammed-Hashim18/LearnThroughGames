@@ -1,6 +1,8 @@
 import type { Question } from '@game-learning/content';
 import { describe, expect, it } from 'vitest';
+import { Engine, MemoryProgressStore } from './engine.ts';
 import { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './grading.ts';
+import { DeathRecovery } from './mechanics.ts';
 
 const base = { factIds: ['f1'], explanation: '', difficulty: 1 };
 
@@ -88,8 +90,6 @@ describe('matching', () => {
 
 describe('engine and surfaces', () => {
   it('asks only kinds the in-game screen can show', async () => {
-    const { Engine, MemoryProgressStore } = await import('./engine.ts');
-    const { DeathRecovery } = await import('./mechanics.ts');
     const questions: Question[] = [
       { ...base, id: 'typed', type: 'typed', prompt: 'Name it', answers: ['Sun'] },
       { ...base, id: 'tf', type: 'true-false', prompt: 'True?', answer: true },
