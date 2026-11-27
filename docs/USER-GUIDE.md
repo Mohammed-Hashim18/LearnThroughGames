@@ -47,12 +47,12 @@ Answer by speaking, in Arabic or English. Turn on **Answer by voice** in Setting
 
 What you can say:
 
-| Question           | English                                                                                    | Arabic                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Question           | English                                                                                    | Arabic                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | Multiple choice    | The choice itself ("Jupiter", "I think it's Jupiter"), or "two", "number 2", "second", "B" | الاختيار نفسه ("المشتري")، أو "الثاني"، "الخيار الثاني"، "رقم اثنين"، "اثنين"، "ب" |
 | True or false      | true, yes, right, correct / false, no, wrong, not true                                     | صح، صحيح، نعم، أجل / خطأ، غلط، لا، غير صحيح                                        |
 | Typed answer       | The answer ("The answer is Mars" sends "Mars"); it is graded like typed text               | الإجابة ("الجواب هو المريخ" تُرسل "المريخ")                                         |
-| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                     |
+| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                    |
 
 With number choices ("4", "8"), a bare number means the value ("eight" picks "8"); "number two" or "the second one" means the position.
 
