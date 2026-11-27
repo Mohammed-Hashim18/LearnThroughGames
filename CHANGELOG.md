@@ -21,6 +21,7 @@ What changed in each release, for players and contributors. The format follows [
 - **Word check** in the pipeline's `check` step: words in lessons, questions and facts that look misspelt (not in the source, but one letter from a word that is), with where they are. It finds the typos that were fixed by hand in the Arabic tester packs and stays quiet on Arabic plurals and verb forms.
 - **Homework first** (setting `homeworkMinutes`, 0 = off; 10 in the "Serious study" template): the first minutes of play ask a question every 2 minutes, then this stops and play gets lighter. Only time in actual play counts.
 - **Mistakes at the bench:** resting at a bench asks a question you got wrong the last time you saw it (also from an earlier day) when there is one, so benches become a calm review of your mistakes. Other moments keep the usual spaced-repetition order.
+- **Make a pack with your own AI: a second opinion** (optional step 3): **Copy the check prompt** (the notes, the questions and their answer keys, and the pipeline's own review rules) into another AI chat, and paste its answer back. Questions with a serious problem (wrong answer key, two right answers, not answerable from the notes) are taken out; small notes are kept in the pack's checks. In tests with real Gemini it found both planted wrong answers in Arabic and in English, plus one real problem each time.
 
 ### Changed
 

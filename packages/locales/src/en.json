@@ -359,6 +359,13 @@
       "bad-json": "The answer has a mistake in its format. Ask the AI: \"Your JSON is not valid, please send it again, complete.\"",
       "wrong-shape": "The answer is missing a part ({detail}). Ask the AI to follow the format in the prompt exactly."
     },
+    "ownStep3": "3. Optional: a second opinion from another AI",
+    "ownStep3Note": "Copy a check prompt into a different AI chat (or a new chat). It looks for wrong answers and questions with two right answers; questions with a serious problem are taken out.",
+    "copyReviewPrompt": "Copy the check prompt",
+    "reviewLabel": "Paste the checking AI's answer here",
+    "reviewFound": "{high} serious problem(s) (those questions will be taken out) and {low} small note(s).",
+    "reviewClean": "The second opinion found no problems.",
+    "reviewRemoved": "{count} question(s) were taken out after the second opinion.",
     "ownPdf": "With your own AI, paste the text of your notes (a PDF works only with a Gemini key).",
     "ownTooLong": "These notes are too long for one prompt (up to about 3000 words). Make a pack from one part at a time.",
     "ownSent": "Your notes go only to the AI chat you paste them into, by you. The app sends nothing. Your name, progress and answers are never in the prompt.",

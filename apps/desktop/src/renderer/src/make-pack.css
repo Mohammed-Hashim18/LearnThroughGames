@@ -220,3 +220,14 @@
   background: #17291f;
   border-color: #2f6b47;
 }
+.make-pack .second-opinion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed #33425e;
+  border-radius: 10px;
+}
+.make-pack .second-opinion summary {
+  cursor: pointer;
+}

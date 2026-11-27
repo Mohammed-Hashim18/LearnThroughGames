@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
-import { ownAiNotesFit, ownAiPrompt, readOwnAiAnswer } from '@game-learning/pipeline/own-ai';
+import {
+  ownAiNotesFit,
+  ownAiPrompt,
+  ownAiReviewPrompt,
+  readOwnAiAnswer,
+  readOwnAiReview,
+} from '@game-learning/pipeline/own-ai';
 import { PdfSource } from '@game-learning/pipeline/pdf';
 import { BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
 import {
@@ -11,6 +17,7 @@ import {
   type MakePackRequest,
   type MakePackResult,
   type MakePackStatus,
+  type ReviewCheck,
 } from '../../shared/make-pack-bridge.ts';
 import { isTestMode, runMakePackJob, voiceAvailable } from './job.ts';
 import { KeyStore } from './key-store.ts';
@@ -155,6 +162,31 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
     deps.log('make pack: prompt copied for the own-AI mode');
     return { ok: true, words: r.notes.split(/\s+/).filter(Boolean).length };
   });
+  handle(MAKE_PACK_IPC.copyReviewPrompt, (request: MakePackRequest): boolean => {
+    const r = sanitize({ ...request, mode: 'own-ai' });
+    const read = readOwnAiAnswer(r.answer ?? '', r.language);
+    if (!read.ok) return false;
+    clipboard.writeText(ownAiReviewPrompt(r.notes, read.pack.questions));
+    deps.log('make pack: review prompt copied for a second opinion');
+    return true;
+  });
+  handle(
+    MAKE_PACK_IPC.checkReview,
+    (review: string, answer: string, language: string): ReviewCheck => {
+      const read = readOwnAiAnswer(
+        String(answer ?? '').slice(0, MAX_ANSWER_CHARS),
+        language === 'ar' ? 'ar' : 'en',
+      );
+      if (!read.ok) return { ok: false, problem: 'empty', detail: '' };
+      const result = readOwnAiReview(
+        String(review ?? '').slice(0, MAX_ANSWER_CHARS),
+        read.pack.questions,
+      );
+      if (!result.ok) return result;
+      const high = result.issues.filter((i) => i.severity === 'high').length;
+      return { ok: true, high, low: result.issues.length - high };
+    },
+  );
   handle(MAKE_PACK_IPC.checkAnswer, (answer: string, language: string): AnswerCheck => {
     const read = readOwnAiAnswer(
       String(answer ?? '').slice(0, MAX_ANSWER_CHARS),
@@ -220,7 +252,11 @@ function sanitize(request: MakePackRequest): MakePackRequest {
     ...(request.key ? { key: String(request.key) } : {}),
     voice: request.voice === true,
     ...(request.mode === 'own-ai'
-      ? { mode: 'own-ai' as const, answer: String(request.answer ?? '').slice(0, MAX_ANSWER_CHARS) }
+      ? {
+          mode: 'own-ai' as const,
+          answer: String(request.answer ?? '').slice(0, MAX_ANSWER_CHARS),
+          ...(request.review ? { review: String(request.review).slice(0, MAX_ANSWER_CHARS) } : {}),
+        }
       : {}),
   };
 }
