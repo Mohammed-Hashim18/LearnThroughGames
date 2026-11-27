@@ -1,4 +1,5 @@
-import type { WorkerReply, WorkerRequest } from './whisper.worker.ts';
+import micTapUrl from './mic.worklet.ts?worker&url';
+import type { VoiceDevice, WorkerReply, WorkerRequest } from './whisper.worker.ts';
 
 /** Hugging Face repositories of the speech models (the main process allows only these). */
 const MODELS = {
@@ -18,7 +19,13 @@ export class Recognizer {
   private waiting = new Map<number, (reply: WorkerReply) => void>();
   private loading: Promise<number> | undefined;
 
-  constructor(private model: VoiceModel) {}
+  /** Where the model ended up running (after warm()). */
+  device: VoiceDevice | undefined;
+
+  constructor(
+    private model: VoiceModel,
+    private wantedDevice: VoiceDevice | 'auto' = 'auto',
+  ) {}
 
   private start(): Worker {
     if (!this.worker) {
@@ -44,8 +51,14 @@ export class Recognizer {
 
   /** Loads the model (downloading it the first time). Resolves with the time it took, in ms. */
   warm(): Promise<number> {
-    this.loading ??= this.ask({ type: 'load', model: MODELS[this.model] }, 0).then((reply) => {
-      if (reply.type === 'loaded') return reply.ms;
+    this.loading ??= this.ask(
+      { type: 'load', model: MODELS[this.model], device: this.wantedDevice },
+      0,
+    ).then((reply) => {
+      if (reply.type === 'loaded') {
+        this.device = reply.device;
+        return reply.ms;
+      }
       this.loading = undefined;
       throw new Error(reply.type === 'error' ? reply.message : 'could not load the model');
     });
@@ -92,13 +105,19 @@ export interface Recording {
  * after `maxMs`, after `waitMs` without speech, or when `stop` is called. 16 kHz mono.
  */
 export function recordSpeech(
-  options: { maxMs?: number; waitMs?: number; silenceMs?: number } = {},
-): { done: Promise<Recording>; stop: () => void } {
+  options: { maxMs?: number; waitMs?: number; silenceMs?: number; onPause?: unknown } = {},
+): { done: Promise<Recording>; stop: () => void; lastSpeech: () => number } {
   const { maxMs = 8_000, waitMs = 5_000, silenceMs = 900 } = options;
   let stopNow = () => {};
   const done = (async (): Promise<Recording> => {
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+      audio: {
+        channelCount: 1,
+        // Whisper copes with noise; Chromium's noise suppression and gain control cut words.
+        echoCancellation: true,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
     });
     const context = new AudioContext();
     try {
@@ -149,5 +168,7 @@ export function recordSpeech(
       void context.close();
     }
   })();
-  return { done, stop: () => stopNow() };
+  return { done, stop: () => stopNow(), lastSpeech: () => -1 };
 }
+
+export const audioGraph = () => Promise.resolve();

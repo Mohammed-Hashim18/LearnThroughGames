@@ -192,6 +192,7 @@ export function App() {
     model: 'base',
     hotkey: '',
     testSeam: false,
+    device: 'auto',
   });
   useEffect(() => bridge.onVoiceConfig(setVoiceConfig), []);
   const voiceTarget = useRef<VoiceTarget | undefined>(undefined);

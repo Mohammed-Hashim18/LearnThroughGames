@@ -105,7 +105,10 @@ test('the speech model recognises English (and Arabic) on this PC', async () => 
     await overlay.waitForFunction(() => window.glVoiceTest !== undefined);
     const started = Date.now();
     const loadMs = await overlay.evaluate(() => window.glVoiceTest?.warm());
-    console.log(`model ${model}: ready in ${Date.now() - started} ms (load ${loadMs} ms)`);
+    const device = await overlay.evaluate(() => window.glVoiceTest?.device());
+    console.log(
+      `model ${model} on ${device}: ready in ${Date.now() - started} ms (load ${loadMs} ms)`,
+    );
 
     const results: { file: string; language: string; text: string; ms: number }[] = [];
     const inputs = files.map((file) => ({ file, language: 'en' }));
@@ -211,6 +214,8 @@ test('the whole way: microphone, speech model, answer graded', async () => {
         capabilities: { events: ['player.died'], effects: [] },
       }),
     );
+    // In real play the model has loaded in the background long before a question comes.
+    await overlay.waitForTimeout(15_000);
     const card = overlay.locator('.card');
     for (let n = 0; ; n++) {
       expect(n).toBeLessThan(30);
