@@ -108,6 +108,11 @@ export const Settings = z.object({
    * letter, then the lesson part. A right answer after a hint earns half.
    */
   hints: z.number().int().min(0).max(3).default(0),
+  /**
+   * After a wrong answer, the companion gives a short memory tip (a mnemonic or a comparison)
+   * when the question has one, to help remember the right answer next time.
+   */
+  memoryTips: z.boolean().default(true),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /**

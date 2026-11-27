@@ -44,6 +44,19 @@ test('play, fall into a pit, answer the question, get the reward', async ({ page
   expect(JSON.parse(saved ?? '{}')).toMatchObject({ xp: 10, streak: 1 });
 });
 
+test('a wrong answer shows the memory tip', async ({ page }) => {
+  await page.goto('./?lang=en');
+  await page.getByTestId('play').click();
+  await page.evaluate(() => window.__demo?.game.kill());
+  const card = page.getByTestId('question-card');
+  await expect(card).toHaveAttribute('data-kind', 'true-false');
+  await page.keyboard.press('2'); // False: the Sun is a star, so this is wrong.
+  const feedback = page.getByTestId('feedback-card');
+  await expect(feedback).toHaveAttribute('data-correct', 'false');
+  await expect(feedback.getByTestId('memory-tip')).toContainText('Memory tip');
+  await expect(feedback.getByTestId('memory-tip')).toContainText('Sun and Star both start with S');
+});
+
 test('Arabic: right-to-left page and the Arabic pack', async ({ page }) => {
   await page.goto('./?lang=ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');

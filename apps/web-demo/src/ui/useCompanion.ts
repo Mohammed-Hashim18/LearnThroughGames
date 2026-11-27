@@ -20,6 +20,8 @@ const FACT_MAX_MS = 20_000;
 const READ_MS_PER_CHAR = 70;
 /** Game mode (the game shows the fact): only "Did you know?", briefly. */
 const FACT_INTRO_MS = 3_000;
+/** After a wrong answer: the comforting line first, then the memory tip. */
+const TIP_DELAY_MS = 2_500;
 
 /** Costume for a connected game (by integration id); more games get theirs later. */
 function costumeFor(integrationIds: string[]): Costume {
@@ -93,6 +95,8 @@ export function useCompanion(
   if (options.language) language.current = options.language;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const lineTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** The memory tip waiting to be said after the comforting line. */
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reduceMotion = useRef(options.reduceMotion);
   reduceMotion.current = options.reduceMotion;
 
@@ -171,14 +175,26 @@ export function useCompanion(
           break;
         }
         case 'challenge':
+          clearTimeout(tipTimer.current);
           askingUntil.current = Date.now() + THINK_MS;
           say('thinking', reasonText(m.language, m.reason), THINK_MS);
           break;
-        case 'feedback':
+        case 'feedback': {
+          clearTimeout(tipTimer.current);
           askingUntil.current = Date.now() + LINE_MS;
           if (m.correct) say('happy', pick(text().correct));
           else say('sad', pick(m.timedOut ? text().timeUp : text().wrong));
+          // A memory tip comes a moment later, so the comfort is heard first.
+          const tip = m.correct ? undefined : m.tip;
+          if (tip) {
+            const ms = factMs(tip);
+            askingUntil.current = Date.now() + TIP_DELAY_MS + ms;
+            tipTimer.current = setTimeout(() => {
+              say('talking', tip, ms, { intro: text().tipIntro });
+            }, TIP_DELAY_MS);
+          }
           break;
+        }
         case 'fact':
           // Never over a question; and only when the companion is on screen (else the banner).
           if (!visible.current) break;
@@ -212,6 +228,7 @@ export function useCompanion(
       stop();
       for (const t of timers.current) clearTimeout(t);
       clearTimeout(lineTimer.current);
+      clearTimeout(tipTimer.current);
     };
   }, [onMessage]);
 

@@ -173,6 +173,43 @@ test('a game dies, the overlay asks, and the answer is graded', async () => {
   game.close();
 });
 
+test('a wrong answer shows the memory tip on the card and the companion says it', {
+  tag: '@own-settings',
+}, async () => {
+  // A one-question pack from the Arabic example: its first multiple-choice question with a tip.
+  const arabicPack = resolve(appDir, '../../content/examples/arabic-animals');
+  const question = (
+    JSON.parse(readFileSync(join(arabicPack, 'questions.json'), 'utf8')) as {
+      type: string;
+      tip?: string;
+      answerIndex?: number;
+    }[]
+  ).find((q) => q.type === 'multiple-choice' && q.tip);
+  if (!question?.tip) throw new Error('the Arabic example pack has no tips');
+  const pack = mkdtempSync(join(tmpdir(), 'gl-e2e-pack-'));
+  writeFileSync(join(pack, 'pack.json'), readFileSync(join(arabicPack, 'pack.json')));
+  writeFileSync(join(pack, 'questions.json'), JSON.stringify([question]));
+  await launch({ questionScreen: 'overlay' }, { GL_PACK: pack });
+
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  await expect(overlay.locator('.companion')).toBeVisible();
+  game.send(died('tip1'));
+  await expect(overlay.locator('.card .prompt')).toBeVisible();
+  const wrong = question.answerIndex === 0 ? 1 : 0;
+  await overlay.locator('.card .choice:not(.submit)').nth(wrong).click();
+
+  const tip = overlay.locator('[data-testid="memory-tip"]');
+  await expect(tip).toContainText(question.tip);
+  await expect(tip).toContainText('فكرة تساعدك على التذكّر');
+  // The comforting line first, then the companion says the tip.
+  const bubble = overlay.locator('.companion-bubble');
+  await expect(bubble).toContainText(question.tip, { timeout: 6_000 });
+  await expect(overlay.locator('.companion.mood-talking')).toBeVisible();
+  await overlay.screenshot({ path: join(appDir, 'test-results', 'memory-tip-ar.png') });
+  game.close();
+});
+
 test('accessibility settings apply: text size and the readable font', {
   tag: '@own-settings',
 }, async () => {

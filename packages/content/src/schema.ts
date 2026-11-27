@@ -155,6 +155,11 @@ const QuestionBase = z.object({
   prompt: z.string(),
   explanation: z.string().describe('Short, kind explanation shown after answering'),
   difficulty: z.number().int().min(1).max(3),
+  /**
+   * Optional memory tip shown after a wrong answer: a short mnemonic, vivid comparison or little
+   * trick (about 25 words at most) that helps remember the right answer next time.
+   */
+  tip: z.string().min(1).max(300).optional(),
 });
 
 export const Question = z.discriminatedUnion('type', [
