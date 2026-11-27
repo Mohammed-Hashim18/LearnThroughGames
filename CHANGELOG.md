@@ -4,6 +4,10 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Added
+
+- **Make a pack with your own AI: a second opinion** (optional step 3): **Copy the check prompt** (the notes, the questions and their answer keys, and the pipeline's own review rules) into another AI chat, and paste its answer back. Questions with a serious problem (wrong answer key, two right answers, not answerable from the notes) are taken out; small notes are kept in the pack's checks. In tests with real Gemini it found both planted wrong answers in Arabic and in English, plus one real problem each time.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).

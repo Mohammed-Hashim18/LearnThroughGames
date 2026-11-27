@@ -67,12 +67,19 @@ export interface MakePackRequest {
    */
   mode?: 'gemini' | 'own-ai';
   answer?: string;
+  /** "own-ai", optional: a second AI chat's review of the questions. */
+  review?: string;
 }
 
 /** What copyPrompt did. The prompt itself goes to the clipboard. */
 export type CopyPromptResult =
   | { ok: true; words: number }
   | { ok: false; code: 'too-short' | 'too-long' };
+
+/** A pasted second opinion, checked before making the pack. */
+export type ReviewCheck =
+  | { ok: true; high: number; low: number }
+  | { ok: false; problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape'; detail: string };
 
 /** A pasted answer, checked before making the pack. */
 export type AnswerCheck =
@@ -103,6 +110,8 @@ export interface MakePackSummary {
   lessonIssues: { high: number; low: number };
   questionIssues: { high: number; low: number };
   removedQuestions: number;
+  /** "own-ai": questions taken out because the second opinion found a serious problem. */
+  reviewRemoved?: number;
   audio: number;
   ms: number;
 }
@@ -134,6 +143,8 @@ export const MAKE_PACK_IPC = {
   openFolder: 'gl-make:open-folder',
   getKeyPage: 'gl-make:get-key-page',
   copyPrompt: 'gl-make:copy-prompt',
+  copyReviewPrompt: 'gl-make:copy-review-prompt',
+  checkReview: 'gl-make:check-review',
   checkAnswer: 'gl-make:check-answer',
   progress: 'gl-make:progress',
 } as const;
@@ -153,6 +164,10 @@ export interface MakePackBridge {
   getKeyPage(): Promise<void>;
   /** "Use your own AI": builds the prompt from the form and puts it on the clipboard. */
   copyPrompt(request: MakePackRequest): Promise<CopyPromptResult>;
+  /** "Use your own AI", optional: the review prompt for a second AI chat, to the clipboard. */
+  copyReviewPrompt(request: MakePackRequest): Promise<boolean>;
+  /** Checks a pasted second opinion against the pasted answer (nothing is written). */
+  checkReview(review: string, answer: string, language: NotesLanguage): Promise<ReviewCheck>;
   /** "Use your own AI": checks a pasted answer (nothing is written). */
   checkAnswer(answer: string, language: NotesLanguage): Promise<AnswerCheck>;
   onProgress(listener: (progress: MakePackProgress) => void): () => void;
