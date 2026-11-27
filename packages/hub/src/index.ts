@@ -1,4 +1,12 @@
 export {
+  type CheckQuestions,
+  type CheckStatus,
+  checkFilePath,
+  checkQuestions,
+  checkStatus,
+  submitCheck,
+} from './check.ts';
+export {
   type CreateHubOptions,
   createHub,
   DEFAULT_TRIGGERS,

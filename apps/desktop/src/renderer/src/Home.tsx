@@ -1,9 +1,11 @@
 import { LOCALES } from '@game-learning/locales';
+import type { Answer, ChallengeView } from '@game-learning/protocol';
 import {
   BookOpen,
   CalendarDays,
   ChartColumn,
   CircleArrowUp,
+  ClipboardCheck,
   FileText,
   Gamepad2,
   Languages,
@@ -14,7 +16,13 @@ import {
   Star,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
+import type {
+  CheckAnswer,
+  CheckStatus,
+  HomeAction,
+  HomeBridge,
+  HomeStatus,
+} from '../../shared/home-bridge.ts';
 
 declare global {
   interface Window {
@@ -152,6 +160,8 @@ export function HomeApp() {
         </p>
       )}
 
+      <LearningCheck lang={lang} />
+
       <div className="actions">
         <button type="button" className="primary" onClick={() => act('settings')}>
           <SettingsIcon size="1em" aria-hidden className="icon" /> {t.settings}
@@ -184,5 +194,150 @@ export function HomeApp() {
         {t.quit}
       </button>
     </main>
+  );
+}
+
+type HomeText = (typeof TEXT)['en'];
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+
+/**
+ * The learning check: the same 5 questions now and after playing, so the learner (or a parent,
+ * a teacher) sees what was learned. No right or wrong is shown until the end, so it measures.
+ */
+function LearningCheck({ lang }: { lang: 'ar' | 'en' }) {
+  const t: HomeText = TEXT[lang];
+  const [status, setStatus] = useState<CheckStatus>();
+  const [questions, setQuestions] = useState<{ id: string; view: ChallengeView }[]>();
+  const [answers, setAnswers] = useState<CheckAnswer[]>([]);
+  const [done, setDone] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    void api.checkStatus().then(setStatus);
+  }, []);
+  if (!status) return null;
+  const { summary } = status;
+  const score = (r?: { right: number; total: number }) => (r ? `${r.right}/${r.total}` : '-');
+
+  const begin = async () => {
+    const check = await api.checkQuestions();
+    setAnswers([]);
+    setDone(false);
+    setQuestions(check.questions);
+  };
+  const give = async (answer: Answer | null) => {
+    const current = questions?.[answers.length];
+    if (!current || !questions) return;
+    const next = [...answers, { id: current.id, answer }];
+    setAnswers(next);
+    if (next.length === questions.length) {
+      setStatus(await api.checkSubmit(next));
+      setDone(true);
+    }
+  };
+  const copy = () => {
+    void navigator.clipboard.writeText(status.report).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2_000);
+    });
+  };
+
+  const current = questions && !done ? questions[answers.length] : undefined;
+  return (
+    <section className="check" data-testid="learning-check">
+      <h2>
+        <ClipboardCheck size="1em" aria-hidden className="icon" /> {t.checkTitle}
+      </h2>
+      {questions && questions.length === 0 && <p className="note">{t.checkNoQuestions}</p>}
+      {current && questions && (
+        <div className="check-question" data-testid="check-question">
+          <small>{fill(t.checkQuestion, { n: answers.length + 1, total: questions.length })}</small>
+          <p className="check-prompt">{current.view.prompt}</p>
+          <div className="check-choices">
+            {current.view.kind === 'multiple-choice' &&
+              current.view.choices.map((choice, index) => (
+                <button
+                  key={choice}
+                  type="button"
+                  onClick={() => void give({ kind: 'choice', index })}
+                >
+                  {choice}
+                </button>
+              ))}
+            {current.view.kind === 'true-false' &&
+              ([true, false] as const).map((value) => (
+                <button
+                  key={String(value)}
+                  type="button"
+                  onClick={() => void give({ kind: 'boolean', value })}
+                >
+                  {value ? LOCALES[lang].overlay.true : LOCALES[lang].overlay.false}
+                </button>
+              ))}
+          </div>
+          <button type="button" className="link" onClick={() => void give(null)}>
+            {t.checkSkip}
+          </button>
+        </div>
+      )}
+      {!current && (
+        <>
+          {done && summary.latest && (
+            <p className="check-result" data-testid="check-result">
+              <b>
+                {fill(t.checkDone, { right: summary.latest.right, total: summary.latest.total })}
+              </b>
+              {summary.checks > 1 && (
+                <>
+                  {' '}
+                  {fill(t.checkCompare, {
+                    first: score(summary.first),
+                    latest: score(summary.latest),
+                  })}
+                </>
+              )}
+            </p>
+          )}
+          {!done && summary.checks === 0 && <p className="note">{t.checkIntro}</p>}
+          {summary.checks > 0 && (
+            <div className="stats check-stats">
+              <div>
+                <b>{score(summary.first)}</b>
+                {t.checkFirst}
+              </div>
+              <div>
+                <b>{score(summary.latest)}</b>
+                {t.checkLatest}
+              </div>
+              {summary.gain !== undefined && (
+                <div className={summary.gain > 0 ? 'up' : ''}>
+                  <b>
+                    {summary.gain > 0 ? '+' : ''}
+                    {summary.gain}
+                  </b>
+                  {t.checkChange}
+                </div>
+              )}
+            </div>
+          )}
+          <div className="actions">
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void begin()}
+              data-testid="check-start"
+            >
+              {summary.checks === 0 ? t.checkStart : t.checkAgain}
+            </button>
+            {summary.checks > 0 && (
+              <button type="button" onClick={copy}>
+                {copied ? t.checkCopied : t.checkCopy}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
