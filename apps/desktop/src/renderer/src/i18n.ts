@@ -16,6 +16,7 @@ export function reasonText(language: string, reason: string): string {
   if (reason === 'boss.started') return t(language, 'boss');
   if (reason === 'timer') return t(language, 'timer');
   if (reason === 'warm-up') return t(language, 'warmUp');
+  if (reason === 'homework') return t(language, 'homework');
   if (reason === 'study-break') return t(language, 'study-break');
   return t(language, 'generic');
 }

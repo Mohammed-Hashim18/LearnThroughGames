@@ -91,6 +91,8 @@ export const Settings = z.object({
   questionScreen: z.enum(['game', 'overlay']).default('game'),
   /** Review questions in a row when the game starts (0 = no warm-up). */
   warmUpQuestions: z.number().int().min(0).max(10).default(0),
+  /** Homework first: the first N minutes of play ask a question every 2 minutes (0 = off). */
+  homeworkMinutes: z.number().int().min(0).max(60).default(0),
   /** At a bench, show a short lesson section before the question about it. */
   lessonAtBench: z.boolean().default(false),
   /** Study break: pause play every N minutes of play to study (0 = never). */
@@ -197,6 +199,7 @@ export const TEMPLATES = {
       askOnNewArea: true,
       askEveryMinutes: 10,
       warmUpQuestions: 3,
+      homeworkMinutes: 10,
       lessonAtBench: true,
       factsOnLoading: true,
       hints: 1,

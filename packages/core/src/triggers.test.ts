@@ -343,3 +343,30 @@ describe('answer time limit', () => {
     expect(store.streak).toBe(0);
   });
 });
+
+describe('HomeworkFirst', () => {
+  it('asks every 2 minutes in the first minutes of play, then stops', async () => {
+    const { HomeworkFirst } = await import('./mechanics.ts');
+    const t = setup([new HomeworkFirst({ minutes: 5 })]);
+    const asked: unknown[] = [];
+    // Play for 10 minutes, ticking every 10 s and answering at once (the question is dismissed).
+    for (let s = 0; s < 600; s += 10) {
+      const out = t.challenges(t.engine.tick());
+      asked.push(...out.map((c) => ({ at: s, reason: (c as { reason: string }).reason })));
+      t.dismissActive();
+      t.advance(10_000);
+    }
+    expect(asked).toEqual([
+      { at: 120, reason: 'homework' },
+      { at: 240, reason: 'homework' },
+    ]);
+  });
+
+  it('counts only time in play', async () => {
+    const { HomeworkFirst } = await import('./mechanics.ts');
+    const t = setup([new HomeworkFirst({ minutes: 5 })], false);
+    t.engine.tick();
+    t.advance(60 * 60_000); // an hour at the menu
+    expect(t.challenges(t.engine.tick())).toHaveLength(0);
+  });
+});

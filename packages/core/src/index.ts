@@ -31,6 +31,7 @@ export {
   type DeathRecoveryOptions,
   EventQuestions,
   type EventQuestionsOptions,
+  HomeworkFirst,
   LoadingFacts,
   type Mechanic,
   type MechanicContext,

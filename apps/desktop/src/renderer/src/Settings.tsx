@@ -36,6 +36,7 @@ const FIELD_GROUP: Record<string, string> = {
   askEveryMinutes: 'when',
   cooldownSeconds: 'when',
   warmUpQuestions: 'when',
+  homeworkMinutes: 'when',
   lessonAtBench: 'when',
   currencyReward: 'rewards',
   rewardsInGame: 'rewards',

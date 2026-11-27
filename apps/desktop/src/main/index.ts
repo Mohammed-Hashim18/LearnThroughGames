@@ -1325,6 +1325,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       askBeforeBoss: settings.askBeforeBoss,
       askEveryMinutes: settings.askEveryMinutes,
       warmUpQuestions: settings.warmUpQuestions,
+      homeworkMinutes: settings.homeworkMinutes,
       lessonAtBench: settings.lessonAtBench,
       factsOnLoading: settings.factsOnLoading,
       npcFacts: settings.npcFacts,
