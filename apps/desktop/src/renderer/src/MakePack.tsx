@@ -2,6 +2,7 @@ import { format, LOCALES } from '@game-learning/locales';
 import {
   BookOpen,
   Bot,
+  Camera,
   Check,
   Circle,
   ClipboardCopy,
@@ -78,6 +79,7 @@ export function MakePackApp() {
   const [changingKey, setChangingKey] = useState(false);
   const [voice, setVoice] = useState(false);
   const [mode, setMode] = useState<Mode>('own-ai');
+  const [photos, setPhotos] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<MakePackErrorCode>();
   const [answer, setAnswer] = useState('');
@@ -165,7 +167,7 @@ export function MakePackApp() {
     !status.locked &&
     (own
       ? pdf === undefined &&
-        wordCount(notes) > 0 &&
+        (photos || wordCount(notes) > 0) &&
         answerReady &&
         (!review.trim() || reviewCheck?.ok === true)
       : hasSource && (!needKey || key.trim().length > 0));
@@ -186,7 +188,11 @@ export function MakePackApp() {
   const copyPrompt = async () => {
     setCopied(false);
     setCopyError(undefined);
-    const result = await api.copyPrompt({ ...form(), mode: 'own-ai' });
+    const result = await api.copyPrompt({
+      ...form(),
+      mode: 'own-ai',
+      ...(photos ? { photos } : {}),
+    });
     if (result.ok) setCopied(true);
     else setCopyError(result.code);
   };
@@ -215,7 +221,14 @@ export function MakePackApp() {
     const result = await api.start({
       ...form(),
       ...(needKey && key.trim() ? { key: key.trim() } : {}),
-      ...(own ? { mode: 'own-ai' as const, answer, ...(review.trim() ? { review } : {}) } : {}),
+      ...(own
+        ? {
+            mode: 'own-ai' as const,
+            answer,
+            ...(review.trim() ? { review } : {}),
+            ...(photos ? { photos } : {}),
+          }
+        : {}),
     });
     setKey('');
     setChangingKey(false);
@@ -369,11 +382,20 @@ export function MakePackApp() {
 
           {own && (
             <section className="own-ai">
+              <label className="inline check">
+                <input
+                  type="checkbox"
+                  checked={photos}
+                  onChange={(e) => setPhotos(e.target.checked)}
+                />{' '}
+                <Camera size="1em" aria-hidden className="icon" /> {t.photos}
+              </label>
+              {photos && <p className="note">{t.photosNote}</p>}
               <span className="label">{t.ownStep1}</span>
               <span className="row">
                 <button
                   type="button"
-                  disabled={pdf !== undefined || wordCount(notes) === 0}
+                  disabled={pdf !== undefined || (!photos && wordCount(notes) === 0)}
                   onClick={() => void copyPrompt()}
                 >
                   <ClipboardCopy size="1em" aria-hidden className="icon" /> {t.copyPrompt}
@@ -411,6 +433,9 @@ export function MakePackApp() {
                   })}
                   {answerCheck.leftOut.length > 0 && (
                     <> {format(t.answerLeftOut, { count: answerCheck.leftOut.length })}</>
+                  )}
+                  {photos && answerCheck.notesWords > 0 && (
+                    <> {format(t.photosRead, { words: answerCheck.notesWords })}</>
                   )}
                 </p>
               )}

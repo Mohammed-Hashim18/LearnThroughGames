@@ -261,3 +261,44 @@ ${review}`,
     }
   });
 });
+
+describe('use your own AI: photos of the book page', () => {
+  it('asks the chat to write down the photos and use only that text', () => {
+    const prompt = ownAiPrompt({ notes: '', language: 'ar', photos: true });
+    expect(prompt).toContain('photos attached to this message');
+    expect(prompt).toContain('"notes": "## The water cycle');
+    expect(prompt).not.toContain('The notes:');
+    // Typed notes can come with the photos.
+    expect(ownAiPrompt({ notes: 'Extra line.', language: 'en', photos: true })).toContain(
+      'The typed notes:',
+    );
+  });
+
+  it('keeps the text the chat read as the source of the pack', async () => {
+    const withNotes = JSON.parse(JSON.stringify(answer));
+    withNotes.notes = notes;
+    const read = readOwnAiAnswer(JSON.stringify(withNotes), 'en');
+    expect(read.ok && read.pack.notes).toContain('The sun warms the water');
+    const dir = mkdtempSync(join(tmpdir(), 'gl-own-ai-'));
+    try {
+      const summary = await packFromAnswer({
+        dir: join(dir, 'photos'),
+        id: 'photos',
+        language: 'en',
+        notes: '',
+        answer: JSON.stringify(withNotes),
+      });
+      expect(summary.questions).toBe(5);
+      expect(new Pack(join(dir, 'photos')).has('source', 'p001.json')).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('says so when the chat got no photos', () => {
+    expect(readOwnAiAnswer('{"error": "no photos"}', 'en')).toMatchObject({
+      ok: false,
+      problem: 'no-photos',
+    });
+  });
+});

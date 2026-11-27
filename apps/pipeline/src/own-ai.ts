@@ -30,7 +30,15 @@ export interface OwnAiPromptOptions {
   language: 'ar' | 'en';
   title?: string;
   audience?: { grade?: number; ageRange?: string };
+  /**
+   * The notes are photos (book pages, handwriting) the person attaches in the chat. The chat
+   * first writes down their text in "notes", which the app keeps as the pack's source.
+   */
+  photos?: boolean;
 }
+
+/** At most this many photos in one prompt (chats limit attachments, and one pack is small). */
+export const OWN_AI_MAX_PHOTOS = 10;
 
 const EXAMPLE = `{
   "title": "The water cycle",
@@ -67,8 +75,21 @@ export function ownAiPrompt(options: OwnAiPromptOptions): string {
     .filter(Boolean)
     .join(', ');
   const title = options.title?.trim() ? `Title of the pack: ${options.title.trim()}\n` : '';
+  const typed = options.notes.trim();
+  const source = options.photos
+    ? `The notes are in the photos attached to this message (pages of a book or handwritten notes, up to ${OWN_AI_MAX_PHOTOS})${typed ? ', together with the typed notes at the end' : ''}.
+First write down ALL the text of the photos exactly as it is written, in "notes" (keep the headings; describe a picture or diagram in one sentence in [brackets] when it teaches something). Then use ONLY that text${typed ? ' and the typed notes' : ''}. Do not add facts that are not in them.
+If there are no photos, answer only: {"error": "no photos"}.`
+    : 'Use ONLY the notes below. Do not add facts that are not in the notes.';
+  const example = options.photos
+    ? EXAMPLE.replace(
+        '{\n  "title"',
+        '{\n  "notes": "## The water cycle\\nThe sun warms the water…",\n  "title"',
+      )
+    : EXAMPLE;
+  const notes = typed ? `\n\nThe ${options.photos ? 'typed ' : ''}notes:\n"""\n${typed}\n"""` : '';
   return `You are making a small study pack for a game that asks questions while a learner plays.
-Use ONLY the notes below. Do not add facts that are not in the notes.
+${source}
 
 Write everything (title, facts, lessons, questions, explanations) in ${lang}.
 The learner: ${who || 'a school student'}. Use short, clear, kind sentences.
@@ -88,12 +109,7 @@ Before you answer, check your work: every fact is taught and tested, every answe
 
 Answer with ONLY the JSON, nothing before or after it, in exactly this shape:
 
-${EXAMPLE}
-
-The notes:
-"""
-${options.notes.trim()}
-"""`;
+${example}${notes}`;
 }
 
 /** Notes short enough for one prompt, and long enough to learn from. */
@@ -131,6 +147,8 @@ const AnswerQuestion = z.discriminatedUnion('type', [
 
 const OwnAiAnswer = z.object({
   title: z.string().default(''),
+  /** With photos: the text the chat read from them. */
+  notes: z.string().optional(),
   facts: z
     .array(z.object({ lesson: z.number().int().min(1).default(1), text: z.string().min(1) }))
     .min(1),
@@ -159,6 +177,8 @@ const OwnAiAnswer = z.object({
 /** The pack read from an answer, ready to write. */
 export interface OwnAiPack {
   title: string;
+  /** With photos: the text the chat read from them (the pack's source). */
+  notes?: string;
   facts: Fact[];
   lessons: Lesson[];
   questions: Question[];
@@ -166,7 +186,7 @@ export interface OwnAiPack {
   skipped: string[];
 }
 
-export type OwnAiProblem = 'empty' | 'no-json' | 'bad-json' | 'wrong-shape';
+export type OwnAiProblem = 'empty' | 'no-json' | 'bad-json' | 'wrong-shape' | 'no-photos';
 
 export type OwnAiRead =
   | { ok: true; pack: OwnAiPack }
@@ -220,6 +240,10 @@ export function readOwnAiAnswer(text: string, language: 'ar' | 'en'): OwnAiRead 
     return noJson
       ? { ok: false, problem: 'no-json', detail: '' }
       : { ok: false, problem: 'bad-json', detail: String((error as Error).message).slice(0, 160) };
+  }
+  // The chat got the photos prompt without photos (it was told to say so).
+  if (typeof raw === 'object' && raw !== null && 'error' in raw && !('facts' in raw)) {
+    return { ok: false, problem: 'no-photos', detail: '' };
   }
   const parsed = OwnAiAnswer.safeParse(raw);
   if (!parsed.success) {
@@ -320,6 +344,7 @@ export function readOwnAiAnswer(text: string, language: 'ar' | 'en'): OwnAiRead 
     ok: true,
     pack: {
       title: answer.title.trim() || (language === 'ar' ? 'ملاحظاتي' : 'My notes'),
+      ...(answer.notes?.trim() ? { notes: answer.notes.trim() } : {}),
       facts,
       lessons,
       questions,
