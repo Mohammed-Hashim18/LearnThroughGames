@@ -317,3 +317,16 @@ From building "I'm sure" and from fixing the three Arabic tester packs by hand.
 | **Lifeblood for streaks**                      | In Hollow Knight, 5 right in a row gives a blue Lifeblood mask (the game's own extra health)                                                                                          | 4     | 2      | V2    |
 | **Pack from a video lesson**                   | Paste a lesson video's transcript (or its link, when captions exist) and the pipeline makes a pack from it                                                                            | 4     | 2      | V2    |
 | **Question of the day**                        | One question a day on the phone page, so the streak can be kept on days without play                                                                                                  | 3     | 2      | V2    |
+
+### More ideas (27 Nov, "use your own AI")
+
+The own-AI prompt worked well with a real chat (clean answers in about 10 s, about 50 questions), and a second chat caught every planted wrong answer. So the person's own AI chat can do more of the work, with no key and nothing sent by the app.
+
+| Idea                                 | What it does                                                                                                                                                                    | Value | Effort | When  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Second opinion** ✅ (branch)       | A check prompt for another AI chat; questions with a serious problem are taken out                                                                                              | 5     | 2      | Built |
+| **Photos of the book page**          | "My notes are photos": attach photos of the textbook in the AI chat with the prompt; the chat writes down the text too, so the app keeps it as the source and checks against it | 5     | 2      | Next  |
+| **Translate a pack**                 | A prompt that turns an Arabic pack into English (or the reverse), for language learners and for sharing packs across languages                                                  | 3     | 2      | V2    |
+| **Explain it like a gamer**          | Copy a lesson into your AI chat with a prompt that rewrites it with examples from the game being played                                                                         | 3     | 1      | V2    |
+| **Parent message**                   | One button copies a short, friendly WhatsApp-ready summary of the week (minutes, right answers, what to practise)                                                               | 3     | 1      | V2    |
+| **More questions for a weak lesson** | When a lesson stays weak, a prompt asks your AI for 10 new questions about only those facts, so practice does not repeat the same wording                                       | 4     | 2      | V2    |

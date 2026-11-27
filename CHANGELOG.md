@@ -23,6 +23,7 @@ What changed in each release, for players and contributors. The format follows [
 - **Mistakes at the bench:** resting at a bench asks a question you got wrong the last time you saw it (also from an earlier day) when there is one, so benches become a calm review of your mistakes. Other moments keep the usual spaced-repetition order.
 - **Make a pack from photos, with your own AI:** tick "My notes are photos", copy the prompt and attach photos of the book pages (or handwriting) in the AI chat. The chat writes down their text first; the app keeps it as the pack's source and checks against it. Typed notes are optional. With a real Gemini run on a photo of an Arabic page: 168 of 170 words read exactly, 17 facts and 39 questions.
 - **Make a pack with your own AI: a second opinion** (optional step 3): **Copy the check prompt** (the notes, the questions and their answer keys, and the pipeline's own review rules) into another AI chat, and paste its answer back. Questions with a serious problem (wrong answer key, two right answers, not answerable from the notes) are taken out; small notes are kept in the pack's checks. In tests with real Gemini it found both planted wrong answers in Arabic and in English, plus one real problem each time.
+- **A message for parents** in the weekly summary: a short ready-to-send text (answers, % right, minutes played, up to 3 facts learned and 2 to practise), in the app's language, with no name in it, to copy into WhatsApp or an e-mail.
 
 ### Changed
 
