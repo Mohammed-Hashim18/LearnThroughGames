@@ -30,6 +30,7 @@ export {
   addAnswer,
   addDay,
   addPlayTime,
+  answerText,
   buildReport,
   type DayStats,
   dayKey,
@@ -38,6 +39,8 @@ export {
   type FactStatus,
   type LessonReport,
   lastDays,
+  type Mistake,
+  mistakes,
   type ProgressReport,
   type ReportInput,
 } from './report.ts';
