@@ -52,6 +52,32 @@ const DEMO = {
       open: 'Use my own notes',
       openSub: 'An AI turns your notes into a lesson and questions, right here in your browser.',
       playLast: 'Play my last pack',
+      modeOwn: 'Your own AI (no key)',
+      modeOwnSub: 'Copy a prompt into the AI chat you already use, then paste its answer here.',
+      modeKey: 'A Gemini key',
+      modeKeySub: 'This page asks Gemini for you, with your free key.',
+      copyPrompt: 'Copy the prompt',
+      copied: 'Copied! Paste it into ChatGPT, Gemini, Claude… and wait for the whole answer.',
+      copyFailed: 'Copying did not work here: select the prompt below and copy it.',
+      showPrompt: 'Show the prompt',
+      step1: '1. Copy the prompt into your AI chat',
+      step2: "2. Paste the AI's whole answer here",
+      answerPlaceholder: 'Paste the answer here (it starts with { )',
+      found: 'Found {facts} facts, {lessons} lesson(s) and {questions} questions.',
+      leftOut: '{n} question(s) will be left out (not in the right shape).',
+      problems: {
+        'no-json':
+          'This does not look like the answer to the prompt. Paste the whole answer, from { to }. If it stopped in the middle, ask the AI to "continue".',
+        'bad-json':
+          'The answer has a mistake in its format. Ask the AI: "Your JSON is not valid, please send it again, complete."',
+        'wrong-shape':
+          'The answer is missing a part ({detail}). Ask the AI to follow the format in the prompt exactly.',
+        'no-photos': 'The AI says it got no photos.',
+      } as Record<string, string>,
+      ownPrivacy:
+        'This page sends nothing: you paste your notes into the AI chat yourself, and its terms apply. Your pack is kept in this browser so you can play it again.',
+      makeOwn: 'Play with my questions',
+      ownTooShort: 'Please write a little more first: at least two or three sentences.',
       title: 'Make your own pack',
       intro:
         'Paste a few lines of notes on any topic. An AI finds the facts, writes a short lesson and questions, and you play with them.',
@@ -174,6 +200,32 @@ const DEMO = {
       open: 'استخدم ملاحظاتك',
       openSub: 'يحوّل الذكاء الاصطناعي ملاحظاتك إلى درس وأسئلة، هنا في متصفحك.',
       playLast: 'العب بحزمتي الأخيرة',
+      modeOwn: 'ذكاؤك الاصطناعي (بلا مفتاح)',
+      modeOwnSub: 'انسخ طلبًا جاهزًا إلى المحادثة التي تستخدمها، ثم الصق جوابها هنا.',
+      modeKey: 'مفتاح Gemini',
+      modeKeySub: 'تسأل هذه الصفحة Gemini عنك بمفتاحك المجاني.',
+      copyPrompt: 'انسخ الطلب',
+      copied: 'تم النسخ! الصقه في ChatGPT أو Gemini أو Claude… وانتظر الجواب كاملًا.',
+      copyFailed: 'لم ينجح النسخ هنا: حدّد الطلب في الأسفل وانسخه.',
+      showPrompt: 'اعرض الطلب',
+      step1: '١. انسخ الطلب إلى محادثة الذكاء الاصطناعي',
+      step2: '٢. الصق جواب الذكاء الاصطناعي كاملًا هنا',
+      answerPlaceholder: 'الصق الجواب هنا (يبدأ بـ { )',
+      found: 'وُجد {facts} معلومة، و{lessons} درس، و{questions} سؤالًا.',
+      leftOut: 'سيُترك {n} سؤال لأنه ليس بالشكل المطلوب.',
+      problems: {
+        'no-json':
+          'لا يبدو هذا جواب الطلب. الصق الجواب كله من { إلى }. وإن توقف في المنتصف فاطلب منه «أكمل».',
+        'bad-json':
+          'في شكل الجواب خطأ. اطلب من الذكاء الاصطناعي: «الـ JSON غير صالح، أرسله مرة أخرى كاملًا».',
+        'wrong-shape':
+          'ينقص الجواب جزء ({detail}). اطلب منه أن يلتزم بالشكل الموجود في الطلب تمامًا.',
+        'no-photos': 'يقول الذكاء الاصطناعي إنه لم يستلم صورًا.',
+      } as Record<string, string>,
+      ownPrivacy:
+        'هذه الصفحة لا ترسل شيئًا: أنت تلصق ملاحظاتك في محادثة الذكاء الاصطناعي بنفسك، وتنطبق شروطها. تُحفظ حزمتك في هذا المتصفح لتلعبها مرة أخرى.',
+      makeOwn: 'العب بأسئلتي',
+      ownTooShort: 'اكتب أكثر قليلًا أولًا: جملتين أو ثلاثًا على الأقل.',
       title: 'اصنع حزمتك الخاصة',
       intro:
         'الصق بضعة أسطر من ملاحظاتك في أي موضوع. يستخرج الذكاء الاصطناعي المعلومات ويكتب درساً قصيراً وأسئلة، ثم تلعب بها.',

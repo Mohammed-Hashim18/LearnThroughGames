@@ -80,6 +80,7 @@ test('own notes: paste notes, the (mocked) AI makes a pack, a death asks one of 
 
   await page.goto('./?lang=en');
   await page.getByTestId('own-open').click();
+  await page.getByTestId('own-mode-key').check();
   const form = page.getByTestId('own-form');
   await expect(form).toContainText('Make your own pack');
   await expect(form).toContainText(
@@ -142,6 +143,7 @@ test('own notes: a bad key gets a clear message (Arabic)', async ({ page }) => {
   );
   await page.goto('./?lang=ar');
   await page.getByTestId('own-open').click();
+  await page.getByTestId('own-mode-key').check();
   await page.getByTestId('own-sample').click();
   await expect(page.getByTestId('own-notes')).toHaveValue(/دورة الماء/);
   await page.getByTestId('own-key').fill('wrong-key');
@@ -193,4 +195,57 @@ test('"I\'m sure": S before answering doubles the reward', async ({ page }) => {
   const feedback = page.getByTestId('feedback-card');
   await expect(feedback.getByTestId('sure-note')).toContainText('Sure and right');
   await expect(feedback).toContainText('+20 XP');
+test('own notes with your own AI: copy the prompt, paste the answer, play it (no key, nothing sent)', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const sent: string[] = [];
+  await page.route('https://generativelanguage.googleapis.com/**', (route) => {
+    sent.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('./?lang=en');
+  await page.getByTestId('own-open').click();
+  // "Your own AI" is the default: no key field.
+  await expect(page.getByTestId('own-mode-own-ai')).toBeChecked();
+  await expect(page.getByTestId('own-key')).toHaveCount(0);
+
+  await page.getByTestId('own-notes').fill(NOTES);
+  await page.getByTestId('own-copy').click();
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain('Answer with ONLY the JSON');
+  expect(prompt).toContain(NOTES.split(' ').slice(0, 4).join(' '));
+
+  // Not an answer: it says what to do.
+  await page.getByTestId('own-answer').fill('I cannot help with that.');
+  await expect(page.getByTestId('own-answer-problem')).toContainText('whole answer');
+  await expect(page.getByTestId('own-play-answer')).toBeDisabled();
+
+  const answer = {
+    title: 'Rain',
+    facts: [
+      { lesson: 1, text: 'The sun warms the water and it evaporates.' },
+      { lesson: 1, text: 'Clouds are tiny drops of water.' },
+    ],
+    lessons: [{ title: 'Rain', sections: [{ kind: 'explain', body: 'The sun…', facts: [1, 2] }] }],
+    questions: [
+      { type: 'true-false', facts: [1], prompt: 'The sun makes water evaporate.', answer: true },
+      { type: 'true-false', facts: [2], prompt: 'Clouds are made of smoke.', answer: false },
+      { type: 'true-false', facts: [2], prompt: 'Clouds are tiny drops of water.', answer: true },
+    ],
+  };
+  await page.getByTestId('own-answer').fill(`Sure!\n\`\`\`json\n${JSON.stringify(answer)}\n\`\`\``);
+  await expect(page.getByTestId('own-found')).toContainText(
+    'Found 2 facts, 1 lesson(s) and 3 questions',
+  );
+  await page.getByTestId('own-play-answer').click();
+
+  await expect(page.locator('.topbar-pack')).toContainText('Rain');
+  await page.evaluate(() => window.__demo?.game.kill());
+  const card = page.getByTestId('question-card');
+  await expect(card).toBeVisible();
+  const text = (await card.textContent()) ?? '';
+  expect(answer.questions.some((q) => text.includes(q.prompt))).toBe(true);
+  expect(sent).toHaveLength(0);
 });
