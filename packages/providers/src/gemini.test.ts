@@ -1,5 +1,5 @@
 import { ApiError } from '@google/genai';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GeminiProvider, nextDailyReset } from './gemini.ts';
 
 describe('nextDailyReset', () => {
@@ -71,6 +71,18 @@ describe('GeminiProvider model ladder', () => {
     const g = fakeGemini({ strong: [daily()], weak: [busy(), busy(), 'ok'] });
     expect(await g.ask(['strong', 'weak'])).toBe('ok');
     expect(g.calls.filter((m) => m === 'strong')).toHaveLength(1);
+  });
+
+  it('does not retry it either in the last hour before the daily reset', async () => {
+    // 07:50 UTC: the free quota resets at 08:00, ten minutes later (CI failed at this hour).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-27T07:50:00Z') });
+    try {
+      const g = fakeGemini({ strong: [daily()], weak: [busy(), busy(), 'ok'] });
+      expect(await g.ask(['strong', 'weak'])).toBe('ok');
+      expect(g.calls.filter((m) => m === 'strong')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('gives a clear error after the last round', async () => {

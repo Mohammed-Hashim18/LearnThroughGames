@@ -211,3 +211,71 @@ A small, cute, round character with its own identity: the face of the app. It ha
 | **Lives between sessions**        | On the phone: a daily greeting, a reminder, a review question                                                                                                                                             | Medium                                                  | V3                      |
 | **Live AI conversation**          | Talk to it by voice: it teaches, asks, and answers questions about your book                                                                                                                              | Hard; privacy and child safety are the hard part        | V3 (#41), parent opt-in |
 | **Same friend in every game**     | One identity and one progress across games; only the costume changes                                                                                                                                      | Comes with a second game (#31)                          | V2-V3                   |
+
+## The talking tutor (long-term study)
+
+A companion you talk with, not just answer: it teaches a lesson out loud, you ask "why?", it explains, quizzes you and adapts. This is the far step after voice answers (V3, #41). The rule for every part is that **the player chooses, and is told plainly what happens**.
+
+| Part                        | Local (default)                                                  | Online (opt-in, explained before it is turned on)                                                                                                                                                                                                        |
+| --------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hearing you (speech → text) | Whisper on the PC (what voice answers use now)                   | A fast cloud service (e.g. Groq Whisper): faster and better Arabic, but your voice leaves the PC                                                                                                                                                         |
+| Thinking (the tutor)        | A small open model on the PC (needs a strong PC; weaker answers) | A hosted open model (Llama, Mistral, Qwen on Groq or similar) or Gemini: much better answers, needs internet                                                                                                                                             |
+| Talking back (text → voice) | Windows voices, or pre-made audio from the pack                  | Cloud voices (Gemini, Sawtak for Arabic)                                                                                                                                                                                                                 |
+| Who pays and holds the key  | Nobody                                                           | (a) The player's own key (free tiers exist), or (b) a small server we host, e.g. a Cloudflare Worker that holds one key, limits each player and filters content. (b) only if we decide to host it: it costs us money at scale and needs abuse protection |
+
+**What the opt-in screen must say:** what is sent (your voice, your questions, the lesson text), to which company, that it needs internet, that a parent must agree for a child, and how to turn it back off. Local stays the default.
+
+**Design notes:**
+
+- The tutor only talks about the pack's facts and lessons (grounded answers, no open chat), which keeps it accurate and safe for children.
+- It must not stop the game for long: short turns, push to talk, and the game loop and the AI each run on their own thread or process (already true for voice answers).
+- Latency target: under 1.5 s from the end of your sentence to the start of its reply. Streaming text and streaming voice are needed online; locally, smaller models.
+- First step when we start: a "Fast online voice (Groq)" choice for voice answers with the player's own key, as the first test of the opt-in screen.
+
+## Ideas from the prototype week (27 Nov)
+
+Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prototype).
+
+### Built into the game
+
+| Idea                                       | What it does                                                                                                                     | Value | Effort | When           |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | -------------- |
+| **The Shade keeps your mistake** ⭐        | When you die after a wrong answer, your Shade holds that question. Beat the Shade and answer it again to win a bonus             | 5     | 3      | Next           |
+| **Areas are chapters**                     | Each unit is tied to an area (Greenpath = unit 1); entering it brings that unit's lesson, and the map lights up as you master it | 4     | 3      | V2             |
+| **The boss's weakness**                    | At a boss door: "answer 3 and I'll tell you its weakness", then a real buff for the fight                                        | 4     | 3      | V2             |
+| **The Scholar's Charm**                    | A charm that turns learning on; more notches = harder questions and bigger rewards                                               | 4     | 3      | V2             |
+| **The companion arrives, then changes** ⭐ | It flies in in its own look and changes into the game's style when it reaches the Knight                                         | 3     | 2      | Built (branch) |
+| **Knowledge journal**                      | Like the game's Hunter's Journal: each mastered fact fills an entry with a small drawing                                         | 4     | 3      | V2             |
+| **Free a grub**                            | Each mastered lesson frees a grub that thanks you (the game's own collectible)                                                   | 3     | 2      | V2             |
+| **Story chapters**                         | Each mastered unit unlocks a short chapter of the companion's story                                                              | 3     | 3      | V3             |
+
+### Better learning
+
+| Idea                            | What it does                                                                                                                     | Value | Effort | When |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
+| **Learning-gain check** ⭐      | The same 5 questions before and after playing; shows the gain (e.g. 2/5 → 4/5) and can export it for a report                    | 5     | 2      | Next |
+| **Bet on your answer**          | Say "sure" or "not sure" first; sure and right doubles the reward, sure and wrong costs a little (teaches knowing what you know) | 4     | 2      | V2   |
+| **"Why?" after a right answer** | Sometimes a second question asks for the reason, to move from memorising to understanding                                        | 4     | 2      | V2   |
+| **Three levels per question**   | The pipeline writes easy, medium and hard versions; the app picks the level from your mastery                                    | 4     | 3      | V2   |
+| **Tomorrow's test**             | Type "tomorrow's test is on chapter 3" and today's questions come from it                                                        | 4     | 2      | V2   |
+| **Exam practice**               | A timed set before an exam, with a score per lesson                                                                              | 3     | 2      | V2   |
+| **Explain like a gamer**        | The AI rewrites a lesson with examples from the game being played                                                                | 3     | 2      | V3   |
+
+### Reach and growth
+
+| Idea                                    | What it does                                                                                          | Value | Effort | When |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
+| **Streamer mode**                       | Viewers answer in the chat; a right answer from the audience helps the streamer in the game           | 5     | 3      | V2   |
+| **Photo of the lesson → pack**          | Photograph a book page with the phone pad; minutes later it is a pack                                 | 5     | 3      | V2   |
+| **A class without a speed leaderboard** | A teacher shares a code and sees which facts the class knows, not who was fastest                     | 4     | 4      | V3   |
+| **One-file packs to share**             | A pack as one `.glpack` file that can be sent on WhatsApp or by e-mail and opened with a double click | 4     | 2      | V2   |
+| **Curriculum tags**                     | Packs tagged by grade and subject (and by country curriculum) so schools find them                    | 3     | 2      | V2   |
+| **Language packs**                      | Vocabulary with audio and typed answers (Arabic speakers learning English and the reverse)            | 4     | 2      | V2   |
+| **"Add your game in a day" kit**        | Templates for Unity (BepInEx), Minecraft and Godot mods that speak the protocol                       | 4     | 3      | V2   |
+
+### For the hackathon
+
+| Idea                        | What it does                                                                                                                  | Value | Effort | When |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
+| **Judge mode** ⭐           | One button in the browser demo shows every moment in about 60 seconds: death, question, reward, bench lesson, fact, companion | 5     | 2      | Now  |
+| **Ready packs for testers** | Three general Arabic packs (science, geography, general knowledge)                                                            | 4     | 2      | Now  |
