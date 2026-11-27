@@ -195,6 +195,8 @@ test('"I\'m sure": S before answering doubles the reward', async ({ page }) => {
   const feedback = page.getByTestId('feedback-card');
   await expect(feedback.getByTestId('sure-note')).toContainText('Sure and right');
   await expect(feedback).toContainText('+20 XP');
+});
+
 test('own notes with your own AI: copy the prompt, paste the answer, play it (no key, nothing sent)', async ({
   page,
   context,

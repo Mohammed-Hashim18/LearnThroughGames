@@ -1002,6 +1002,8 @@ kbd {
 }
 .sure-note.good {
   color: var(--gold-soft);
+}
+
 /* "Use my own notes": which AI writes the pack. */
 .own-mode {
   border: none;
