@@ -10,6 +10,8 @@ import { dirname, join, resolve } from 'node:path';
 import {
   activeProfile,
   checkPin,
+  checkQuestions,
+  checkStatus,
   clearPin,
   createHub,
   createProfile,
@@ -37,6 +39,7 @@ import {
   setPin,
   settingsFile,
   settingsJsonSchema,
+  submitCheck,
   TEMPLATES,
   weeklyDue,
   weeklyHtml,
@@ -66,7 +69,12 @@ import {
 import QRCode from 'qrcode';
 import WebSocket from 'ws';
 import { IPC, type VoiceConfig } from '../shared/bridge.ts';
-import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
+import {
+  type CheckAnswer,
+  HOME_IPC,
+  type HomeAction,
+  type HomeStatus,
+} from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
@@ -423,6 +431,14 @@ function openHome() {
 
 function registerHomeHandlers() {
   ipcMain.handle(HOME_IPC.status, () => homeStatus());
+  // The learning check (packages/hub/src/check.ts): results stay in this player's folder.
+  ipcMain.handle(HOME_IPC.checkStatus, () => checkStatus(homeInfo?.packDir ?? ''));
+  ipcMain.handle(HOME_IPC.checkQuestions, () => checkQuestions(homeInfo?.packDir ?? ''));
+  ipcMain.handle(HOME_IPC.checkSubmit, async (_e, answers: CheckAnswer[]) => {
+    const done = await submitCheck(homeInfo?.packDir ?? '', Array.isArray(answers) ? answers : []);
+    log(`learning check: ${done.result.right}/${done.result.total}`);
+    return done;
+  });
   ipcMain.handle(HOME_IPC.act, (_e, action: HomeAction, value?: string) => {
     const language = homeInfo?.language ?? 'en';
     const lockedOut = hasPin() && ['player', 'template', 'choosePack', 'phone'].includes(action);

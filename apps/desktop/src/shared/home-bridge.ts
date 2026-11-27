@@ -1,3 +1,6 @@
+import type { CheckQuestions, CheckStatus } from '@game-learning/hub';
+import type { Answer } from '@game-learning/protocol';
+
 /** What the main window shows. Sent when it opens and whenever something changes. */
 export interface HomeStatus {
   version: string;
@@ -37,7 +40,18 @@ export const HOME_IPC = {
   status: 'gl-home:status',
   act: 'gl-home:act',
   changed: 'gl-home:changed',
+  checkStatus: 'gl-home:check-status',
+  checkQuestions: 'gl-home:check-questions',
+  checkSubmit: 'gl-home:check-submit',
 } as const;
+
+export type { CheckQuestions, CheckStatus };
+
+/** One answer in a learning check (null: "I don't know"). */
+export interface CheckAnswer {
+  id: string;
+  answer: Answer | null;
+}
 
 /** window.gameLearningHome in the main window. */
 export interface HomeBridge {
@@ -45,4 +59,8 @@ export interface HomeBridge {
   /** Runs an action; `value` is the player or template id for 'player' and 'template'. */
   act(action: HomeAction, value?: string): Promise<void>;
   onChanged(listener: (status: HomeStatus) => void): () => void;
+  /** The learning check: scores so far, its questions, and marking a finished check. */
+  checkStatus(): Promise<CheckStatus>;
+  checkQuestions(): Promise<CheckQuestions>;
+  checkSubmit(answers: CheckAnswer[]): Promise<CheckStatus>;
 }

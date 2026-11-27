@@ -19,6 +19,10 @@ pnpm import-deck words.csv --out packs/words --typed       # CSV/TSV: question, 
 
 Each card becomes a fact and a question: multiple choice (wrong choices come from other cards in the deck), or a typed answer with `--typed` and for Anki cloze cards. Each deck becomes a unit. Quizlet's export (term TAB definition) works as is. Media (pictures, sounds) are not imported; `pnpm pipeline audio -p <pack>` can add voice.
 
+## Learning check
+
+In the main window, **Learning check** asks 5 short questions from the pack (multiple choice and true/false, spread over the lessons). No right or wrong is shown until the end, so it measures what you know. Take it before playing, then again after a few sessions: the same 5 questions come back, and the window shows the first score, the latest and the change (for example 2/5 → 4/5). **Copy the results** gives plain text with only dates and scores (no names), for a parent, a teacher or a study. The results stay on the PC, per player: `<config folder>/checks/<pack id>.json`.
+
 ## Weekly summary
 
 Once a week the app opens a short summary by itself (tray icon → **Weekly summary…** any time): answers and accuracy, minutes played, days played, days with the daily goal met, facts learned this week and facts to practise next. It stays on this PC.
