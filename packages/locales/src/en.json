@@ -206,6 +206,8 @@
     "daysInRow": "days in a row",
     "none": "Nothing weak yet. Keep playing!",
     "sure": "When you said \"I'm sure\": {right} of {asked} right.",
+    "calibratedTitle": "You know what you know!",
+    "calibrated": "When you say \"I'm sure\", you are right at least 9 times in 10.",
     "status": {
       "strong": "Strong",
       "learning": "Learning",

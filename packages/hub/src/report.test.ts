@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ProgressFile } from './progress-store.ts';
-import { formatReport, packReport, reportHtml } from './report.ts';
+import { formatReport, knowsWhatTheyKnow, packReport, reportHtml } from './report.ts';
 
 const examplePack = resolve(import.meta.dirname, '../../../content/examples/solar-system');
 
@@ -59,5 +59,31 @@ describe('reportHtml', () => {
     expect(html).not.toContain('<b>درس</b>');
     expect(html).toContain('a &#60; b');
     expect(html).not.toContain('<script');
+  });
+});
+
+describe('"You know what you know"', () => {
+  const report = (sure?: { asked: number; right: number }) =>
+    reportHtml(
+      {
+        xp: 0,
+        totals: { strong: 0, learning: 0, weak: 0, 'not-seen': 0, facts: 0, asked: 0, right: 0 },
+        lessons: [],
+        ...(sure ? { sure } : {}),
+      },
+      { title: 'Science', language: 'en' },
+    );
+
+  it('is earned with 9 in 10 right over 20 sure answers', () => {
+    expect(knowsWhatTheyKnow({ asked: 20, right: 18 })).toBe(true);
+    expect(knowsWhatTheyKnow({ asked: 20, right: 17 })).toBe(false);
+    expect(knowsWhatTheyKnow({ asked: 10, right: 10 })).toBe(false); // too few yet
+    expect(knowsWhatTheyKnow(undefined)).toBe(false);
+  });
+
+  it('shows on "My progress" only when earned', () => {
+    expect(report({ asked: 25, right: 24 })).toContain('You know what you know!');
+    expect(report({ asked: 25, right: 20 })).not.toContain('You know what you know!');
+    expect(report()).not.toContain('class="badge"');
   });
 });

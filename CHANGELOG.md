@@ -6,7 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
-- **"I'm sure"** on the question card (app and web demo; S in the demo): sure and right doubles the reward, sure and wrong says it is worth a second look, and "My progress" shows how often you are right when you are sure. Protocol: optional `sure` on `answer` and `feedback`. The Hollow Knight card does not have the button yet.
+- **"I'm sure"** on the question card (app and web demo; S in the demo): sure and right doubles the reward, sure and wrong says it is worth a second look, and "My progress" shows how often you are right when you are sure. Right 9 times in 10 over 20 "sure" answers earns the badge **"You know what you know!"**. Protocol: optional `sure` on `answer` and `feedback`. The Hollow Knight card does not have the button yet.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
