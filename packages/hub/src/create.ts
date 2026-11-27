@@ -4,6 +4,7 @@ import {
   DeathRecovery,
   Engine,
   EventQuestions,
+  HomeworkFirst,
   type LiveEngineOptions,
   LoadingFacts,
   type Mechanic,
@@ -156,6 +157,8 @@ export interface Triggers {
   askEveryMinutes: number;
   /** Review questions in a row when the game starts; 0 = none. */
   warmUpQuestions: number;
+  /** Homework first: the first N minutes of play ask a question every 2 minutes; 0 = off. */
+  homeworkMinutes?: number;
   /** At a bench, a short lesson before the question (needs askAtBench). */
   lessonAtBench: boolean;
   /** A fact while the game loads. */
@@ -204,6 +207,9 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
   }
   if (triggers.warmUpQuestions > 0) {
     mechanics.push(new WarmUp({ questions: triggers.warmUpQuestions }));
+  }
+  if ((triggers.homeworkMinutes ?? 0) > 0) {
+    mechanics.push(new HomeworkFirst({ minutes: triggers.homeworkMinutes ?? 0 }));
   }
   if (triggers.askEveryMinutes > 0) {
     mechanics.push(new TimedQuestions({ everyMs: triggers.askEveryMinutes * 60_000 }));

@@ -4,6 +4,10 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Added
+
+- **Homework first** (setting `homeworkMinutes`, 0 = off; 10 in the "Serious study" template): the first minutes of play ask a question every 2 minutes, then this stops and play gets lighter. Only time in actual play counts.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).

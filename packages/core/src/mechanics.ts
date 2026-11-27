@@ -199,3 +199,40 @@ export class NpcFacts implements Mechanic {
     ctx.showFact(event.name);
   }
 }
+
+/**
+ * Homework first: in the first minutes of play, a question every couple of minutes, then
+ * nothing more from this mode (the other moments go on as usual). Only time in actual play
+ * counts: menus, pauses with the game closed, and time away do not use up the homework time.
+ */
+export class HomeworkFirst implements Mechanic {
+  readonly id = 'homework-first';
+  readonly #playMs: number;
+  readonly #everyMs: number;
+  #played = 0;
+  #lastTick: number | undefined;
+  #lastAsked: number | undefined;
+
+  constructor(options: { minutes: number; everyMs?: number }) {
+    this.#playMs = options.minutes * 60_000;
+    this.#everyMs = options.everyMs ?? 2 * 60_000;
+  }
+
+  onEvent(): void {}
+
+  onTick(ctx: MechanicContext): void {
+    const now = ctx.now.getTime();
+    if (!ctx.gameConnected) {
+      this.#lastTick = undefined;
+      return;
+    }
+    // A long gap between ticks (the PC slept) is not play.
+    if (this.#lastTick !== undefined) this.#played += Math.min(now - this.#lastTick, 30_000);
+    this.#lastTick = now;
+    this.#lastAsked ??= now;
+    if (this.#played >= this.#playMs || ctx.challengeActive) return;
+    if (now - this.#lastAsked < this.#everyMs) return;
+    this.#lastAsked = now;
+    ctx.ask('homework');
+  }
+}
