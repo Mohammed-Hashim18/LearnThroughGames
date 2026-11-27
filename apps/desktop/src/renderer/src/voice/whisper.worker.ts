@@ -76,7 +76,8 @@ async function open(model: string, device: VoiceDevice): Promise<Loaded> {
 function load(model: string, wanted: VoiceDevice | 'auto' = 'auto'): Promise<Loaded> {
   if (current?.model !== model) {
     const ready = (async () => {
-      if (wanted === 'wasm' || !(await hasWebGpu())) return open(model, 'wasm');
+      // The CPU by default: on tested PCs it was as fast, and the graphics card belongs to the game.
+      if (wanted !== 'webgpu' || !(await hasWebGpu())) return open(model, 'wasm');
       try {
         return await open(model, 'webgpu');
       } catch (error) {
