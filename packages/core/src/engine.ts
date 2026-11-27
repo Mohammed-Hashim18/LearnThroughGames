@@ -9,6 +9,7 @@ import type {
   HubToClient,
   StateMessage,
 } from '@game-learning/protocol';
+import { StandardEvents } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
@@ -132,6 +133,11 @@ export class Engine {
     { challengeId: string; name: string; amount: number }
   >();
   #active: ActiveChallenge | undefined;
+  /**
+   * The question missed (or put off) at the last death, for a second chance when the player
+   * gets back what they lost ("player.recovered": Hollow Knight's Shade).
+   */
+  #missedAtDeath: Question | undefined;
   /** Play time since the last study break (counted on ticks while a game is connected). */
   #playMs = 0;
   #lastTick: number | undefined;
@@ -278,6 +284,13 @@ export class Engine {
       },
       showFact: (reason) => {
         if (!busy()) out.push(...this.#fact(reason));
+      },
+      askMissed: (reason) => {
+        const missed = this.#missedAtDeath;
+        if (busy() || !missed) return false;
+        this.#missedAtDeath = undefined;
+        out.push(...this.#ask(reason, integrationId, now, missed));
+        return true;
       },
     };
   }
@@ -524,6 +537,9 @@ export class Engine {
   #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean): Outbound[] {
     this.#active = undefined;
     const { question } = active;
+    if (active.message.reason === StandardEvents.playerDied) {
+      this.#missedAtDeath = correct ? undefined : question;
+    }
     const now = this.#clock();
     const hinted = active.hintsUsed > 0;
     // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
@@ -586,6 +602,10 @@ export class Engine {
 
   handleDismiss(challengeId: string): Outbound[] {
     if (this.#active?.message.id !== challengeId) return [];
+    // A death question put off ("later") also waits for its second chance.
+    if (this.#active.message.reason === StandardEvents.playerDied) {
+      this.#missedAtDeath = this.#active.question;
+    }
     this.#active = undefined;
     return [{ to: 'clients', message: this.state() }];
   }

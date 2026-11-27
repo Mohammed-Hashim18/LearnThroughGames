@@ -8,6 +8,7 @@ import {
   LoadingFacts,
   type Mechanic,
   NpcFacts,
+  SecondChance,
   TimedQuestions,
   WarmUp,
 } from '@game-learning/core';
@@ -179,8 +180,11 @@ export const DEFAULT_TRIGGERS: Triggers = {
 /** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
 export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic[] {
   const mechanics: Mechanic[] = [];
-  if (triggers.askOnDeath)
+  if (triggers.askOnDeath) {
     mechanics.push(new DeathRecovery({ cooldownMs: cooldownSeconds * 1000 }));
+    // The question missed at a death comes back when the player recovers (beats their Shade).
+    mechanics.push(new SecondChance());
+  }
   if (triggers.askAtBench) {
     mechanics.push(
       triggers.lessonAtBench

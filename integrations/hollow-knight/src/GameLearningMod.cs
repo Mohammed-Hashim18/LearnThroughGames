@@ -29,7 +29,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         Instance = this;
         _hub = new HubConnection(
             effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore, Effects.SoulGrant, Effects.ShieldGrant },
-            events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "area.entered", "boss.started", "loading.started", "npc.talked" },
+            events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "player.recovered", "area.entered", "boss.started", "loading.started", "npc.talked" },
             log: Log,
             version: GetVersion());
 
@@ -130,6 +130,12 @@ public sealed class GameLearningMod : Mod, IMenuMod
 
     private bool OnSetPlayerBool(string name, bool value)
     {
+        // The Shade was beaten (or Jiji called it): what was lost at the death is back, and the
+        // question missed at that death gets a second chance.
+        if (ShadeWatch.Recovered(name, value, PlayerData.instance.GetBool(name)))
+        {
+            _hub?.SendEvent("player.recovered");
+        }
         // "atBench" turns true when the Knight sits on a bench.
         if (name == "atBench" && value && !PlayerData.instance.GetBool("atBench"))
         {

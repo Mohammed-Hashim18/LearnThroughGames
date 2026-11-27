@@ -2,6 +2,7 @@
   "overlay": {
     "died": "You fell! Answer to earn a reward",
     "rested": "Rest stop! Quick question",
+    "recovered": "Second chance: the question you missed",
     "generic": "Question",
     "true": "True",
     "false": "False",
