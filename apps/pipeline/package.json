@@ -10,7 +10,8 @@
     "./balance": "./src/balance.ts",
     "./draft-question": "./src/draft-question.ts",
     "./make-pack": "./src/make-pack.ts",
-    "./fake-llm": "./src/fake-llm.ts"
+    "./fake-llm": "./src/fake-llm.ts",
+    "./pdf": "./src/pdf.ts"
   },
   "bin": {
     "gl-pipeline": "./src/cli.ts"

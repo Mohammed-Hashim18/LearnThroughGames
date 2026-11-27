@@ -1,0 +1,25 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import {
+  MAKE_PACK_IPC,
+  type MakePackBridge,
+  type MakePackProgress,
+} from '../shared/make-pack-bridge.ts';
+
+const bridge: MakePackBridge = {
+  status: () => ipcRenderer.invoke(MAKE_PACK_IPC.status),
+  chooseFile: () => ipcRenderer.invoke(MAKE_PACK_IPC.chooseFile),
+  saveKey: (key) => ipcRenderer.invoke(MAKE_PACK_IPC.saveKey, key),
+  clearKey: () => ipcRenderer.invoke(MAKE_PACK_IPC.clearKey),
+  start: (request) => ipcRenderer.invoke(MAKE_PACK_IPC.start, request),
+  cancel: () => ipcRenderer.invoke(MAKE_PACK_IPC.cancel),
+  study: (dir) => ipcRenderer.invoke(MAKE_PACK_IPC.study, dir),
+  openFolder: (dir) => ipcRenderer.invoke(MAKE_PACK_IPC.openFolder, dir),
+  getKeyPage: () => ipcRenderer.invoke(MAKE_PACK_IPC.getKeyPage),
+  onProgress: (listener) => {
+    const handler = (_e: unknown, progress: MakePackProgress) => listener(progress);
+    ipcRenderer.on(MAKE_PACK_IPC.progress, handler);
+    return () => ipcRenderer.removeListener(MAKE_PACK_IPC.progress, handler);
+  },
+};
+
+contextBridge.exposeInMainWorld('gameLearningMakePack', bridge);

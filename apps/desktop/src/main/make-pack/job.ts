@@ -126,9 +126,7 @@ export async function runMakePackJob(
           })
         : undefined;
     const llm: LlmProvider =
-      deps.llm ??
-      gemini ??
-      new FakeLlm({ delayMs: Number(deps.env.GL_FAKE_LLM_DELAY_MS ?? 250) });
+      deps.llm ?? gemini ?? new FakeLlm({ delayMs: Number(deps.env.GL_FAKE_LLM_DELAY_MS ?? 250) });
     const tts = request.voice ? voiceFor(request.language, deps.env, gemini, log) : undefined;
 
     const now = deps.now?.() ?? new Date();

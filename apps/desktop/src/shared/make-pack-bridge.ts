@@ -80,7 +80,9 @@ export interface MakePackSummary {
   facts: number;
   factsTaught: number;
   questions: number;
-  types: Partial<Record<'multiple-choice' | 'true-false' | 'typed' | 'ordering' | 'matching', number>>;
+  types: Partial<
+    Record<'multiple-choice' | 'true-false' | 'typed' | 'ordering' | 'matching', number>
+  >;
   lessonIssues: { high: number; low: number };
   questionIssues: { high: number; low: number };
   removedQuestions: number;

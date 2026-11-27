@@ -68,6 +68,8 @@ import WebSocket from 'ws';
 import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
+import { setUpMakePack } from './make-pack/window.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 
@@ -364,7 +366,26 @@ function homeStatus(): HomeStatus {
     preset: homeInfo?.preset ?? 'gentle',
     phones: phones?.pairedPhones ?? 0,
     ...(updateState.ready ? { updateReady: updateState.ready } : {}),
+    myPacks: listMyPacks(myPacksDir()).map((p) => ({
+      dir: p.dir,
+      title: p.title,
+      questions: p.questions,
+      current: resolve(p.dir) === resolve(homeInfo?.packDir ?? ''),
+    })),
   };
+}
+
+// ─── Make a pack from my notes ─────────────────────────────────────────────────
+// Packs made from the player's notes live in <config>/packs/<id>/; the Gemini key is stored
+// encrypted in its own file (see make-pack/key-store.ts), never in settings.json.
+
+const myPacksDir = () => join(configDir(), 'packs');
+let openMakePack = () => {};
+
+/** Studies a pack: the pack folder is a restart setting. */
+function studyPack(dir: string) {
+  saveSetting('packDir', dir);
+  restart(`pack chosen: ${dir}`);
 }
 
 /** Text size and the readable font (settings textScale, readableFont) for an app window. */
@@ -425,7 +446,9 @@ function registerHomeHandlers() {
   ipcMain.handle(HOME_IPC.status, () => homeStatus());
   ipcMain.handle(HOME_IPC.act, (_e, action: HomeAction, value?: string) => {
     const language = homeInfo?.language ?? 'en';
-    const lockedOut = hasPin() && ['player', 'template', 'choosePack', 'phone'].includes(action);
+    const lockedOut =
+      hasPin() &&
+      ['player', 'template', 'choosePack', 'makePack', 'usePack', 'phone'].includes(action);
     if (lockedOut) return;
     switch (action) {
       case 'settings':
@@ -438,6 +461,14 @@ function registerHomeHandlers() {
         return void connectPhone(language);
       case 'choosePack':
         return void choosePack();
+      case 'makePack':
+        return openMakePack();
+      case 'usePack':
+        // Only packs made on this PC, from the list the main window shows.
+        if (value && isInside(myPacksDir(), value) && isPack(value)) {
+          if (resolve(value) !== resolve(homeInfo?.packDir ?? '')) studyPack(value);
+        }
+        return;
       case 'openLog':
         return void shell.openPath(logFile);
       case 'quit':
@@ -768,6 +799,7 @@ function createTray(packTitle: string, preset: string, language: string) {
         ],
       },
       { label: 'Choose content pack…', enabled: !locked, click: () => void choosePack() },
+      { label: 'Make a pack from my notes…', enabled: !locked, click: () => openMakePack() },
       {
         label: 'Template',
         enabled: !locked,
@@ -1027,6 +1059,22 @@ app.whenReady().then(async () => {
     packDir: running.packDir,
   };
   registerHomeHandlers();
+  try {
+    cleanUnfinished(myPacksDir());
+  } catch (error) {
+    log(`could not clean half-made packs: ${String(error)}`);
+  }
+  openMakePack = setUpMakePack({
+    packsRoot: myPacksDir(),
+    keyFile: join(configDir(), 'gemini-key.bin'),
+    language: () => ((homeInfo?.language ?? 'en').startsWith('ar') ? 'ar' : 'en'),
+    locked: () => hasPin(),
+    log,
+    study: studyPack,
+    onMade: () => pushHome(),
+    prepare: scaleText,
+    icon: join(resourcesDir, 'tray.png'),
+  }).open;
   if (settings.autoUpdate) {
     installUpdate = startUpdates({
       log,

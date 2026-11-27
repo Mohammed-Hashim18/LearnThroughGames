@@ -35,6 +35,9 @@ importers:
       '@fontsource/noto-sans-arabic':
         specifier: ^5.3.0
         version: 5.3.0
+      '@game-learning/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@game-learning/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -44,9 +47,15 @@ importers:
       '@game-learning/locales':
         specifier: workspace:*
         version: link:../../packages/locales
+      '@game-learning/pipeline':
+        specifier: workspace:*
+        version: link:../pipeline
       '@game-learning/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@game-learning/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
       '@huggingface/transformers':
         specifier: 4.3.2
         version: 4.3.2(@types/node@24.19.2)

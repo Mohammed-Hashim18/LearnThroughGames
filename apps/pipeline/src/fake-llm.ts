@@ -189,7 +189,9 @@ function questionsAnswer(text: string) {
     questions.push({
       type: 'ordering',
       factIds: first.map((f) => f.id),
-      prompt: arabic ? 'رتّب هذه الجمل كما جاءت في ملاحظاتك.' : 'Put these in the order of your notes.',
+      prompt: arabic
+        ? 'رتّب هذه الجمل كما جاءت في ملاحظاتك.'
+        : 'Put these in the order of your notes.',
       choices: [],
       answerIndex: -1,
       trueFalseAnswer: false,
