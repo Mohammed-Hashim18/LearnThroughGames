@@ -16,7 +16,8 @@ afterEach(() => {
 });
 
 describe('settings lock', () => {
-  it('sets, checks and clears a PIN, storing only a hash', () => {
+  // scrypt is slow on purpose; a busy PC (or CI) can need more than the default 5 s.
+  it('sets, checks and clears a PIN, storing only a hash', { timeout: 30_000 }, () => {
     expect(hasPin()).toBe(false);
     setPin('2468');
     expect(hasPin()).toBe(true);
