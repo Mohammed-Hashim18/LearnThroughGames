@@ -73,6 +73,11 @@ export interface EngineOptions {
   answerSeconds?: number;
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
+  /**
+   * Quiet hours (local time, whole hours 0-24): no questions, lessons, facts or study breaks
+   * from `from` until `to`. May wrap past midnight (21 → 7). Equal hours: no quiet time.
+   */
+  quietHours?: { from: number; to: number } | undefined;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
@@ -117,7 +122,14 @@ interface ActiveChallenge {
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'quietHours'
 >;
 
 export class Engine {
@@ -263,8 +275,12 @@ export class Engine {
     game: ConnectedGame | undefined,
     out: Outbound[],
   ): MechanicContext {
+    // In quiet hours nothing is shown: the context behaves as if a question were on screen.
     const busy = () =>
-      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined;
+      this.#active !== undefined ||
+      this.#pendingLesson !== undefined ||
+      this.#break !== undefined ||
+      this.quiet(now);
     return {
       now,
       challengeActive: busy(),
@@ -294,7 +310,13 @@ export class Engine {
     return this.#endBreak();
   }
 
+  /** Inside the quiet hours (see EngineOptions.quietHours). */
+  quiet(now: Date = this.#clock()): boolean {
+    return inQuietHours(now, this.#options.quietHours);
+  }
+
   #studyBreakTick(now: Date, integrationId: string | undefined): Outbound[] {
+    if (this.quiet(now) && !this.#break) return [];
     const options = this.#options.studyBreak;
     const time = now.getTime();
     const delta = this.#lastTick === undefined ? 0 : Math.min(time - this.#lastTick, 30_000);
@@ -741,4 +763,11 @@ export function learnMoreFor(
 
 function audioField(url: string | undefined): { audioUrl: string } | Record<string, never> {
   return url ? { audioUrl: url } : {};
+}
+
+/** Whether `now` (local time) is inside quiet hours `from`-`to` (whole hours, may wrap). */
+export function inQuietHours(now: Date, hours: { from: number; to: number } | undefined): boolean {
+  if (!hours || hours.from === hours.to) return false;
+  const h = now.getHours();
+  return hours.from < hours.to ? h >= hours.from && h < hours.to : h >= hours.from || h < hours.to;
 }

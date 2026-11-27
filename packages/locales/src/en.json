@@ -113,6 +113,8 @@
     "fields": {
       "preset": "Preset",
       "dailyGoal": "Daily goal (questions, 0 = none)",
+      "quietFrom": "Quiet from (hour, 0-24)",
+      "quietUntil": "Quiet until (hour; the same as \"from\" = no quiet time)",
       "showWindowOnStart": "Open the main window when the app starts",
       "answerSeconds": "Seconds to answer (0 = no limit)",
       "hints": "Hints per question (0 = none)",

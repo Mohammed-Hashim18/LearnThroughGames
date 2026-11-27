@@ -37,6 +37,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   answerSeconds?: number;
   /** Questions per day (0 = none). */
   dailyGoal?: number;
+  /** Quiet hours (local, 0-24): no questions between them. Equal: none. */
+  quietHours?: { from: number; to: number };
   /** Hints per question (0 = none). */
   hints?: number;
   /** Study breaks (off when everyMinutes is 0). */
@@ -112,6 +114,7 @@ function liveOptions(
   if (warmedUpRecently(store.lastAnsweredAt(), new Date())) triggers.warmUpQuestions = 0;
   return {
     dailyGoal: options.dailyGoal ?? 0,
+    quietHours: options.quietHours,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
     studyBreak:
