@@ -21,6 +21,8 @@ export interface ProgressFile {
   answers?: Record<string, AnswerStats>;
   /** Answers per local day ("2026-11-23"), for the daily goal and the calendar. */
   days?: Record<string, DayStats>;
+  /** Answers given with "I'm sure" and how many of them were right. */
+  sure?: { asked: number; right: number };
 }
 
 /** Where a pack's progress is saved: <config>/progress/<packId>.json. */
@@ -96,6 +98,12 @@ export class FileProgressStore implements ProgressStore {
     this.#data.answers ??= {};
     this.#data.answers[questionId] = addAnswer(this.#data.answers[questionId], correct, at);
     this.#data.days = addDay(this.#data.days, correct, at);
+    this.#save();
+  }
+
+  recordSure(correct: boolean) {
+    const sure = this.#data.sure ?? { asked: 0, right: 0 };
+    this.#data.sure = { asked: sure.asked + 1, right: sure.right + (correct ? 1 : 0) };
     this.#save();
   }
 

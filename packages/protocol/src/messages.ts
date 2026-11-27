@@ -233,6 +233,11 @@ export const AnswerMessage = z.object({
   type: z.literal('answer'),
   challengeId: Id,
   answer: Answer,
+  /**
+   * The player said "I'm sure" before answering (optional). Sure and right doubles the reward;
+   * sure and wrong is a good one to review. Screens without the button never send it.
+   */
+  sure: z.boolean().optional(),
 });
 
 export const DismissMessage = z.object({ type: z.literal('dismiss'), challengeId: Id });
@@ -249,6 +254,8 @@ export const FeedbackMessage = z.object({
   ),
   /** True when the time limit ran out (no answer was given). */
   timedOut: z.boolean().optional(),
+  /** The player said "I'm sure" (echoed so the screen can say "sure and right: double!"). */
+  sure: z.boolean().optional(),
   /** After a wrong answer: the part of the lesson that teaches it (Markdown). */
   learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
   /**

@@ -26,6 +26,8 @@ export interface ProgressStore extends CardStore {
   recordAnswer?(questionId: string, correct: boolean, at: Date): void;
   /** Questions answered on the given day (for the daily goal). */
   answeredOn?(at: Date): number;
+  /** Counts answers given with "I'm sure", for "when you are sure, you are right N%". */
+  recordSure?(correct: boolean): void;
   /** Adds play time (a game connected) to the given day, for the weekly summary. */
   addPlayTime?(ms: number, at: Date): void;
 }
@@ -558,7 +560,12 @@ export class Engine {
   handleAnswer(message: AnswerMessage): Outbound[] {
     const active = this.#active;
     if (!active || active.message.id !== message.challengeId) return [];
-    return this.#resolve(active, isCorrect(active.question, message.answer), false);
+    return this.#resolve(
+      active,
+      isCorrect(active.question, message.answer),
+      false,
+      message.sure === true,
+    );
   }
 
   /** Time ran out: counts as a wrong answer (only with a time limit). */
@@ -571,7 +578,7 @@ export class Engine {
     return this.#resolve(active, false, true);
   }
 
-  #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean): Outbound[] {
+  #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean, sure = false): Outbound[] {
     this.#active = undefined;
     const { question } = active;
     if (active.message.reason === StandardEvents.playerDied) {
@@ -584,12 +591,15 @@ export class Engine {
     const store = this.#options.store;
     store.recordAnswer?.(question.id, correct, now);
     store.setStreak(correct ? store.streak + 1 : 0);
+    if (sure) store.recordSure?.(correct);
 
     const out: Outbound[] = [];
     const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
     if (correct) {
+      // A hint halves the reward; "I'm sure" (without a hint) doubles it.
+      const factor = hinted ? 0.5 : sure ? 2 : 1;
       const offers = active.message.offer.map((o) =>
-        hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
+        factor === 1 ? o : { ...o, amount: Math.max(1, Math.round(o.amount * factor)) },
       );
       for (const offer of offers) {
         if (offer.kind === 'xp') {
@@ -629,6 +639,7 @@ export class Engine {
         explanation: question.explanation,
         rewards,
         ...(timedOut ? { timedOut: true } : {}),
+        ...(sure ? { sure: true } : {}),
         ...(correct ? {} : learnMoreFor(question, this.#options.lessons ?? [])),
         ...(!correct && question.tip && this.#options.memoryTips !== false
           ? { tip: question.tip }

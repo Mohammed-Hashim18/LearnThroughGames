@@ -179,3 +179,18 @@ test('judge mode from a link (?tour=1), in Arabic, and it can be stopped', async
   await caption.getByRole('button', { name: 'أوقف الجولة' }).click();
   await expect(caption).toBeHidden();
 });
+
+test('"I\'m sure": S before answering doubles the reward', async ({ page }) => {
+  await page.goto('./?lang=en');
+  await page.getByTestId('play').click();
+  await page.keyboard.down('ArrowRight');
+  const card = page.getByTestId('question-card');
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('s');
+  await expect(card.getByTestId('sure')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('1'); // True: right (the engine's random is fixed in tests)
+  const feedback = page.getByTestId('feedback-card');
+  await expect(feedback.getByTestId('sure-note')).toContainText('Sure and right');
+  await expect(feedback).toContainText('+20 XP');
+});

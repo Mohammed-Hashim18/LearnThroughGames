@@ -27,7 +27,13 @@ export async function packReport(
   packDir: string,
   progress?: ProgressFile,
   options: { dailyGoal?: number; now?: Date } = {},
-): Promise<ProgressReport & { daily?: DailyReport; mistakes?: Mistake[] }> {
+): Promise<
+  ProgressReport & {
+    daily?: DailyReport;
+    mistakes?: Mistake[];
+    sure?: { asked: number; right: number };
+  }
+> {
   const pack = new Pack(packDir);
   const manifest = await pack.manifest();
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
@@ -56,7 +62,8 @@ export async function packReport(
     xp: saved.xp,
   });
   const report = missed.length ? { ...built, mistakes: missed } : built;
-  return daily ? { ...report, daily } : report;
+  const withSure = saved.sure && saved.sure.asked > 0 ? { ...report, sure: saved.sure } : report;
+  return daily ? { ...withSure, daily } : withSure;
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -101,7 +108,11 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport & { daily?: DailyReport; mistakes?: Mistake[] },
+  report: ProgressReport & {
+    daily?: DailyReport;
+    mistakes?: Mistake[];
+    sure?: { asked: number; right: number };
+  },
   options: { title: string; language: string; player?: string; now?: Date },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
@@ -144,6 +155,7 @@ li{margin:4px 0}small{color:#a7adbb}
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
 ${report.daily ? dailyHtml(report.daily, text) : ''}
 ${mistakesHtml(report.mistakes ?? [], lang, text)}
+${report.sure ? `<p class="sure">${(text.sure ?? '').replace('{right}', String(report.sure.right)).replace('{asked}', String(report.sure.asked))}</p>` : ''}
 <h2>${text.practise}</h2>${weakList}
 ${certificatesHtml(report, options, lang, text)}
 </body></html>`;

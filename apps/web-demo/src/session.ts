@@ -114,8 +114,10 @@ export class DemoSession {
     this.#event('loading.started');
   }
 
-  answer(challengeId: string, answer: Answer) {
-    this.#send(this.engine.handleAnswer({ type: 'answer', challengeId, answer }));
+  answer(challengeId: string, answer: Answer, sure = false) {
+    this.#send(
+      this.engine.handleAnswer({ type: 'answer', challengeId, answer, ...(sure ? { sure } : {}) }),
+    );
   }
   hint(challengeId: string) {
     this.#send(this.engine.handleHintRequest(challengeId));

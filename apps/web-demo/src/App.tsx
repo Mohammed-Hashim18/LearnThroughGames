@@ -254,7 +254,7 @@ export function App() {
 
   const actions = useMemo<CardActions>(
     () => ({
-      answer: (id, answer) => sessionRef.current?.answer(id, answer),
+      answer: (id, answer, sure) => sessionRef.current?.answer(id, answer, sure),
       hint: (id) => sessionRef.current?.hint(id),
       lessonDone: (id) => sessionRef.current?.lessonDone(id),
       dismiss: (id) => sessionRef.current?.dismiss(id),
