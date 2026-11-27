@@ -41,6 +41,7 @@ export {
   addAnswer,
   addDay,
   addPlayTime,
+  answerText,
   buildReport,
   CERTIFICATE_SHARE,
   type DayStats,
@@ -51,6 +52,8 @@ export {
   type FactStatus,
   type LessonReport,
   lastDays,
+  type Mistake,
+  mistakes,
   type ProgressReport,
   type ReportInput,
 } from './report.ts';

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addAnswer, buildReport, earnedCertificates, type ReportInput } from './report.ts';
+import {
+  addAnswer,
+  buildReport,
+  earnedCertificates,
+  mistakes,
+  type ReportInput,
+} from './report.ts';
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 23, 10, minute));
 
@@ -112,5 +118,45 @@ describe('earnedCertificates', () => {
       lessons: [lesson('a', 4, 5), lesson('b', 3, 5), lesson('c', 0, 0)],
     };
     expect(earnedCertificates(report).map((l) => l.id)).toEqual(['a']);
+  });
+});
+
+describe('mistake notebook', () => {
+  const q = (id: string, extra: Record<string, unknown>) =>
+    ({
+      id,
+      factIds: ['f'],
+      prompt: `P ${id}`,
+      explanation: `Why ${id}`,
+      difficulty: 1,
+      ...extra,
+    }) as never;
+  const questions = [
+    q('mc', { type: 'multiple-choice', choices: ['A', 'B'], answerIndex: 1 }),
+    q('tf', { type: 'true-false', answer: false }),
+    q('ok', { type: 'typed', answers: ['x'] }),
+  ];
+  const stat = (lastCorrect: boolean, lastAt: string) => ({
+    asked: 1,
+    right: 0,
+    lastAt,
+    lastCorrect,
+  });
+
+  it('lists what was wrong last time, newest first, with the right answer and why', () => {
+    const list = mistakes(questions, {
+      mc: stat(false, '2026-11-26T10:00:00Z'),
+      tf: stat(false, '2026-11-27T10:00:00Z'),
+      ok: stat(true, '2026-11-27T11:00:00Z'),
+    });
+    expect(list.map((m) => [m.questionId, m.answer])).toEqual([
+      ['tf', 'false'],
+      ['mc', 'B'],
+    ]);
+    expect(list[1]?.explanation).toBe('Why mc');
+  });
+
+  it('is empty without answers', () => {
+    expect(mistakes(questions, undefined)).toEqual([]);
   });
 });
