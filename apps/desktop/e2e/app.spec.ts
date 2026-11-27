@@ -9,6 +9,7 @@ import {
   test,
 } from '@playwright/test';
 import WebSocket from 'ws';
+import { stopApp } from './stop.ts';
 
 const appDir = resolve(import.meta.dirname, '..');
 const examplePack = resolve(appDir, '../../content/examples/solar-system');
@@ -70,13 +71,7 @@ test.beforeEach(async ({ browserName: _ }, info) => {
   if (!info.tags.includes('@own-settings')) await launch();
 });
 
-test.afterEach(async () => {
-  if (!app) return;
-  // Closing can hang on CI (e.g. while the voice worker shuts down); never let it fail the run.
-  const closed = app.close().then(() => true);
-  const timedOut = new Promise<false>((r) => setTimeout(() => r(false), 10_000));
-  if (!(await Promise.race([closed, timedOut]))) app.process().kill();
-});
+test.afterEach(() => stopApp(app));
 
 test('the main window opens with the pack and no game', async () => {
   const main = await windowTitled('Game Learning');
