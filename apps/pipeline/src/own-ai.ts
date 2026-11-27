@@ -69,7 +69,7 @@ ${title}
 What to make:
 1. "facts": every piece of knowledge in the notes, one short self-contained sentence each (10 to 40 facts). "lesson" is the number (1, 2, …) of the lesson that teaches it.
 2. "lessons": 1 to 4 short lessons that teach ALL the facts in a friendly way. Each section has a "kind" (one of: hook, explain, example, picture-this, remember, did-you-know, try-it, summary), a "body" (a few sentences) and "facts": the numbers of the facts it teaches (1 = the first fact in "facts").
-3. "questions": 2 or 3 questions per fact, using all five types: multiple-choice (3 or 4 choices; "answer" is the position of the right choice counting from 0), true-false, typed (a short answer of 1 to 3 words; list spelling variants in "answers"), ordering ("items" in the right order, 3 to 6), matching (3 to 5 "pairs"). Each question lists the facts it tests in "facts", has a kind one-sentence "explanation", and a "difficulty" of 1, 2 or 3.
+3. "questions": 2 or 3 questions per fact, using all five types: multiple-choice (3 or 4 choices; "answer" is the position of the right choice counting from 0), true-false, typed (a short answer of 1 to 3 words; list spelling variants in "answers"), ordering ("items" in the right order, 3 to 6), matching (3 to 5 "pairs"). Each question lists the facts it tests in "facts", has a kind one-sentence "explanation", and a "difficulty" of 1, 2 or 3. In total, write about twice as many questions as facts, with at least 3 ordering and 3 matching questions when the notes allow it.
 
 Rules for good questions:
 - Exactly one right answer, and it must be in the notes.
@@ -167,7 +167,7 @@ export type OwnAiRead =
 
 /**
  * Finds the JSON in what the AI wrote: chats often add a sentence or wrap it in code fences.
- * Also forgives trailing commas, a common slip.
+ * Also forgives the slips seen in real chat answers (see `repairJson`).
  */
 export function extractJson(text: string): unknown {
   const fence = '```';
@@ -184,8 +184,19 @@ export function extractJson(text: string): unknown {
   try {
     return JSON.parse(json);
   } catch {
-    return JSON.parse(json.replace(/,(\s*[}\]])/g, '$1'));
+    return JSON.parse(repairJson(json));
   }
+}
+
+/**
+ * Small slips real chats make in long JSON (used only when the JSON does not parse): a trailing
+ * comma, and a key whose opening quote is missing or mistyped (Gemini once wrote `.prompt":`
+ * instead of `"prompt":` in 2 of 7 test runs).
+ */
+export function repairJson(json: string): string {
+  return json
+    .replace(/,(\s*[}\]])/g, '$1')
+    .replace(/([{,]\s*)[^"\s{}[\],:A-Za-z]?([A-Za-z]+)"(\s*:)/g, '$1"$2"$3');
 }
 
 const describe = (issue: z.core.$ZodIssue | undefined, what: string) =>

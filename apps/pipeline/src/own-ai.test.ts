@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MakePackError, packFromAnswer } from './make-pack.ts';
+import { type MakePackError, packFromAnswer } from './make-pack.ts';
 import { extractJson, ownAiNotesFit, ownAiPrompt, readOwnAiAnswer } from './own-ai.ts';
 
 const notes = `## Water
@@ -94,6 +94,20 @@ describe('use your own AI: the prompt', () => {
 describe('use your own AI: reading the answer', () => {
   it('finds the JSON in a chat answer (text around it, a fence, a trailing comma)', () => {
     expect(extractJson(pasted)).toMatchObject({ title: 'The water cycle' });
+  });
+
+  it('repairs a key with a missing or mistyped opening quote (seen in real Gemini answers)', () => {
+    const slip =
+      '{"type": "true-false",\n  .prompt": "Rain falls.", answer": true, "facts": [1,],}';
+    expect(extractJson(slip)).toEqual({
+      type: 'true-false',
+      prompt: 'Rain falls.',
+      answer: true,
+      facts: [1],
+    });
+    // Valid JSON is never touched, even when a value looks like a key.
+    const valid = '{"text": "a, b\\": c"}';
+    expect(extractJson(valid)).toEqual({ text: 'a, b": c' });
   });
 
   it('turns the answer into facts, lessons and questions, and leaves out a broken question', () => {
