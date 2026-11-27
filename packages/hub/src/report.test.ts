@@ -116,6 +116,8 @@ describe('mistake notebook', () => {
     const html = reportHtml(report, { title: 'Solar', language: 'en' });
     expect(html).toContain('Mistake notebook');
     expect(html).toContain(q.answer ? 'Right answer: <bdi>True' : 'Right answer: <bdi>False');
+  });
+});
 
 describe('"You know what you know"', () => {
   const report = (sure?: { asked: number; right: number }) =>
