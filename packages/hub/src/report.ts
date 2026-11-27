@@ -106,6 +106,18 @@ const pad = (n: number, width: number) => String(n).padStart(width);
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Answers with "I'm sure" needed before the badge can be earned, and the share right. */
+export const CALIBRATED_ANSWERS = 20;
+export const CALIBRATED_SHARE = 0.9;
+
+/**
+ * "You know what you know": when the player says "I'm sure", they are right 9 times in 10
+ * (over at least 20 such answers). Knowing what you know is a study skill of its own.
+ */
+export function knowsWhatTheyKnow(sure: { asked: number; right: number } | undefined): boolean {
+  return !!sure && sure.asked >= CALIBRATED_ANSWERS && sure.right / sure.asked >= CALIBRATED_SHARE;
+}
+
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
   report: ProgressReport & {
@@ -149,6 +161,7 @@ td{text-align:center;width:70px}.bar{width:30%}.bar div{display:flex;height:10px
 .strong{color:#5fd38d}.learning{color:#6fb3ff}.weak{color:#ffb454}.not-seen{color:#7d8494}
 .bar .strong{background:#5fd38d}.bar .learning{background:#6fb3ff}.bar .weak{background:#ffb454}.bar .not-seen{background:#3a404c}
 li{margin:4px 0}small{color:#a7adbb}
+.badge{display:inline-block;background:#2b2440;border:1px solid #8f7bd8;border-radius:10px;padding:8px 14px}
 </style></head><body>
 <h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
@@ -156,6 +169,7 @@ li{margin:4px 0}small{color:#a7adbb}
 ${report.daily ? dailyHtml(report.daily, text) : ''}
 ${mistakesHtml(report.mistakes ?? [], lang, text)}
 ${report.sure ? `<p class="sure">${(text.sure ?? '').replace('{right}', String(report.sure.right)).replace('{asked}', String(report.sure.asked))}</p>` : ''}
+${knowsWhatTheyKnow(report.sure) ? `<p class="badge">🎯 <b>${text.calibratedTitle}</b> ${text.calibrated}</p>` : ''}
 <h2>${text.practise}</h2>${weakList}
 ${certificatesHtml(report, options, lang, text)}
 </body></html>`;

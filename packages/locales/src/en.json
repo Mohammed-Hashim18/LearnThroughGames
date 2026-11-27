@@ -248,6 +248,8 @@
     "mistakesNote": "Questions you got wrong last time. They come back in the game until you know them.",
     "mistakeAnswer": "Right answer",
     "sure": "When you said \"I'm sure\": {right} of {asked} right.",
+    "calibratedTitle": "You know what you know!",
+    "calibrated": "When you say \"I'm sure\", you are right at least 9 times in 10.",
     "status": {
       "strong": "Strong",
       "learning": "Learning",
