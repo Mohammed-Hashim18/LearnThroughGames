@@ -151,13 +151,20 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
   handle(MAKE_PACK_IPC.getKeyPage, () => void shell.openExternal(KEY_PAGE));
   handle(MAKE_PACK_IPC.copyPrompt, (request: MakePackRequest): CopyPromptResult => {
     const r = sanitize(request);
-    const fit = ownAiNotesFit(r.notes);
-    if (fit !== 'ok') return { ok: false, code: fit };
+    // With photos the typed notes are optional (but still not too long).
+    const fit = r.photos && !r.notes.trim() ? 'ok' : ownAiNotesFit(r.notes);
+    if (fit !== 'ok' && !(r.photos && fit === 'too-short')) return { ok: false, code: fit };
     const audience: { grade?: number; ageRange?: string } = {};
     if (r.grade !== undefined) audience.grade = r.grade;
     if (r.ageRange) audience.ageRange = r.ageRange;
     clipboard.writeText(
-      ownAiPrompt({ notes: r.notes, language: r.language, title: r.title, audience }),
+      ownAiPrompt({
+        notes: r.notes,
+        language: r.language,
+        title: r.title,
+        audience,
+        ...(r.photos ? { photos: true } : {}),
+      }),
     );
     deps.log('make pack: prompt copied for the own-AI mode');
     return { ok: true, words: r.notes.split(/\s+/).filter(Boolean).length };
@@ -166,7 +173,8 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
     const r = sanitize({ ...request, mode: 'own-ai' });
     const read = readOwnAiAnswer(r.answer ?? '', r.language);
     if (!read.ok) return false;
-    clipboard.writeText(ownAiReviewPrompt(r.notes, read.pack.questions));
+    const source = [r.notes.trim(), read.pack.notes ?? ''].filter(Boolean).join('\n\n');
+    clipboard.writeText(ownAiReviewPrompt(source, read.pack.questions));
     deps.log('make pack: review prompt copied for a second opinion');
     return true;
   });
@@ -193,13 +201,14 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
       language === 'ar' ? 'ar' : 'en',
     );
     if (!read.ok) return read;
-    const { facts, lessons, questions, skipped } = read.pack;
+    const { facts, lessons, questions, skipped, notes } = read.pack;
     return {
       ok: true,
       facts: facts.length,
       lessons: lessons.length,
       questions: questions.length,
       leftOut: skipped,
+      notesWords: notes ? notes.split(/\s+/).filter(Boolean).length : 0,
     };
   });
 
@@ -256,6 +265,7 @@ function sanitize(request: MakePackRequest): MakePackRequest {
           mode: 'own-ai' as const,
           answer: String(request.answer ?? '').slice(0, MAX_ANSWER_CHARS),
           ...(request.review ? { review: String(request.review).slice(0, MAX_ANSWER_CHARS) } : {}),
+          ...(request.photos === true ? { photos: true } : {}),
         }
       : {}),
   };

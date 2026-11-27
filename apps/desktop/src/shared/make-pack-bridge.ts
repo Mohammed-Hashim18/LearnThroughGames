@@ -69,6 +69,8 @@ export interface MakePackRequest {
   answer?: string;
   /** "own-ai", optional: a second AI chat's review of the questions. */
   review?: string;
+  /** "own-ai": the notes are photos the person attaches in the AI chat (notes are then optional). */
+  photos?: boolean;
 }
 
 /** What copyPrompt did. The prompt itself goes to the clipboard. */
@@ -79,12 +81,28 @@ export type CopyPromptResult =
 /** A pasted second opinion, checked before making the pack. */
 export type ReviewCheck =
   | { ok: true; high: number; low: number }
-  | { ok: false; problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape'; detail: string };
+  | {
+      ok: false;
+      problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape' | 'no-photos';
+      detail: string;
+    };
 
 /** A pasted answer, checked before making the pack. */
 export type AnswerCheck =
-  | { ok: true; facts: number; lessons: number; questions: number; leftOut: string[] }
-  | { ok: false; problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape'; detail: string };
+  | {
+      ok: true;
+      facts: number;
+      lessons: number;
+      questions: number;
+      leftOut: string[];
+      /** Words of text the chat read from photos (0 when it wrote none). */
+      notesWords: number;
+    }
+  | {
+      ok: false;
+      problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape' | 'no-photos';
+      detail: string;
+    };
 
 export type ChosenFile =
   | { kind: 'text'; name: string; text: string }

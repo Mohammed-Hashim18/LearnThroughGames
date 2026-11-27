@@ -263,6 +263,51 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
   await expect(main.locator('.my-packs').getByText('The water cycle')).toBeVisible();
 });
 
+test('"use your own AI" with photos: no typed notes, the AI reads the pages', async () => {
+  await launch();
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Make a pack from my notes/ }).click();
+  const dialog = await windowTitled('Game Learning: Make a pack');
+  await dialog.getByRole('button', { name: 'English' }).click();
+  await dialog.getByLabel(/My notes are photos/).check();
+  await expect(dialog.getByText(/attach the photos/)).toBeVisible();
+
+  // No typed notes needed: the prompt asks the chat to read the attached photos.
+  await dialog.getByRole('button', { name: 'Copy the prompt' }).click();
+  const prompt = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(prompt).toContain('photos attached to this message');
+
+  const answer = {
+    notes: '## Water\nThe sun warms the water and it evaporates. Clouds are tiny drops of water.',
+    title: 'Water',
+    facts: [
+      { lesson: 1, text: 'The sun warms the water and it evaporates.' },
+      { lesson: 1, text: 'Clouds are tiny drops of water.' },
+    ],
+    lessons: [{ title: 'Water', sections: [{ kind: 'explain', body: 'The sun…', facts: [1, 2] }] }],
+    questions: [
+      { type: 'true-false', facts: [1], prompt: 'The sun makes water evaporate.', answer: true },
+      { type: 'true-false', facts: [2], prompt: 'Clouds are smoke.', answer: false },
+      { type: 'typed', facts: [2], prompt: 'Clouds are tiny …?', answers: ['drops'] },
+    ],
+  };
+  await dialog.getByLabel(/Paste the AI's whole answer/).fill(JSON.stringify(answer));
+  await expect(dialog.getByText(/The AI read 41 words from the photos/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Make it' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
+    timeout: 30_000,
+  });
+  const packs = readdirSync(join(home, 'packs'));
+  const notes = readFileSync(join(home, 'packs', packs[0] as string, 'notes.md'), 'utf8');
+  expect(notes).toContain('Clouds are tiny drops of water.');
+
+  // The chat got the prompt without photos: it says so, and the app explains.
+  await dialog.getByRole('button', { name: 'Make another pack' }).click();
+  await dialog.getByLabel(/My notes are photos/).check();
+  await dialog.getByLabel(/Paste the AI's whole answer/).fill('{"error": "no photos"}');
+  await expect(dialog.getByRole('alert')).toContainText('got no photos');
+});
+
 test('a parent PIN locks making packs', async () => {
   await launch();
   // The lock file as the hub writes it (any content: hasPin only checks that it exists).

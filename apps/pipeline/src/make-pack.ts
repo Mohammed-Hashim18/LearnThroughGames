@@ -218,7 +218,10 @@ export interface PackFromAnswerOptions {
   title?: string;
   language: NotesLanguage;
   audience?: { grade?: number; ageRange?: string };
-  /** The notes that went into the prompt (kept as the pack's source, for the word check). */
+  /**
+   * The notes that went into the prompt (kept as the pack's source, for the word check). With
+   * photos, the text the chat read from them is added.
+   */
   notes: string;
   /** What the person's own AI answered (see own-ai.ts). */
   answer: string;
@@ -260,6 +263,8 @@ export async function packFromAnswer(
     const read0 = readOwnAiAnswer(options.answer, options.language);
     if (!read0.ok) throw new MakePackError('bad-answer', `${read0.problem} ${read0.detail}`.trim());
     const made = read0.pack;
+    // The source: the typed notes and the text the chat read from photos.
+    const sourceText = [options.notes.trim(), made.notes ?? ''].filter(Boolean).join('\n\n');
     if (made.questions.length < MIN_QUESTIONS)
       throw new MakePackError('too-few', 'not enough questions');
 
@@ -273,7 +278,7 @@ export async function packFromAnswer(
       title: options.title?.trim() || made.title,
       language: options.language,
       ...(options.audience ? { audience: options.audience } : {}),
-      source: { kind: 'text', text: options.notes },
+      source: { kind: 'text', text: sourceText },
       llm: NO_AI,
     };
     let manifest!: PackManifest;
