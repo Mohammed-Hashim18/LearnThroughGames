@@ -38,3 +38,6 @@ apps/desktop/playwright-report/
 
 # Claude Code local worktrees and state
 .claude/
+apps/web-demo/test-results/
+apps/web-demo/playwright-report/
+apps/web-demo/screenshots/

@@ -108,6 +108,9 @@
         },
         "settingsMenu": {
           "type": "boolean"
+        },
+        "companion": {
+          "type": "boolean"
         }
       },
       "required": ["events", "effects"],

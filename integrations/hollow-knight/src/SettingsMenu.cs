@@ -8,8 +8,9 @@ namespace GameLearning.HollowKnight;
 
 /// <summary>
 /// The companion's settings in Options → Mods → Game Learning, changed with left/right like the
-/// game's own options. Each change goes to the app, which saves it and restarts a few seconds
-/// later (the mod reconnects by itself). English only: the game's menu font has no Arabic.
+/// game's own options. Each change goes to the app, which saves it and applies it a few seconds
+/// later (a few settings restart the app; the mod reconnects by itself). English only: the
+/// game's menu font has no Arabic.
 /// The full list of settings stays in the app (tray → Settings).
 /// </summary>
 internal static class SettingsMenu
@@ -70,6 +71,10 @@ internal static class SettingsMenu
         OnOff("studyBreakSkippable", "Study break can be skipped", "Attack ends it early"),
         Numbers("dailyGoal", "Daily goal", "Questions per day", new[] { 0, 5, 10, 15, 20, 30, 50 }, "None"),
         Choice("questionScreen", "Show questions", "", ("game", "In the game"), ("overlay", "On the app window")),
+        OnOff("companion", "Companion", "The small friend who cheers you on"),
+        OnOff("companionInGame", "Companion in the game", "Next to the Knight, works in full screen (Off: on the app window)"),
+        Choice("companionPlace", "Where the companion is", "Hidden: no companion anywhere (the app window hides its own too)",
+            ("follow", "Follows the Knight"), ("corner", "In a corner"), ("hidden", "Hidden")),
         // Accessibility
         new Field
         {

@@ -1,0 +1,83 @@
+---
+title: تعلّم وأنت تلعب
+description: ادرس داخل الألعاب التي تحبها. مادتك الدراسية تظهر لك في لحظات طبيعية داخل اللعبة.
+template: splash
+hero:
+  title: تعلّم وأنت تلعب
+  tagline: تبقى في لعبتك المفضلة، وفي لحظات طبيعية، مثل بعد الخسارة أو عند الاستراحة، يظهر لك سؤال قصير من مادتك الدراسية داخل اللعبة. والإجابة الصحيحة تساعدك في اللعب.
+  image:
+    file: ../../../assets/companion.svg
+    alt: الرفيق، صديق ذهبي صغير يحمل ضوء فكرة
+  actions:
+    - text: تنزيل
+      link: https://github.com/Mohammed-Hashim18/LearnThroughGames/releases
+      icon: download
+      variant: primary
+    - text: جرّب في المتصفح
+      link: ../play/
+      icon: left-arrow
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/Mohammed-Hashim18/LearnThroughGames
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## كيف يعمل
+
+<ol class="gl-steps">
+  <li>
+    <strong>أحضر مادتك</strong>
+    كتاب (PDF)، أو ملاحظاتك، أو بطاقات مراجعة من Anki أو Quizlet أو ملف CSV.
+  </li>
+  <li>
+    <strong>الذكاء الاصطناعي يصنع حزمة</strong>
+    معلومات ودروس قصيرة وأسئلة وصوت، ويراجع ذكاءٌ اصطناعي ثانٍ كل خطوة. البطاقات لا تحتاج إلى ذكاء اصطناعي.
+  </li>
+  <li>
+    <strong>العب</strong>
+    يعمل البرنامج بجانب لعبتك، ويقدّم السؤال المناسب في الوقت المناسب، ويختار ما تحتاج إلى مراجعته.
+  </li>
+</ol>
+
+## المزايا
+
+<CardGrid>
+  <Card title="لحظات طبيعية" icon="rocket">
+    أسئلة بعد الخسارة، وعند أماكن الاستراحة، وفي المناطق الجديدة، وقبل المعارك الكبيرة. وفي استراحة الدراسة تتوقف اللعبة حتى تجيب عددًا كافيًا من الأسئلة.
+  </Card>
+  <Card title="مكافآت تساعدك في اللعب" icon="star">
+    الإجابة الصحيحة تمنحك عملات أو طاقة أو درعًا قصيرًا، ونقاط خبرة للرفيق. ولا تظهر المكافأة إلا بعد أن تؤكدها اللعبة.
+  </Card>
+  <Card title="رفيق صغير" icon="heart">
+    صديق يظهر عند بدء اللعب، ويلبس زيّ اللعبة، ويشجعك ويخبرك بمعلومات مفيدة.
+  </Card>
+  <Card title="خمسة أنواع من الأسئلة" icon="puzzle">
+    اختيار من متعدد، وصح أو خطأ، وكتابة الإجابة، والترتيب، والتوصيل، مع تلميحات ووقت محدد وقراءة بصوت عالٍ.
+  </Card>
+  <Card title="العربية والإنجليزية" icon="translate">
+    البرنامج كله والأسئلة والأصوات تعمل بالعربية (من اليمين إلى اليسار) وبالإنجليزية.
+  </Card>
+  <Card title="خاص ويعمل دون إنترنت" icon="padlock">
+    تقدّمك يبقى على جهازك. لا حساب، ولا اتصال بالذكاء الاصطناعي أثناء اللعب.
+  </Card>
+  <Card title="للعائلات" icon="laptop">
+    عدة لاعبين، ورمز سري لولي الأمر، وتقارير التقدم، وملخص أسبوعي، واستخدام الهاتف للإجابة.
+  </Card>
+  <Card title="مفتوح المصدر" icon="github">
+    برخصة Apache-2.0. يمكن إضافة أي لعبة بأي لغة برمجة عبر بروتوكول بسيط.
+  </Card>
+</CardGrid>
+
+## الخطوة التالية
+
+<CardGrid>
+  <LinkCard title="ابدأ" href="start/" description="نزّل البرنامج لنظام Windows وجرّبه مع حزمة أمثلة." />
+  <LinkCard title="الخصوصية" href="project/privacy/" description="ما الذي يبقى على جهازك، وما الذي يُرسل." />
+  <LinkCard title="دليل الاستخدام (بالإنجليزية)" href="guides/user-guide/" description="كل ميزة وكل إعداد." />
+  <LinkCard title="ساهم في المشروع" href="developers/contributing/" description="المبتدئون مرحَّب بهم، ولا تحتاج إلى أدوات مدفوعة." />
+</CardGrid>
+
+<p class="gl-note">نموذج أولي مبكر (الإصدار 0.2، قبل الإطلاق). Hollow Knight هي أول لعبة مدعومة. المشروع مستقل وغير تابع لأي شركة ألعاب.</p>

@@ -54,7 +54,7 @@ export function factMs(text: string): number {
  */
 export function useCompanion(
   onMessage: (listener: (message: HubToClient) => void) => () => void,
-  options: { enabled: boolean; reduceMotion: boolean; questionOnScreen: boolean },
+  options: { enabled: boolean; inGame: boolean; reduceMotion: boolean; questionOnScreen: boolean },
 ): CompanionView {
   const [view, setView] = useState<CompanionView>({
     visible: false,
@@ -67,8 +67,14 @@ export function useCompanion(
     language: 'ar',
   });
   const playing = useRef(false);
+  /**
+   * A playing game draws the companion itself (state.games[].drawsCompanion, e.g. the Hollow
+   * Knight mod): with "companion in the game" on, the overlay hides its own, so there is one.
+   */
+  const [gameDraws, setGameDraws] = useState(false);
   const visible = useRef(false);
-  visible.current = view.visible && options.enabled;
+  const shown = view.visible && options.enabled && !(options.inGame && gameDraws);
+  visible.current = shown;
   /** The game draws questions and facts itself (state.games[].showsChallenges). */
   const gameShows = useRef(false);
   /**
@@ -154,6 +160,7 @@ export function useCompanion(
             setView((v) => ({ ...v, visible: false, line: undefined, factId: undefined }));
           playing.current = nowPlaying;
           gameShows.current = m.games.some((g) => g.showsChallenges === true);
+          setGameDraws(m.games.some((g) => g.playing !== false && g.drawsCompanion === true));
           // Every third right answer in a row: a celebration.
           if (m.streak > streak.current && m.streak >= 3 && m.streak % 3 === 0) {
             say('cheering', format(text().streak, { n: m.streak }));
@@ -207,5 +214,5 @@ export function useCompanion(
     };
   }, [onMessage]);
 
-  return { ...view, visible: view.visible && options.enabled };
+  return { ...view, visible: shown };
 }

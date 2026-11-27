@@ -5,6 +5,11 @@
   "license": "Apache-2.0",
   "description": "CLI that turns study material (a book) into a content pack",
   "type": "module",
+  "exports": {
+    "./prompts": "./src/prompts.ts",
+    "./balance": "./src/balance.ts",
+    "./draft-question": "./src/draft-question.ts"
+  },
   "bin": {
     "gl-pipeline": "./src/cli.ts"
   },

@@ -2,13 +2,20 @@
 
 What changed in each release, for players and contributors. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (0.x: anything may still change).
 
-## [Unreleased] (0.2.0)
+## [Unreleased]
 
-Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
+## [0.2.1] - 2026-11-27 (the hackathon prototype)
+
+Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
 
 ### Added
 
+- **Voice answers (experimental, off by default):** say the answer in Arabic or English (multiple choice: the choice or its number/letter; true/false; typed). Mic button on the card and Ctrl+Shift+V, also when the game draws the question. Speech is recognised on the PC by Whisper (Transformers.js); the model is downloaded once, then it works offline. When unsure, nothing is sent. Settings `voiceAnswers`, `voiceModel`, `voiceHotkey`.
+- **Web demo** (`apps/web-demo`): play in the browser, no install and no other game. A short original platformer where deaths, benches and doors bring questions, lessons and facts from the example packs (Arabic and English), driven by the real engine; progress stays in the browser. Published on GitHub Pages.
+- **Web demo: make your own pack.** Paste a few lines of your own notes (Arabic or English) and your own free Gemini key: the AI finds the facts, writes a short lesson and questions of several types, checks them, and you play with them at once. It runs in the browser with the pipeline's own prompts and checks; the notes and key go only to Google.
 - **The companion:** a small character in the overlay that drops in when a save loads, changes into a Hollow Knight-style costume, and reacts with moods and short lines (Arabic and English). Placeholder art.
+- **The companion inside Hollow Knight** (#93): the mod draws the companion next to the Knight, so it shows in exclusive full screen too. It follows the Knight with a gentle float, drops in at save load and changes into its costume, thinks during a question, cheers or comforts after the answer, cheers with sparkles for rewards and says "Did you know?" for facts, with a short speech bubble (Arabic and English). The art is the overlay's drawing rendered to PNGs (`pnpm --filter @game-learning/desktop render:companion`). New setting `companionInGame` (on by default, also in the game's menu); the overlay hides its own companion while the game draws one (protocol: `capabilities.companion`, `state.games[].drawsCompanion`).
+- **The Hollow Knight companion feels like part of the game** (first play-test feedback): it is now a sprite in the game's world (layered just behind the Knight, through the game's camera) with a faint soul glow; it looks the way the Knight looks and turns with a quick squash; it follows like the game's pets (a spring with a little lag, hurries when far, hover bob, a lean, a faint trail, a puff on a respawn); it flinches when the Knight is hit, glows while focusing, moves toward an open question card and looks at it, glances around when idle, and sparkles when it cheers (with a soft sound from the game's own menu). Mod pictures in a three-quarter view with a heavier ink outline. New setting `companionPlace`: `follow` (default), `corner` (small, bottom-left) or `hidden` (no companion at all), also in the game's menu, applied at once.
 - **Arabic example pack** "عالم الحيوان المدهش": notes written for the project, turned into lessons, facts, questions and Arabic voice by the AI pipeline. New players on an Arabic Windows start with it.
 - **Companion powers** (#94): a right answer also refills soul and gives a 5-second shield in Hollow Knight (setting `companionPowers`).
 - **Language switch** in the main window (العربية / English): the app's windows change language, and example packs follow. Also in Settings as "App language".
@@ -26,6 +33,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Changed
 
+- **The question card in Hollow Knight looks like part of the game:** a dark translucent card with a thin pale frame and fleurs (an original drawing in the game's style, `scripts/hk-card-art.mjs`), the game's own fonts (Trajan for the title, Perpetua for the text; found in the game at runtime, not shipped), and **Amiri** for Arabic (bundled, SIL OFL 1.1). Choices are plain lines with their key number, the chosen one marked by a pointer and a soft glow; a title says why the card appeared ("After the fall", "At the bench"…); the answer shows a soft gold verdict (right) or a muted red one (wrong), the explanation and, when sent, a memory tip. Lessons use the same card; facts and study breaks look like the game's area titles. The card fades in (off with reduced motion); high contrast keeps a solid black card with white text and a yellow choice. If the game's fonts or Amiri cannot be loaded, the card uses Unity's default font as before (see the mod's log). Preview without the game: `node scripts/hk-card-preview.mjs`.
 - **Settings apply at once, without restarting the app** (#97): the game stays connected. Only the pack, the language, where questions appear and the readable font still restart.
 - The companion tells "did you know" facts in its speech bubble.
 - The example packs in the installer now include their voice files.
@@ -34,6 +42,7 @@ Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-
 
 ### Fixed
 
+- Settings changed in the app now reach the game's own menu (and the in-game card's text size and contrast) at once; before, the game only saw them after reconnecting.
 - The warm-up runs once per play session, not again after every app restart.
 - The question voice stops when the question is answered.
 - After a question at a bench, the Knight can no longer move while sitting.

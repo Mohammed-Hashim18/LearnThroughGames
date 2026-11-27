@@ -50,12 +50,38 @@ export const Settings = z.object({
   xpBadge: z.enum(['always', 'with-questions', 'never']).default('always'),
   /** The companion character: it presents questions and cheers you on (docs/COMPANION.md). */
   companion: z.boolean().default(true),
+  /**
+   * Games that can draw the companion themselves (the Hollow Knight mod) show it inside the game,
+   * next to the player's character: it works in exclusive full screen too. The overlay then hides
+   * its own companion while such a game is connected. Off: the overlay shows it (borderless only).
+   */
+  companionInGame: z.boolean().default(true),
+  /**
+   * Where a game that draws the companion itself puts it: "follow" (floats behind the player's
+   * character), "corner" (stays small in the bottom-left corner of the screen, still reacts) or
+   * "hidden" (not drawn; the overlay does not show its own either, so there is none).
+   */
+  companionPlace: z.enum(['follow', 'corner', 'hidden']).default('follow'),
   /** Short sounds for right and wrong answers and rewards. */
   sounds: z.boolean().default(true),
   /** Volume of those sounds, 0 to 1. */
   soundVolume: z.number().min(0).max(1).default(0.6),
   /** Read questions aloud when the pack has audio files. */
   voice: z.boolean().default(true),
+  /**
+   * Answer by voice (multiple choice, true/false, typed): press the mic button or the voice
+   * hotkey and say the answer. Speech is recognised on this PC (Whisper); the first use
+   * downloads the speech model once from Hugging Face, then it works offline. Nothing the
+   * player says leaves the PC (docs/PRIVACY.md).
+   */
+  voiceAnswers: z.boolean().default(false),
+  /**
+   * Speech model: "tiny" (about 40 MB, fastest), "base" (about 80 MB, the default) or "small"
+   * (about 250 MB, best for Arabic, about 4 times slower).
+   */
+  voiceModel: z.enum(['tiny', 'base', 'small']).default('base'),
+  /** Hotkey to answer by voice, also while the game shows the question (empty = none). */
+  voiceHotkey: z.string().max(40).default('CommandOrControl+Shift+V'),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**

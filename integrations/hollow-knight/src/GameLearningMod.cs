@@ -35,6 +35,8 @@ public sealed class GameLearningMod : Mod, IMenuMod
 
         ModHooks.AfterPlayerDeadHook += OnPlayerDied;
         ModHooks.SetPlayerBoolHook += OnSetPlayerBool;
+        ModHooks.TakeHealthHook += OnTakeHealth;
+        ModHooks.BeforeAddHealthHook += OnAddHealth;
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
         On.HealthManager.Start += OnEnemyStart;
         On.GameManager.BeginSceneTransition += OnSceneTransition;
@@ -45,12 +47,26 @@ public sealed class GameLearningMod : Mod, IMenuMod
         runner.AddComponent<MainThreadPump>().Init(_hub, Log);
         runner.AddComponent<QuestionCard>().Init(_hub, Log);
         runner.AddComponent<Shield>();
+        runner.AddComponent<Companion>().Init(_hub, Log);
 
         _hub.Start();
         Log("Game Learning loaded; looking for the hub.");
     }
 
     private void OnPlayerDied() => _hub?.SendEvent("player.died");
+
+    // ── The companion reacts to the Knight: flinches when hit, glows on a heal (cosmetic only) ──
+    private static int OnTakeHealth(int damage)
+    {
+        if (damage > 0) Companion.Instance?.HeroHurt();
+        return damage;
+    }
+
+    private static int OnAddHealth(int amount)
+    {
+        if (amount > 0) Companion.Instance?.HeroHealed();
+        return amount;
+    }
 
     // ── NPCs: talking to someone may bring a fact (shown in our banner, not in their words:
     //    the game's dialogue font has no Arabic letters) ─────────────────────────
@@ -69,11 +85,14 @@ public sealed class GameLearningMod : Mod, IMenuMod
 
     // ── New area ───────────────────────────────────────────────────────────────
     private string? _lastZone;
+    private bool _playing;
 
     private void OnSceneChanged(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to)
     {
         var gm = GameManager.instance;
         var playing = gm != null && gm.IsGameplayScene();
+        if (playing && !_playing) Companion.Instance?.PlayStarted(); // a save was loaded: its entrance
+        _playing = playing;
         _hub?.SetPlaying(playing);
         if (!playing)
         {

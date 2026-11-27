@@ -35,6 +35,7 @@ const died = (): GameEvent => ({
 function setup() {
   let now = new Date('2026-11-26T12:00:00Z');
   const engine = new Engine({
+    random: () => 0,
     pack: { id: 'p', title: 'P', language: 'en' },
     questions: [question],
     store: new MemoryProgressStore(),

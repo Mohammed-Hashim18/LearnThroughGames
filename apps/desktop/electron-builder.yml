@@ -21,6 +21,8 @@ extraResources:
     to: packs
     filter: ["**/*", "!**/coverage.json"]
 npmRebuild: false
+# Stops a build whose example packs have no voice files (they are not in git).
+beforePack: ./scripts/before-pack.mjs
 asar: true
 # Electron fuses (security hardening of the shipped app, see Electron's security checklist):
 # no running as plain Node, no debugger or NODE_OPTIONS switches, code only from app.asar,

@@ -4,7 +4,21 @@ A [Hollow Knight Modding API](https://github.com/hk-modding/api) mod. It connect
 
 - sends `player.died` when the Knight dies, `player.rested` at a bench, `area.entered` in a new region and `boss.started` when an enemy with 200+ health appears;
 - applies effects on the game's main thread: `currency.grant` (Geo) and `health.restore`;
-- **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller.
+- **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller;
+- **draws the companion next to the Knight** (#93): works in full screen too.
+
+## The companion in the game
+
+The companion floats behind the Knight and looks the way the Knight looks, turning with a quick squash when the Knight turns. It follows like the game's own pets: a spring that trails a little and hurries when far behind, a slow hover, a small lean in the direction it moves, a faint soul trail when fast, and a puff when the Knight jumps far at once (a respawn). When a save loads it drops in, falls into darkness and comes back in its Hollow Knight costume, then greets you. It flinches when the Knight is hit, glows while the Knight focuses, moves toward an open question card and looks at it, thinks while a question is open, cheers (or comforts) after the answer, spins with sparkles when a reward (Geo, soul, shield) arrives, and says "Did you know?" when a fact shows. When quiet it blinks and glances around. Its short lines are in a speech bubble, in Arabic or English (the app's language).
+
+It is a sprite in the game's world (the Knight's sorting layer, just behind it, through the game's camera), so it is layered and covered like a game object; only the speech bubble is drawn on the screen. Particles (trail, sparkles, puffs) are Unity particles with our own soft dot; the soft cheer and sad sounds are the game's own menu sounds (`ui_button_confirm`, `ui_change_selection`), found among what the game has loaded at run time (no game files are copied), at the game's sound volume. If the world sprite cannot be made, it is drawn on the screen as before.
+
+It hides at menus, in cutscenes, during room transitions, in the game's pause menu and when the app is not running. It is drawn under the question card.
+
+- Setting **Companion in the game** (`companionInGame`, also in Options → Mods → Game Learning). Off: the app's window shows the companion instead (borderless mode only). While the mod draws it, the app's window hides its own, so there is only one. **Companion** (`companion`) turns it off everywhere. With questions on the app's window (`questionScreen: overlay`), the app's window keeps the companion.
+- Setting **Where the companion is** (`companionPlace`, also in the game's menu): `follow` (default), `corner` (small, bottom-left of the screen, still reacts) or `hidden` (none at all: the app's window keeps hiding its own). Applies at once.
+- The art is the overlay's own drawing (`apps/desktop/src/renderer/src/Companion.tsx`) rendered to PNGs in `art/` by `pnpm --filter @game-learning/desktop render:companion`, and embedded in the DLL, with a mod-only three-quarter view (looking right) and a heavier ink outline. Run it again after changing the drawing.
+- Code: `src/Companion.cs` (Unity: follows the Knight, world sprite, particles, sounds, bubble), `src/CompanionBrain.cs` (moods and lines), `src/CompanionMotion.cs` (spring, lean, teleport, trail) and `src/CompanionFeel.cs` (place, facing turn, flinch and glow). The last three have no game code and are unit-tested; a test checks the lines match `packages/locales`.
 
 ## Questions in the game
 
@@ -17,7 +31,7 @@ When the Knight dies, the game pauses and a question card appears in the middle 
 | Later (skip this question) | Attack (**X**)                               | Attack (**X**) |
 | Hint (when hints are on)   | Dash (**C**) or **H**                        | Dash (**RT**)  |
 
-**Settings inside the game:** Options → Mods → Game Learning lists the companion's settings (template, when questions come, hints, time limit, rewards, facts, study breaks, daily goal), changed with left/right like the game's own options. Each change is saved in the app, which restarts a few seconds later; the mod reconnects by itself. The menu is in English (the game's menu font has no Arabic letters). The full list stays in the app (tray → Settings). With a PIN lock, the menu cannot change anything.
+**Settings inside the game:** Options → Mods → Game Learning lists the companion's settings (template, when questions come, hints, time limit, rewards, facts, study breaks, daily goal), changed with left/right like the game's own options. Each change is saved in the app and applies a few seconds later. The menu is in English (the game's menu font has no Arabic letters). The full list stays in the app (tray → Settings). With a PIN lock, the menu cannot change anything.
 
 Questions only start once a save is loaded, never on the title screen.
 
@@ -26,6 +40,16 @@ The question card follows the accessibility settings: **Text size**, **High cont
 These are your own Hollow Knight bindings. After answering, the result shows for a few seconds (press Jump to close it sooner), then the game continues. The question is read aloud by the app when the pack has audio.
 
 Arabic is shaped and laid out right to left by the mod itself (`src/ArabicText.cs`), because Unity's built-in text cannot.
+
+### The card's look
+
+The card is drawn to feel like part of Hollow Knight: a dark, slightly blue translucent card with a thin pale frame, a fleur on its top and bottom lines, white text in the game's serif fonts, choices as plain lines with their key number, the chosen one marked by a small pointer and a soft glow. Its title says why it appeared ("After the fall", "At the bench", "A new land", "Before the battle", "A question"). After an answer: a soft gold verdict (right) or a muted pale red one (wrong) with the right answer, the explanation and, when the hub sends one, a memory tip. Lessons use the same card; facts while loading and the study break look like the game's area titles (centred text with a thin flourish, no box). The card fades and rises in (not with **Reduce motion**); the answer card fades out. **High contrast** keeps a solid black card, white text and a bright yellow choice.
+
+- **Fonts.** Latin text uses the game's own fonts, found in the running game (the Modding API's `MenuResources`, or by name): **Trajan** for titles and **Perpetua** for text. They are the game's, so the mod does not ship them. The game's fonts have no Arabic letters, so Arabic uses **Amiri** 1.003 (a classical Naskh, SIL OFL 1.1, from [aliftype/amiri](https://github.com/aliftype/amiri)), embedded in the DLL (`fonts/`, with its license). Unity can only make a font from a file, so the mod writes it to `%TEMP%\GameLearning\` and loads it with `new Font(path)`; if Unity falls back to its default font instead (it measures the same), the card keeps the default font, as before. Arabic shaping is unchanged.
+- **Art.** The frame (9-slice), fleurs, pointer, divider and glow are original drawings in the game's style, rendered to `art/card-*.png` by `node scripts/hk-card-art.mjs` and embedded in the DLL. If the game's own dialogue fleurs (`dialogue_fleur_top/bottom`) are loaded as sprites, the mod uses them instead (switch: `UseGameOrnaments` in `src/CardStyle.cs`).
+- **Log.** `ModLog.txt` lists what was found: lines starting with `card:` (the fonts in the game, the title, text and Arabic fonts used, the ornament sprites seen). Anything that fails falls back to the plain look; the card is always shown.
+- **Preview without the game.** `node scripts/hk-card-preview.mjs` screenshots `scripts/hk-card-preview.html` (the same sizes, colours, art and fonts, with Perpetua and Perpetua Titling from Windows standing in for the game's fonts) to `%TEMP%\hk-card-preview\`: questions, hints, right and wrong answers, a lesson, facts, a study break and high contrast, in English and Arabic.
+- **Code.** `src/CardLayout.cs` has the sizes and the layout math (card size, 9-slice, choice columns mirrored for Arabic, fleurs, fades); it has no game code and is unit-tested. `src/CardStyle.cs` loads the fonts and art and draws them; `src/QuestionCard.cs` lays out and draws the card.
 
 Prefer the app's window instead? Set `"questionScreen": "overlay"` in the settings file (tray icon → Open settings file).
 
@@ -61,5 +85,8 @@ If the game is not in the default Steam folder, add
 | `src/HubConnection.cs`   | WebSocket client, discovery file, pairing, reconnect |
 | `src/QuestionCard.cs`    | The question card: drawing, input, pausing the game  |
 | `src/ArabicText.cs`      | Joins Arabic letters and lays them out right to left |
+| `src/CardLayout.cs`      | The card's sizes and layout math (unit-tested)       |
+| `src/CardStyle.cs`       | The card's fonts, frame, fleurs and pointer          |
+| `fonts/`                 | Amiri (Arabic font) and its license (OFL 1.1)        |
 | `src/Effects.cs`         | Applies effects and reports `effect.result`          |
 | `src/MainThreadPump.cs`  | Runs work on Unity's main thread                     |

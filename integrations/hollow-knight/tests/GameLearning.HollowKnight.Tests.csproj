@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Tests for the parts of the mod that do not need the game (no Hollow Knight files needed,
-    so they run in CI): the Arabic shaper. Run: dotnet test integrations/hollow-knight/tests
+    so they run in CI): the Arabic shaper, the question card's layout, and the companion's behaviour and movement. Run: dotnet test integrations/hollow-knight/tests
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,6 +12,10 @@
   <ItemGroup>
     <!-- The same source file the mod builds, compiled into the tests. -->
     <Compile Include="../src/ArabicText.cs" Link="ArabicText.cs" />
+    <Compile Include="../src/CompanionBrain.cs" Link="CompanionBrain.cs" />
+    <Compile Include="../src/CompanionMotion.cs" Link="CompanionMotion.cs" />
+    <Compile Include="../src/CompanionFeel.cs" Link="CompanionFeel.cs" />
+    <Compile Include="../src/CardLayout.cs" Link="CardLayout.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

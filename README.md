@@ -29,7 +29,7 @@
 | **Questions** | Multiple choice, true/false                                                          | ✅     |
 |               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
 |               | Read aloud (Arabic and English voices)                                               | ✅     |
-|               | Answer by voice                                                                      | 🗺️     |
+|               | Answer by voice (experimental: slow, needs the exact words)                          | 🧪     |
 | **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |
 |               | Powers: soul and a short shield for right answers                                    | 🧪     |
 |               | Fights beside you after a streak                                                     | 🗺️     |
@@ -61,6 +61,7 @@ pnpm install
 pnpm test          # unit and end-to-end tests
 pnpm app           # start the app (it starts the hub)
 pnpm sim           # no game? a fake one: press d to "die"
+pnpm demo          # the browser demo (a tiny platformer, no game needed)
 pnpm mod:install   # build the Hollow Knight mod into the game's Mods folder
 pnpm pipeline all -p <pack>   # book or notes → content pack (needs a Gemini key in .env)
 ```
@@ -80,6 +81,7 @@ Other games (later) ─────┘   (WebSocket)          └── Phone (a
 | `packages/content`           | Content pack format: facts, lessons, questions.                                      |
 | `apps/desktop`               | Electron app: main window, overlay, companion, settings.                             |
 | `apps/pipeline`              | CLI that turns a book or notes into a content pack.                                  |
+| `apps/web-demo`              | Browser demo: a tiny platformer driven by the real engine.                           |
 | `integrations/hollow-knight` | Hollow Knight Modding API mod.                                                       |
 | `integrations/simulator`     | A fake game, to develop without owning one.                                          |
 
@@ -89,6 +91,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https:
 
 | Doc                                                                  | What it covers                                             |
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Website](https://mohammed-hashim18.github.io/LearnThroughGames/)    | All the docs below as a website, in English and Arabic     |
 | [User guide](docs/USER-GUIDE.md)                                     | Every feature and setting                                  |
 | [Roadmap](docs/ROADMAP.md)                                           | V1, V2, V3 and their phases                                |
 | [Architecture](docs/ARCHITECTURE.md) · [Protocol](docs/PROTOCOL.md)  | How the parts fit; how a game mod talks to the hub         |

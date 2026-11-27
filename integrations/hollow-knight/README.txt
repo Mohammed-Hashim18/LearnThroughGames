@@ -3,6 +3,9 @@ Game Learning - Hollow Knight mod
 
 When the Knight dies, the game pauses and shows a study question.
 A right answer gives Geo in the game. Works in full screen and with a controller.
+A small companion floats next to the Knight and cheers you on.
+To move it to a corner or hide it: Options > Mods > Game Learning >
+"Where the companion is".
 
 You need
 --------
@@ -20,6 +23,9 @@ Install
 5. Die. A question appears. Answer with keys 1-4, or choose with Up/Down
    and press Jump. Attack = answer later. Dash or H = hint (when hints
    are on). (Your own game controls.)
+
+Arabic on the question card uses the Amiri font (SIL Open Font License 1.1,
+included in GameLearning.dll; its license is Amiri-OFL.txt in this zip).
 
 Without Lumafly
 ---------------

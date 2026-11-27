@@ -52,6 +52,22 @@ Same body and eyes, so it is still clearly our companion, dressed in the game's 
 
 The app already has a placeholder drawn in code (`apps/desktop/src/renderer/src/Companion.tsx`) with these moods and both costumes. The final art replaces its drawing; the behaviour stays.
 
+Inside Hollow Knight the mod draws the companion itself, next to the Knight, so it also shows in exclusive full screen (issue #93). It uses the same drawing, rendered to small PNGs by `pnpm --filter @game-learning/desktop render:companion` (into `integrations/hollow-knight/art/`); render again whenever the drawing changes. The mod's pictures get two touches the overlay does not: the mask and face turn a little to the right (a three-quarter view, so the mod can mirror it to look left), and a heavier, slightly wobbly ink outline, closer to the game's hand-inked style.
+
+### How it behaves inside Hollow Knight
+
+It should feel like one of the game's own companions (Grimmchild, the weavers), not a sticker on the screen:
+
+- **In the world.** It is a sprite in the game's world, seen through the game's camera, on the Knight's sorting layer just behind it, so the game's foreground and lighting cover it like any game object. A faint soul glow sits behind it. Only the speech bubble is drawn on the screen (always under the question cards). If the world sprite cannot be made, the mod falls back to drawing it on the screen as before.
+- **Looks where the Knight looks.** It floats behind the Knight (the side the Knight does not face) and above it, looking the same way. When the Knight turns, it turns too with a quick squash-and-turn (it gets thin and a little taller, then comes back mirrored), not an instant flip.
+- **Moves like a pet.** A critically damped spring toward its place: it trails a little, never bounces past, and hurries when it is far behind (a dash, a fall). A slow hover bob, a small lean in the direction it travels, and a faint soul trail when it moves fast. When the Knight jumps very far at once (a respawn, a room change) it vanishes in a small puff and reappears.
+- **Reacts to the Knight.** Hit: it squeezes its eyes shut, jumps back and shakes. Focusing (healing): it glows, with a bright pulse when the health comes back.
+- **Reacts to the learning.** A question card opens: it floats toward the card's side of the screen and looks at the card. Right answer: hops; cheering: a spin and sparkles; sad: sinks. A soft sound from the game's own menu plays when it cheers or is sad (at the game's sound volume), if the game has that sound loaded.
+- **Idle.** It blinks, and after a quiet while it glances the other way for a moment.
+- **Where it is** (setting `companionPlace`, also in the game's menu): `follow` (default), `corner` (small, in the bottom-left corner of the screen, still reacting), or `hidden` (not drawn; the app window does not show its own either, so there is no companion at all). Changes apply at once.
+- **Reduced motion** (`reduceMotion`): no bob, lean, trail, puffs or turn animation; it just appears.
+- It hides at menus, in cutscenes, during room transitions and in the pause menu.
+
 ## Prompts for exploring styles (AI sketches)
 
 Use these to explore ideas, then redraw the chosen one cleanly. Use AI images only as sketches; the final art must be our own.

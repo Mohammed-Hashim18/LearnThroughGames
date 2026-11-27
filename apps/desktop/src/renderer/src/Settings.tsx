@@ -44,6 +44,8 @@ const FIELD_GROUP: Record<string, string> = {
   questionScreen: 'screen',
   voice: 'screen',
   companion: 'screen',
+  companionInGame: 'screen',
+  companionPlace: 'screen',
   sounds: 'screen',
   soundVolume: 'screen',
   xpBadge: 'screen',
@@ -56,9 +58,13 @@ const FIELD_GROUP: Record<string, string> = {
   factsOnLoading: 'screen',
   packDir: 'pack',
   uiLanguage: 'screen',
+  voiceAnswers: 'voice',
+  voiceModel: 'voice',
+  voiceHotkey: 'voice',
 };
 
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more'];
+// Voice answers are experimental (slow, strict about words): last, after everything else.
+const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more', 'voice'];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };

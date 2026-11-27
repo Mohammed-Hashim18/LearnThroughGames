@@ -1,0 +1,239 @@
+import { type Lang, langOf, messages, isRtl as rtl } from '@game-learning/locales';
+import { EFFECTS } from './effects.ts';
+
+/**
+ * UI text. Question cards and the companion use the shared locale files
+ * (packages/locales), like the desktop app; the few lines only this demo needs are below.
+ */
+const DEMO = {
+  en: {
+    title: 'Learn Through Games',
+    subtitle: 'Web demo',
+    tagline:
+      'Play a little platformer. At natural moments a short question from study material appears, and right answers help you play.',
+    moments: [
+      'Fall or get hit: answer a question to win a heart back.',
+      'Sit at a bench: read a short lesson, then answer.',
+      'Walk through a door: your companion tells you a fact.',
+    ],
+    sample:
+      'This browser demo is a small sample. The real app runs next to games you already play, like Hollow Knight, on Windows.',
+    play: 'Play',
+    continue: 'Continue',
+    controls: [
+      { keys: ['←', '→', 'A', 'D'], label: 'move' },
+      { keys: ['Space', '↑', 'W'], label: 'jump' },
+      { keys: ['↓', 'S'], label: 'sit at a bench' },
+    ],
+    github: 'Code on GitHub',
+    download: 'Get the Windows app',
+    studying: 'Studying',
+    loading: 'Loading…',
+    loadingPack: 'Loading the questions…',
+    section: ['The Meadow', 'The Crystal Caves', 'The Sky Ruins'],
+    sit: 'Sit',
+    wonTitle: 'Level complete!',
+    wonText: 'You finished the demo. Your progress stays in this browser for next time.',
+    coins: 'coins',
+    right: 'Right answers',
+    again: 'Play again',
+    resetProgress: 'Forget my progress',
+    shield: 'shield',
+    language: 'Language',
+    seen: 'questions seen',
+    rewards: {
+      [EFFECTS.coins]: 'coins',
+      [EFFECTS.heart]: 'heart',
+      [EFFECTS.shield]: 'seconds of shield',
+    } as Record<string, string>,
+    menu: 'Start screen',
+    own: {
+      or: 'or',
+      open: 'Use my own notes',
+      openSub: 'An AI turns your notes into a lesson and questions, right here in your browser.',
+      playLast: 'Play my last pack',
+      title: 'Make your own pack',
+      intro:
+        'Paste a few lines of notes on any topic. An AI finds the facts, writes a short lesson and questions, and you play with them.',
+      notes: 'Your notes',
+      notesPlaceholder: 'Paste or type your notes here: a few sentences up to a page…',
+      language: 'Language of the questions',
+      key: 'Your Gemini API key',
+      keyLink: 'Get a free key',
+      keyPlaceholder: 'Paste your key here',
+      privacy:
+        "Your notes and key go straight from your browser to Google's Gemini API; this site has no server and stores nothing.",
+      keyKept:
+        'The key stays in this tab only and is forgotten when you close it. Your generated pack is kept in this browser so you can play it again.',
+      sample: 'Try with sample notes',
+      generate: 'Make my questions',
+      back: 'Back',
+      cancel: 'Cancel',
+      steps: {
+        read: 'Reading your notes',
+        facts: 'Finding the facts',
+        lesson: 'Writing a short lesson',
+        questions: 'Writing questions',
+        review: 'Checking them',
+      },
+      counts: {
+        read: '{n} words',
+        facts: '{n} facts',
+        lesson: '{n} parts',
+        questions: '{n} written',
+        review: '{n} kept',
+      },
+      working: 'The AI is working. This takes about half a minute.',
+      readyTitle: 'Your pack is ready!',
+      ready: '{facts} facts, a short lesson and {questions} questions of {types} kinds.',
+      dropped: 'The check removed {n} doubtful question(s).',
+      unchecked: 'The check could not run this time, so the questions were not double-checked.',
+      play: 'Play with my questions',
+      retry: 'Try again',
+      errors: {
+        'no-key': 'Please paste your Gemini API key first.',
+        'bad-key':
+          'Google did not accept this key. Check that you copied all of it, or make a new one.',
+        quota:
+          'This key has reached its free limit for now. Wait a minute and try again, or try tomorrow.',
+        busy: 'Gemini is busy right now. Please try again in a moment.',
+        network:
+          'Could not reach Google. Check your internet connection (or an ad blocker) and try again.',
+        'bad-answer': 'The AI sent back something unreadable. Please try again.',
+        blocked: 'Google declined to work with these notes. Please try different notes.',
+        'too-short': 'Please write a little more: at least two or three sentences.',
+        'too-few':
+          'The AI could not make enough good questions from these notes. Add a few more facts, or try again.',
+        cancelled: 'Stopped.',
+      } as Record<string, string>,
+    },
+  },
+  ar: {
+    title: 'تعلّم وأنت تلعب',
+    subtitle: 'نسخة تجريبية على الويب',
+    tagline:
+      'العب لعبة منصّات صغيرة. في لحظات طبيعية يظهر سؤال قصير من مادة دراسية، والإجابة الصحيحة تساعدك في اللعب.',
+    moments: [
+      'إذا سقطت أو أصابك عدو: أجب عن سؤال لتستعيد قلباً.',
+      'اجلس على المقعد: اقرأ درساً قصيراً ثم أجب.',
+      'ادخل من الباب: يخبرك رفيقك بمعلومة.',
+    ],
+    sample:
+      'هذه نسخة تجريبية صغيرة في المتصفح. التطبيق الحقيقي يعمل بجانب ألعابك المفضلة مثل Hollow Knight على ويندوز.',
+    play: 'العب',
+    continue: 'متابعة',
+    controls: [
+      { keys: ['←', '→', 'A', 'D'], label: 'للحركة' },
+      { keys: ['Space', '↑', 'W'], label: 'للقفز' },
+      { keys: ['↓', 'S'], label: 'للجلوس على المقعد' },
+    ],
+    github: 'الكود على GitHub',
+    download: 'تطبيق ويندوز',
+    studying: 'تدرس',
+    loading: 'جارٍ التحميل…',
+    loadingPack: 'جارٍ تحميل الأسئلة…',
+    section: ['المرج', 'كهوف الكريستال', 'أطلال السماء'],
+    sit: 'اجلس',
+    wonTitle: 'أنهيت المرحلة!',
+    wonText: 'أحسنت، أكملت النسخة التجريبية. يبقى تقدّمك محفوظاً في هذا المتصفح للمرة القادمة.',
+    coins: 'عملات',
+    right: 'إجابات صحيحة',
+    again: 'العب مرة أخرى',
+    resetProgress: 'امسح تقدّمي',
+    shield: 'درع',
+    language: 'اللغة',
+    seen: 'أسئلة رأيتها',
+    rewards: {
+      [EFFECTS.coins]: 'عملات',
+      [EFFECTS.heart]: 'قلب',
+      [EFFECTS.shield]: 'ثوانٍ من الدرع',
+    } as Record<string, string>,
+    menu: 'الشاشة الأولى',
+    own: {
+      or: 'أو',
+      open: 'استخدم ملاحظاتك',
+      openSub: 'يحوّل الذكاء الاصطناعي ملاحظاتك إلى درس وأسئلة، هنا في متصفحك.',
+      playLast: 'العب بحزمتي الأخيرة',
+      title: 'اصنع حزمتك الخاصة',
+      intro:
+        'الصق بضعة أسطر من ملاحظاتك في أي موضوع. يستخرج الذكاء الاصطناعي المعلومات ويكتب درساً قصيراً وأسئلة، ثم تلعب بها.',
+      notes: 'ملاحظاتك',
+      notesPlaceholder: 'الصق ملاحظاتك أو اكتبها هنا: من بضع جمل إلى صفحة…',
+      language: 'لغة الأسئلة',
+      key: 'مفتاح Gemini API الخاص بك',
+      keyLink: 'احصل على مفتاح مجاني',
+      keyPlaceholder: 'الصق مفتاحك هنا',
+      privacy:
+        'تذهب ملاحظاتك ومفتاحك مباشرة من متصفحك إلى واجهة Gemini من Google؛ هذا الموقع بلا خادم ولا يحفظ شيئاً.',
+      keyKept:
+        'يبقى المفتاح في هذا التبويب فقط ويُنسى عند إغلاقه. تُحفظ حزمتك في هذا المتصفح لتلعب بها مرة أخرى.',
+      sample: 'جرّب بملاحظات نموذجية',
+      generate: 'اصنع أسئلتي',
+      back: 'رجوع',
+      cancel: 'إلغاء',
+      steps: {
+        read: 'قراءة ملاحظاتك',
+        facts: 'استخراج المعلومات',
+        lesson: 'كتابة درس قصير',
+        questions: 'كتابة الأسئلة',
+        review: 'مراجعتها',
+      },
+      counts: {
+        read: '{n} كلمة',
+        facts: '{n} معلومة',
+        lesson: '{n} أجزاء',
+        questions: '{n} سؤالاً',
+        review: 'بقي {n}',
+      },
+      working: 'الذكاء الاصطناعي يعمل الآن. يستغرق ذلك نحو نصف دقيقة.',
+      readyTitle: 'حزمتك جاهزة!',
+      ready: '{facts} معلومة، ودرس قصير، و{questions} سؤالاً من {types} أنواع.',
+      dropped: 'حذفت المراجعة {n} من الأسئلة المشكوك فيها.',
+      unchecked: 'تعذّرت المراجعة هذه المرة، فلم تُراجع الأسئلة مرة ثانية.',
+      play: 'العب بأسئلتي',
+      retry: 'حاول مرة أخرى',
+      errors: {
+        'no-key': 'الصق مفتاح Gemini API أولاً من فضلك.',
+        'bad-key': 'لم تقبل Google هذا المفتاح. تأكّد أنك نسخته كاملاً، أو أنشئ مفتاحاً جديداً.',
+        quota: 'وصل هذا المفتاح إلى حدّه المجاني الآن. انتظر دقيقة ثم حاول مجدداً، أو حاول غداً.',
+        busy: 'خدمة Gemini مشغولة الآن. حاول مرة أخرى بعد قليل.',
+        network:
+          'تعذّر الوصول إلى Google. تحقّق من اتصالك بالإنترنت (أو من مانع الإعلانات) وحاول مجدداً.',
+        'bad-answer': 'أرسل الذكاء الاصطناعي ردّاً غير مفهوم. حاول مرة أخرى.',
+        blocked: 'رفضت Google العمل على هذه الملاحظات. جرّب ملاحظات أخرى.',
+        'too-short': 'اكتب أكثر قليلاً من فضلك: جملتين أو ثلاثاً على الأقل.',
+        'too-few':
+          'لم يستطع الذكاء الاصطناعي صنع أسئلة جيدة كافية من هذه الملاحظات. أضف معلومات أكثر، أو حاول مجدداً.',
+        cancelled: 'توقّف.',
+      } as Record<string, string>,
+    },
+  },
+} satisfies Record<Lang, unknown>;
+
+export type DemoText = (typeof DEMO)['en'];
+
+export function demoText(language: string): DemoText {
+  return DEMO[langOf(language)];
+}
+
+/** Overlay text from the shared locales; reward names are the demo's own (coins, not Geo). */
+export function t(language: string, key: string): string {
+  return (
+    demoText(language).rewards[key] ??
+    (messages(language).overlay as Record<string, string>)[key] ??
+    key
+  );
+}
+
+export function reasonText(language: string, reason: string): string {
+  if (reason === 'player.died') return t(language, 'died');
+  if (reason === 'player.rested') return t(language, 'rested');
+  return t(language, 'generic');
+}
+
+export const isRtl = rtl;
+
+export const LINKS = {
+  repo: 'https://github.com/Mohammed-Hashim18/LearnThroughGames',
+  release: 'https://github.com/Mohammed-Hashim18/LearnThroughGames/releases/latest',
+};

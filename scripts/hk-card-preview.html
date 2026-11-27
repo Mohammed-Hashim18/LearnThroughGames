@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hollow Knight question card: preview</title>
+<!--
+  A faithful mock of the question card the Hollow Knight mod draws (QuestionCard.cs), to judge the
+  look without the game: the same sizes and positions (CardLayout.cs), colours, frame and fleurs
+  (integrations/hollow-knight/art/card-*.png) and fonts. Perpetua and Perpetua Titling stand in
+  for the game's Perpetua and Trajan (they come with Microsoft Office; otherwise a serif shows).
+  Amiri is the font the mod bundles. Open with ?state=<name> (see STATES below), or run
+  node scripts/hk-card-preview.mjs to screenshot every state.
+-->
+<style>
+  @font-face { font-family: "Amiri GL"; src: url("../integrations/hollow-knight/fonts/Amiri-Regular.ttf"); }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #scene { position: absolute; inset: 0; }
+  #ui { position: absolute; inset: 0; }
+  .line { position: absolute; white-space: pre; }
+  .img { position: absolute; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="ui"></div>
+<script>
+// ── The numbers from CardLayout.cs (keep them in step) ─────────────────────────
+const L = {
+  TitleSize: 23, PromptSize: 36, ChoiceSize: 31, BodySize: 29, SmallSize: 20, VerdictSize: 30,
+  MaxWidth: 1040, WidthShare: 0.6, FrameBorder: 48, FrameLine: 14, PadX: 78, PadTop: 64, PadBottom: 58,
+  PointerWidth: 40, PointerHeight: 20, NumberWidth: 34,
+  FleurWidth: 400, FleurTopHeight: 80, FleurTopLine: 53, FleurBottomHeight: 56, FleurBottomLine: 23,
+  DividerWidth: 360, DividerHeight: 14, BannerMaxWidth: 1200, BannerWidthShare: 0.7, FactSize: 30, BreakSize: 26,
+};
+const LINE_FACTOR = { Title: 1.25, Body: 1.28, Arabic: 1.6 };
+const FONT = {
+  Title: '"Perpetua Titling MT", "Trajan Pro", "Cinzel", serif',
+  Body: 'Perpetua, "Cormorant Garamond", Georgia, serif',
+  Arabic: '"Amiri GL"',
+};
+const C = {
+  TextWhite: [0.96, 0.96, 0.97], TitleGrey: [0.80, 0.81, 0.84], ChoiceGrey: [0.73, 0.75, 0.79],
+  Dim: [0.55, 0.57, 0.61], Removed: [0.34, 0.35, 0.38], Gold: [0.96, 0.87, 0.62], PaleRed: [0.87, 0.57, 0.54],
+  SoftText: [0.83, 0.84, 0.87], Yellow: [1, 0.85, 0], White: [1, 1, 1],
+};
+const ART = '../integrations/hollow-knight/art/';
+
+const W = 1920, H = 1080, scale = H / 1080, textScale = 1;
+const fontSize = (base) => Math.max(8, Math.round(base * scale * textScale));
+const step = (kind, base) => fontSize(base) * LINE_FACTOR[kind];
+const rgba = (c, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`;
+
+const canvas = document.createElement('canvas').getContext('2d');
+function measure(text, kind, base) {
+  canvas.font = `${fontSize(base)}px ${FONT[kind]}`;
+  return canvas.measureText(text).width;
+}
+/** ArabicText.Lines: greedy word wrap (the mod shapes Arabic itself; the browser does it here). */
+function wrap(text, width, kind, base) {
+  const lines = [];
+  for (const paragraph of text.split('\n')) {
+    let current = '';
+    for (const word of paragraph.split(' ').filter(Boolean)) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (current && measure(candidate, kind, base) > width) { lines.push(current); current = word; }
+      else current = candidate;
+    }
+    if (current) lines.push(current);
+  }
+  return lines;
+}
+
+const ui = document.getElementById('ui');
+function text(box, line, kind, base, anchor, color, alpha = 1, shadow = false) {
+  const el = document.createElement('div');
+  el.className = 'line';
+  el.textContent = line;
+  Object.assign(el.style, {
+    left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`,
+    font: `${fontSize(base)}px/${box.h}px ${FONT[kind]}`, color: rgba(color, alpha),
+    textAlign: anchor, direction: kind === 'Arabic' ? 'rtl' : 'ltr',
+    textShadow: shadow ? `${Math.max(1, fontSize(base) / 18)}px ${Math.max(1, fontSize(base) / 18)}px 0 rgba(0,0,0,${0.75 * alpha})` : 'none',
+  });
+  ui.appendChild(el);
+}
+function image(box, file, tint = C.White, alpha = 1, mirror = false) {
+  // GUI.color multiplies the texture: a mask tinted with the colour does the same here.
+  const el = document.createElement('div');
+  el.className = 'img';
+  const white = tint === C.White;
+  Object.assign(el.style, {
+    left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`, opacity: alpha,
+    transform: mirror ? 'scaleX(-1)' : 'none',
+  });
+  if (white) el.style.background = `url(${ART}${file}) 0 0 / 100% 100% no-repeat`;
+  else {
+    el.style.background = rgba(tint);
+    el.style.webkitMask = `url(${ART}${file}) 0 0 / 100% 100% no-repeat`;
+    el.style.mask = `url(${ART}${file}) 0 0 / 100% 100% no-repeat`;
+  }
+  ui.appendChild(el);
+}
+function solid(box, color, alpha) {
+  const el = document.createElement('div');
+  el.className = 'img';
+  Object.assign(el.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`, background: rgba(color, alpha) });
+  ui.appendChild(el);
+}
+function panel(card, contrast) {
+  if (contrast) {
+    solid(card, [0, 0, 0], 1);
+    const line = Math.max(2, 2 * scale), inset = L.FrameLine * scale;
+    solid({ x: card.x + inset, y: card.y + inset, w: card.w - 2 * inset, h: line }, C.White, 1);
+    solid({ x: card.x + inset, y: card.y + card.h - inset - line, w: card.w - 2 * inset, h: line }, C.White, 1);
+    solid({ x: card.x + inset, y: card.y + inset, w: line, h: card.h - 2 * inset }, C.White, 1);
+    solid({ x: card.x + card.w - inset - line, y: card.y + inset, w: line, h: card.h - 2 * inset }, C.White, 1);
+    return;
+  }
+  // 9-slice: the frame PNG is 320 px with 96 px corners, drawn as 48 px corners.
+  const el = document.createElement('div');
+  el.className = 'img';
+  const b = L.FrameBorder * scale;
+  Object.assign(el.style, {
+    left: `${card.x}px`, top: `${card.y}px`, width: `${card.w - 2 * b}px`, height: `${card.h - 2 * b}px`,
+    borderStyle: 'solid', borderWidth: `${b}px`, borderImage: `url(${ART}card-frame.png) 96 fill stretch`,
+  });
+  ui.appendChild(el);
+}
+function fleurs(card) {
+  const w = Math.min(L.FleurWidth * scale, card.w * 0.8);
+  const ht = w * (L.FleurTopHeight / L.FleurWidth), hb = w * (L.FleurBottomHeight / L.FleurWidth);
+  image({ x: card.x + (card.w - w) / 2, y: card.y + L.FrameLine * scale - ht * (L.FleurTopLine / L.FleurTopHeight), w, h: ht }, 'card-fleur-top.png');
+  image({ x: card.x + (card.w - w) / 2, y: card.y + card.h - L.FrameLine * scale - hb * (L.FleurBottomLine / L.FleurBottomHeight), w, h: hb }, 'card-fleur-bottom.png');
+}
+const divider = (cx, y) => image({ x: cx - (L.DividerWidth * scale) / 2, y, w: L.DividerWidth * scale, h: L.DividerHeight * scale }, 'card-divider.png', C.White, 0.8);
+
+/** CardStack: blocks top to bottom; empty blocks take no space. */
+function stack() {
+  const tops = [], heights = []; let height = 0;
+  return {
+    add(lines, s, gap = 0) { return this.addHeight(lines * s, gap); },
+    addHeight(h, gap = 0) {
+      if (h <= 0) { tops.push(height); heights.push(0); return tops.length - 1; }
+      if (height > 0) height += gap;
+      tops.push(height); heights.push(h); height += h; return tops.length - 1;
+    },
+    top: (i) => tops[i], heightOf: (i) => heights[i], get height() { return height; },
+  };
+}
+function lines(list, x, y, w, s, kind, base, anchor, color, alpha = 1, shadow = false) {
+  list.forEach((line, i) => {
+    text({ x, y: y + i * s, w, h: s }, line, kind, base, anchor, color, alpha, shadow);
+  });
+}
+
+// ── The card (QuestionCard.DrawCard) ───────────────────────────────────────────
+function drawCard(st) {
+  const rtl = st.language === 'ar';
+  const titleKind = rtl ? 'Arabic' : 'Title';
+  const bodyKind = rtl ? 'Arabic' : 'Body';
+  const leading = rtl ? 'right' : 'left';
+  const s = scale;
+  const width = Math.min(W * L.WidthShare, L.MaxWidth * s);
+  const inner = Math.max(10, width - 2 * L.PadX * s);
+  const choiceWidth = inner - (L.PointerWidth + L.NumberWidth) * s;
+  const feedback = st.mode !== 'question';
+  const lesson = st.mode === 'lesson';
+  const contrast = !!st.contrast;
+  const titleBase = feedback && !lesson ? L.VerdictSize : L.TitleSize;
+
+  const titleLines = wrap(st.title, inner, titleKind, titleBase);
+  const answerLines = feedback && st.answer ? wrap(st.answer, inner, bodyKind, L.PromptSize - 2) : [];
+  const bodyLines = feedback && st.body ? wrap(st.body, inner, bodyKind, L.BodySize) : [];
+  const tipLabelLines = feedback && st.tip ? wrap(st.tipLabel, inner, titleKind, L.SmallSize) : [];
+  const tipLines = feedback && st.tip ? wrap(st.tip, inner, bodyKind, L.BodySize) : [];
+  const promptLines = !feedback ? wrap(st.prompt, inner, bodyKind, L.PromptSize) : [];
+  const progressLines = !feedback && st.progress ? wrap(st.progress, inner, bodyKind, L.BodySize) : [];
+  const clueLines = !feedback && st.clue ? wrap(st.clue, inner, bodyKind, L.BodySize) : [];
+  const choiceLines = !feedback ? st.choices.map((c) => wrap(c, choiceWidth, bodyKind, L.ChoiceSize)) : [];
+  const footerLines = st.footer.flatMap((f) => wrap(f, inner, bodyKind, L.SmallSize));
+
+  const k = stack();
+  const title = k.add(titleLines.length, step(titleKind, titleBase));
+  const div = k.addHeight(L.DividerHeight * s, 8 * s);
+  const choiceStep = step(bodyKind, L.ChoiceSize), bodyStep = step(bodyKind, L.BodySize);
+  let answer, body, tipLabel, tip, prompt, progress, clue, timer; const choices = [];
+  if (feedback) {
+    answer = k.add(answerLines.length, step(bodyKind, L.PromptSize - 2), 22 * s);
+    body = k.add(bodyLines.length, bodyStep, 14 * s);
+    tipLabel = k.add(tipLabelLines.length, step(titleKind, L.SmallSize), 24 * s);
+    tip = k.add(tipLines.length, bodyStep, 4 * s);
+  } else {
+    prompt = k.add(promptLines.length, step(bodyKind, L.PromptSize), 22 * s);
+    progress = k.add(progressLines.length, bodyStep, 16 * s);
+    choiceLines.forEach((c, i) => {
+      choices.push(k.add(c.length, choiceStep, i === 0 ? 26 * s : 12 * s));
+    });
+    clue = k.add(clueLines.length, bodyStep, 22 * s);
+    timer = k.add(st.timer ? 1 : 0, step(titleKind, L.BodySize), 18 * s);
+  }
+  const footer = k.add(footerLines.length, step(bodyKind, L.SmallSize), 26 * s);
+
+  const height = k.height + (L.PadTop + L.PadBottom) * s;
+  const card = { x: (W - width) / 2, y: (H - height) / 2, w: width, h: height };
+  panel(card, contrast);
+  fleurs(card);
+  const ix = card.x + L.PadX * s, iy = card.y + L.PadTop * s;
+  const top = (b) => iy + k.top(b);
+
+  const titleColor = !feedback || lesson ? C.TitleGrey : st.correct ? (contrast ? C.Yellow : C.Gold) : (contrast ? [1, 0.6, 0.6] : C.PaleRed);
+  const titleStep = step(titleKind, titleBase);
+  if (feedback && !lesson && st.correct && !contrast) {
+    const w = measure(titleLines[0], titleKind, titleBase) + 220 * s;
+    image({ x: card.x + (card.w - w) / 2, y: top(title) - 20 * s, w, h: titleStep * titleLines.length + 40 * s }, 'card-glow.png', C.Gold, 0.22);
+  }
+  lines(titleLines, ix, top(title), inner, titleStep, titleKind, titleBase, 'center', titleColor);
+  divider(card.x + card.w / 2, top(div));
+
+  if (feedback) {
+    lines(answerLines, ix, top(answer), inner, step(bodyKind, L.PromptSize - 2), bodyKind, L.PromptSize - 2, lesson ? leading : 'center', C.TextWhite);
+    lines(bodyLines, ix, top(body), inner, bodyStep, bodyKind, L.BodySize, leading, C.SoftText);
+    lines(tipLabelLines, ix, top(tipLabel), inner, step(titleKind, L.SmallSize), titleKind, L.SmallSize, leading, contrast ? C.Yellow : C.Gold);
+    lines(tipLines, ix, top(tip), inner, bodyStep, bodyKind, L.BodySize, leading, contrast ? C.TextWhite : C.SoftText);
+  } else {
+    lines(promptLines, ix, top(prompt), inner, step(bodyKind, L.PromptSize), bodyKind, L.PromptSize, leading, C.TextWhite);
+    lines(progressLines, ix, top(progress), inner, bodyStep, bodyKind, L.BodySize, leading, contrast ? C.TextWhite : C.Gold);
+    choiceLines.forEach((cl, i) => {
+      const y = top(choices[i]);
+      const pw = L.PointerWidth * s, nw = L.NumberWidth * s, ph = L.PointerHeight * s;
+      const py = y + (choiceStep - ph) / 2;
+      const tw = inner - pw - nw;
+      const pointer = rtl ? { x: ix + inner - pw + 6 * s, y: py, w: pw, h: ph } : { x: ix - 6 * s, y: py, w: pw, h: ph };
+      const number = rtl ? { x: ix + inner - pw - nw, y, w: nw, h: choiceStep } : { x: ix + pw, y, w: nw, h: choiceStep };
+      const tx = rtl ? ix : ix + pw + nw;
+      const removed = (st.removed ?? []).includes(i);
+      const chosen = i === st.selected && !removed;
+      if (chosen && !contrast) {
+        const widest = Math.max(...cl.map((l) => measure(l, bodyKind, L.ChoiceSize)));
+        const gx = rtl ? tx + tw - widest : tx, th = k.heightOf(choices[i]);
+        const gw = widest * 0.9 + 80 * s;
+        image({ x: rtl ? gx + widest - gw + 30 * s : gx - 30 * s, y: y - th * 0.25, w: gw, h: th * 1.5 }, 'card-glow.png', C.White, 0.11);
+      }
+      if (chosen) image(pointer, 'card-pointer.png', contrast ? C.Yellow : C.White, 1, rtl);
+      const color = removed ? C.Removed : chosen ? (contrast ? C.Yellow : C.TextWhite) : (contrast ? C.TextWhite : C.ChoiceGrey);
+      text(number, String(i + 1), bodyKind, L.SmallSize + 3, rtl ? 'right' : 'left', removed ? C.Removed : chosen ? color : (contrast ? C.TextWhite : C.Dim));
+      lines(cl, tx, y, tw, choiceStep, bodyKind, L.ChoiceSize, leading, color);
+    });
+    lines(clueLines, ix, top(clue), inner, bodyStep, bodyKind, L.BodySize, leading, contrast ? C.Yellow : C.Gold);
+    if (st.timer) text({ x: ix, y: top(timer), w: inner, h: step(titleKind, L.BodySize) }, String(st.timer), titleKind, L.BodySize, 'center', st.timer <= 5 ? C.PaleRed : C.TitleGrey);
+  }
+  lines(footerLines, ix, top(footer), inner, step(bodyKind, L.SmallSize), bodyKind, L.SmallSize, 'center', contrast ? C.TextWhite : C.Dim);
+}
+
+function backdrop(box) {
+  const w = box.w + 260 * scale, h = box.h + 150 * scale;
+  image({ x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h }, 'card-glow.png', [0.01, 0.015, 0.03], 0.82);
+}
+
+function drawFact(st) {
+  const rtl = st.language === 'ar';
+  const bodyKind = rtl ? 'Arabic' : 'Body', titleKind = rtl ? 'Arabic' : 'Title';
+  const width = Math.min(W * L.BannerWidthShare, L.BannerMaxWidth * scale);
+  const factLines = wrap(st.fact, width, bodyKind, L.FactSize);
+  const sourceLines = st.source ? wrap(st.source, width, titleKind, L.SmallSize) : [];
+  const s1 = step(bodyKind, L.FactSize), s2 = step(titleKind, L.SmallSize), fh = L.FleurBottomHeight * 0.8 * scale;
+  const k = stack();
+  const t = k.add(factLines.length, s1), src = k.add(sourceLines.length, s2, 4 * scale), f = k.addHeight(fh, 6 * scale);
+  const x = (W - width) / 2, y = H * 0.93 - k.height;
+  backdrop({ x, y, w: width, h: k.height });
+  lines(factLines, x, y + k.top(t), width, s1, bodyKind, L.FactSize, 'center', C.TextWhite, 1, true);
+  lines(sourceLines, x, y + k.top(src), width, s2, titleKind, L.SmallSize, 'center', C.TitleGrey, 1, true);
+  const fw = L.FleurWidth * 0.8 * scale;
+  image({ x: (W - fw) / 2, y: y + k.top(f), w: fw, h: fh }, 'card-fleur-bottom.png', C.White, 0.9);
+}
+
+function drawBreak(st) {
+  const rtl = st.language === 'ar';
+  const bodyKind = rtl ? 'Arabic' : 'Body', titleKind = rtl ? 'Arabic' : 'Title';
+  const width = Math.min(W * L.BannerWidthShare, L.BannerMaxWidth * scale);
+  const titleLines = wrap(st.breakTitle, width, titleKind, L.TitleSize);
+  const textLines = wrap(st.breakText, width, bodyKind, L.BreakSize);
+  const ts = step(titleKind, L.TitleSize), bs = step(bodyKind, L.BreakSize);
+  const k = stack();
+  const t = k.add(titleLines.length, ts), d = k.addHeight(L.DividerHeight * scale, 6 * scale), b = k.add(textLines.length, bs, 8 * scale);
+  const x = (W - width) / 2, y = H * 0.05;
+  backdrop({ x, y, w: width, h: k.height });
+  lines(titleLines, x, y + k.top(t), width, ts, titleKind, L.TitleSize, 'center', C.Gold, 1, true);
+  divider(W / 2, y + k.top(d));
+  lines(textLines, x, y + k.top(b), width, bs, bodyKind, L.BreakSize, 'center', C.TextWhite, 1, true);
+}
+
+// ── A stand-in for a Hollow Knight room (dark blue-grey cave, soft light) ─────
+function scene(paused) {
+  const el = document.getElementById('scene');
+  el.innerHTML = `
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="sky" cx="60%" cy="35%" r="80%"><stop offset="0" stop-color="#3b4a63"/><stop offset="0.55" stop-color="#1b2433"/><stop offset="1" stop-color="#080b11"/></radialGradient>
+      <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+      <filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <g fill="#2a3547" filter="url(#blur)" opacity="0.8">
+      <path d="M0 260 C120 220 200 300 330 250 C420 215 480 120 600 160 L600 0 L0 0Z"/>
+      <path d="M1300 0 C1350 150 1500 120 1580 210 C1660 300 1800 230 1920 280 L1920 0Z"/>
+      <ellipse cx="1500" cy="640" rx="260" ry="420"/><ellipse cx="300" cy="700" rx="200" ry="380"/>
+    </g>
+    <g fill="#121822" filter="url(#blur2)">
+      <path d="M0 880 C200 840 380 900 560 860 C760 815 900 880 1100 850 C1300 820 1500 870 1700 840 C1800 826 1880 840 1920 850 L1920 1080 L0 1080Z"/>
+      <path d="M80 880 L95 700 L110 880Z M1720 850 L1740 640 L1760 850Z M1660 850 L1675 720 L1690 850Z"/>
+    </g>
+    <g fill="#e8ecf2" opacity="0.5"><circle cx="760" cy="300" r="2"/><circle cx="1200" cy="220" r="1.5"/><circle cx="400" cy="420" r="1.8"/><circle cx="1600" cy="480" r="1.4"/><circle cx="980" cy="160" r="1.2"/></g>
+    <g transform="translate(930 760)">
+      <path d="M0 -60 C-18 -60 -26 -40 -24 -20 C-22 0 -14 30 0 30 C14 30 22 0 24 -20 C26 -40 18 -60 0 -60Z" fill="#f2f2f2"/>
+      <path d="M-14 -56 C-22 -80 -18 -100 -10 -108 C-12 -90 -8 -72 -4 -60Z M14 -56 C22 -80 18 -100 10 -108 C12 -90 8 -72 4 -60Z" fill="#f2f2f2"/>
+      <ellipse cx="-9" cy="-28" rx="6" ry="10" fill="#0a0d12"/><ellipse cx="9" cy="-28" rx="6" ry="10" fill="#0a0d12"/>
+      <path d="M-26 20 C-30 60 -20 90 0 92 C20 90 30 60 26 20 C10 30 -10 30 -26 20Z" fill="#283246"/>
+    </g>
+  </svg>`;
+  // The game is paused under a question: it does not dim, but the card sits on the live scene.
+  if (paused) el.style.filter = 'none';
+}
+
+// ── The states ────────────────────────────────────────────────────────────────
+const EN_HINT = ['Choose with Up/Down or 1-4, then Jump to answer. Attack: later.', 'Hints left: 2. Dash or H for a hint.'];
+const AR_HINT = ['اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.', 'تلميحات متبقية 2، اطلبها بالاندفاع أو H'];
+const STATES = {
+  'en-question': { mode: 'question', language: 'en', title: 'After the fall',
+    prompt: 'Which organelle produces most of the energy a cell uses?',
+    choices: ['The nucleus', 'The mitochondrion', 'The ribosome', 'The cell wall'], selected: 1, timer: 14, footer: EN_HINT },
+  'ar-question': { mode: 'question', language: 'ar', title: 'بعد السقوط',
+    prompt: 'ما الحيوان الذي يستطيع أن ينام وهو واقف على قدم واحدة؟',
+    choices: ['البطريق', 'طائر الفلامنغو', 'الزرافة', 'البومة'], selected: 1, footer: AR_HINT },
+  'en-hint-ordering': { mode: 'question', language: 'en', title: 'At the bench',
+    prompt: 'Put the stages of mitosis in order.', progress: '1. Prophase   2. Metaphase',
+    choices: ['Telophase', 'Anaphase'], selected: 0, clue: 'Hint: the chromatids are pulled apart before the cell divides.',
+    footer: ['Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo.'] },
+  'en-hint-removed': { mode: 'question', language: 'en', title: 'Before the battle',
+    prompt: 'What is the capital of Australia?', choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], selected: 1, removed: [0, 3], timer: 4,
+    clue: 'Hint: it was built to settle a rivalry between two larger cities.', footer: ['Choose with Up/Down or 1-4, then Jump to answer. Attack: later.', 'Hints left: 1. Dash or H for a hint.'] },
+  'en-right': { mode: 'feedback', language: 'en', correct: true, title: "Well done! That's right.",
+    body: 'Mitochondria break down sugar with oxygen and store the energy as ATP, the cell\'s fuel.', footer: ['Jump: continue'] },
+  'en-wrong-tip': { mode: 'feedback', language: 'en', correct: false, title: 'Not quite.', answer: 'The answer: The mitochondrion',
+    body: 'Mitochondria break down sugar with oxygen and store the energy as ATP, the cell\'s fuel.',
+    tipLabel: 'Memory tip', tip: '"Mighty mitochondria": the mighty powerhouse of the cell.', footer: ['Jump: continue'] },
+  'ar-right': { mode: 'feedback', language: 'ar', correct: true, title: 'أحسنت! إجابة صحيحة.',
+    body: 'يقف الفلامنغو على قدم واحدة ليحفظ حرارة جسمه، ويستطيع النوم هكذا دون أن يسقط.', footer: ['القفز: متابعة'] },
+  'ar-wrong-tip': { mode: 'feedback', language: 'ar', correct: false, title: 'ليست هذه.', answer: 'الإجابة: طائر الفلامنغو',
+    body: 'يقف الفلامنغو على قدم واحدة ليحفظ حرارة جسمه، ويستطيع النوم هكذا دون أن يسقط.',
+    tipLabel: 'فكرة تساعدك على التذكّر', tip: 'تخيّل راقصة باليه وردية تقف على رجل واحدة: إنها الفلامنغو.', footer: ['القفز: متابعة'] },
+  'en-lesson': { mode: 'lesson', language: 'en', title: 'A short lesson', answer: 'The powerhouse of the cell',
+    body: 'Every cell needs energy. Mitochondria take sugar and oxygen and turn them into ATP, a small molecule that carries energy wherever the cell needs it. Muscle cells, which work hard, have thousands of them.\nA question about it comes next.',
+    footer: ['Jump: continue'] },
+  'ar-lesson': { mode: 'lesson', language: 'ar', title: 'درس قصير', answer: 'طيور تنام واقفة',
+    body: 'بعض الطيور تنام وهي واقفة. يقفل الفلامنغو مفصل ساقه فلا يحتاج إلى جهد ليبقى واقفًا، ويخبئ الساق الأخرى في ريشه ليدفئها.',
+    footer: ['القفز: متابعة'] },
+  'en-contrast': { mode: 'question', language: 'en', contrast: true, title: 'A question',
+    prompt: 'Which organelle produces most of the energy a cell uses?',
+    choices: ['The nucleus', 'The mitochondrion', 'The ribosome', 'The cell wall'], selected: 1, footer: EN_HINT },
+  'en-fact': { mode: 'fact', language: 'en', fact: 'An octopus has three hearts, and its blood is blue.', source: 'The amazing animal world' },
+  'ar-fact': { mode: 'fact', language: 'ar', fact: 'للأخطبوط ثلاثة قلوب، ودمه أزرق اللون.', source: 'عالم الحيوان المدهش' },
+  'ar-break': { mode: 'question', language: 'ar', title: 'سؤال', breakTitle: 'استراحة دراسة', breakText: 'أجب 1/3 إجابات صحيحة لتعود للعب.  (الضرب: إنهاء)',
+    prompt: 'كم عدد قلوب الأخطبوط؟', choices: ['قلب واحد', 'قلبان', 'ثلاثة قلوب'], selected: 2, footer: [AR_HINT[0]] },
+};
+
+const name = new URLSearchParams(location.search).get('state') ?? 'en-question';
+const st = STATES[name];
+scene(true);
+document.fonts.load('20px "Amiri GL"').then(() => document.fonts.ready).then(() => {
+  if (st.mode === 'fact') drawFact(st); else drawCard(st);
+  if (st.breakTitle) drawBreak(st);
+  document.body.dataset.ready = '1';
+});
+window.STATE_NAMES = Object.keys(STATES);
+</script>
+</body>
+</html>

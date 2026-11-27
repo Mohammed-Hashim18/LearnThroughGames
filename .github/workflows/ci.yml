@@ -47,6 +47,28 @@ jobs:
           path: apps/desktop/test-results
           retention-days: 7
 
+  # The browser demo, built and played by Playwright (apps/web-demo/e2e).
+  web-demo:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @game-learning/web-demo exec playwright install --with-deps chromium
+      - run: pnpm --filter @game-learning/web-demo e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-demo-traces
+          path: apps/web-demo/test-results
+          retention-days: 7
+
   # C# tests of the Hollow Knight mod's game-independent parts (no game files needed).
   mod-tests:
     runs-on: ubuntu-latest

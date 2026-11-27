@@ -1,0 +1,83 @@
+---
+title: Game Learning
+description: Study inside the games you already play. Your own study material, at natural moments, inside your game.
+template: splash
+hero:
+  title: Study inside the games you already play
+  tagline: Keep playing your game. At natural moments, such as after a death or at a bench, a short challenge from your own study material appears inside the game, and a right answer helps you play.
+  image:
+    file: ../../assets/companion.svg
+    alt: The companion, a small golden friend with a glowing idea light
+  actions:
+    - text: Download
+      link: https://github.com/Mohammed-Hashim18/LearnThroughGames/releases
+      icon: download
+      variant: primary
+    - text: Try in the browser
+      link: play/
+      icon: right-arrow
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/Mohammed-Hashim18/LearnThroughGames
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## How it works
+
+<ol class="gl-steps">
+  <li>
+    <strong>Bring your material</strong>
+    A book (PDF), your notes, or flashcards from Anki, Quizlet or a CSV file.
+  </li>
+  <li>
+    <strong>AI makes a pack</strong>
+    Facts, short lessons, questions and a voice, each step checked by a second AI. Flashcards need no AI at all.
+  </li>
+  <li>
+    <strong>Play</strong>
+    The app runs next to your game and brings the right question at the right moment. Spaced repetition decides what to review.
+  </li>
+</ol>
+
+## Features
+
+<CardGrid>
+  <Card title="Natural moments" icon="rocket">
+    Questions after a death, at benches, in new areas and before bosses. Study breaks pause the game until you answer enough.
+  </Card>
+  <Card title="Rewards that help you play" icon="star">
+    A right answer gives Geo, soul or a short shield, and XP for the companion. No fake buffs: a reward shows only when the game confirms it.
+  </Card>
+  <Card title="A companion" icon="heart">
+    A small friend drops in when a save loads, wears the game's costume, cheers you on and tells "did you know" facts.
+  </Card>
+  <Card title="Five question types" icon="puzzle">
+    Multiple choice, true/false, typed answers, ordering and matching, with hints, a time limit and read aloud.
+  </Card>
+  <Card title="Arabic and English" icon="translate">
+    The whole app, the questions and the voices work in Arabic (right to left) and English.
+  </Card>
+  <Card title="Private and offline" icon="padlock">
+    Your progress stays on your PC. No account, and no AI call while you play.
+  </Card>
+  <Card title="For families" icon="laptop">
+    Players, a parent PIN, progress reports, a weekly summary and your phone as an answer pad.
+  </Card>
+  <Card title="Open source" icon="github">
+    Apache-2.0. Add a game in any language through a small WebSocket protocol.
+  </Card>
+</CardGrid>
+
+## Next steps
+
+<CardGrid>
+  <LinkCard title="Install and try" href="start/" description="Download the Windows app and play with an example pack." />
+  <LinkCard title="User guide" href="guides/user-guide/" description="Every feature and setting." />
+  <LinkCard title="Make a content pack" href="guides/content-packs/" description="From a book, your notes or flashcards." />
+  <LinkCard title="Contribute" href="developers/contributing/" description="Beginners welcome. No paid tools needed." />
+</CardGrid>
+
+<p class="gl-note">Early prototype (0.2, pre-release). Hollow Knight is the first game. Game Learning is a fan project and is not affiliated with any game studio.</p>

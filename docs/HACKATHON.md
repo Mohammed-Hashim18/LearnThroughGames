@@ -6,17 +6,21 @@ Tasks: GitHub milestone **"Hackathon demo (10 days)"** (#88 to #96). Character d
 
 ## Status
 
-| #   | Task                                                    | Who        | State                            |
-| --- | ------------------------------------------------------- | ---------- | -------------------------------- |
-| 88  | Design brief and art direction                          | Claude     | Done (COMPANION.md)              |
-| 89  | Final character art and the Hollow Knight costume       | Maintainer | Looking for an artist or a style |
-| 90  | Companion in the overlay: animated, moods (placeholder) | Claude     | Done                             |
-| 91  | Speech bubble, reactions, written lines (ar/en)         | Claude     | Done                             |
-| 92  | Entrance at save load, change into the game costume     | Claude     | Done                             |
-| 93  | Companion inside the game (mod, for full screen)        | Claude     | Next                             |
-| 94  | Powers: soul refill and a shield for right answers      | Claude     | Next                             |
-| 95  | Fights beside you after a streak (stretch)              | Claude     | Stretch                          |
-| 96  | Demo script, backup video, slides                       | Both       | Last 2 days                      |
+| #   | Task                                                    | Who        | State                                             |
+| --- | ------------------------------------------------------- | ---------- | ------------------------------------------------- |
+| 88  | Design brief and art direction                          | Claude     | Done (COMPANION.md)                               |
+| 89  | Final character art and the Hollow Knight costume       | Maintainer | Looking for an artist or a style                  |
+| 90  | Companion in the overlay: animated, moods (placeholder) | Claude     | Done                                              |
+| 91  | Speech bubble, reactions, written lines (ar/en)         | Claude     | Done; it also tells "did you know" facts          |
+| 92  | Entrance at save load, change into the game costume     | Claude     | Done                                              |
+| 93  | Companion inside the game (mod, for full screen)        | Claude     | Built; needs a real test in full screen           |
+| 94  | Powers: soul refill and a shield for right answers      | Claude     | Built; needs a real test in the game              |
+| 95  | Fights beside you after a streak (stretch)              | Claude     | Stretch                                           |
+| 96  | Demo script, backup video, slides                       | Both       | Slides and project description drafted (private/) |
+| 97  | Settings apply without restarting the app               | Claude     | Done                                              |
+| —   | Browser demo (free game, no install) + website          | Claude     | Done; live once GitHub Pages is on                |
+| —   | "Make your own pack" in the browser (live AI)           | Claude     | Done; real runs in Arabic and English             |
+| —   | Voice answers, offline (Whisper)                        | Claude     | Done; English good, Arabic weaker                 |
 
 ## Days
 
@@ -28,6 +32,7 @@ Tasks: GitHub milestone **"Hackathon demo (10 days)"** (#88 to #96). Character d
 
 ## Rules for the demo week
 
-- Borderless window mode for the demo, so the overlay companion is visible over the game (full screen needs #93).
+- Borderless window mode for the demo until #93 (the companion inside the game) passes a real test in full screen.
+- The browser demo is the link for judges: no install and no Hollow Knight needed.
 - A dedicated demo player profile with the science book, so the demo never touches the real player's progress.
 - Every feature behind a setting, and the normal tests must pass. A broken build on demo day is worse than one feature less.
