@@ -15,6 +15,7 @@ import {
   type Page,
   test,
 } from '@playwright/test';
+import { killTree, stopApp } from './stop.ts';
 
 /**
  * "Make a pack from my notes" in the real app, with a fake AI (GL_FAKE_LLM=1), so it needs no
@@ -67,27 +68,10 @@ test.beforeAll(() => mkdirSync(shots, { recursive: true }));
 
 test.afterEach(async () => {
   if (relaunched) {
-    try {
-      process.kill(relaunched);
-    } catch {
-      // already gone
-    }
+    killTree(relaunched);
     relaunched = undefined;
   }
-  if (!app) return;
-  let proc: ReturnType<ElectronApplication['process']>;
-  try {
-    proc = app.process();
-  } catch {
-    return; // restarted: the first process is gone already
-  }
-  if (proc.exitCode !== null) return;
-  const closed = app.close().then(
-    () => true,
-    () => true,
-  );
-  const timedOut = new Promise<false>((r) => setTimeout(() => r(false), 10_000));
-  if (!(await Promise.race([closed, timedOut]))) proc.kill();
+  await stopApp(app);
 });
 
 test('make a pack from notes, see it in My packs, and study it', async () => {

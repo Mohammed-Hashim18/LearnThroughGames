@@ -17,7 +17,7 @@ What changed in each release, for players and contributors. The format follows [
 - **Mistake notebook** in "My progress": the questions answered wrong last time, newest first, with the right answer and the explanation.
 - **Focus (tomorrow's test):** choose a lesson in the main window and every question comes from it, until "All lessons" is chosen again (setting `focusLesson`, applied at once).
 - **Exam countdown** (setting `examDate`): in the last two weeks before the exam every question gets its turn, never-asked and oldest reviews first, so everything is fresh on the day.
-- **"I'm sure"** on the question card (app and web demo; S in the demo): sure and right doubles the reward, sure and wrong says it is worth a second look, and "My progress" shows how often you are right when you are sure. Protocol: optional `sure` on `answer` and `feedback`. The Hollow Knight card does not have the button yet.
+- **"I'm sure"** on the question card (app and web demo; S in the demo): sure and right doubles the reward, sure and wrong says it is worth a second look, and "My progress" shows how often you are right when you are sure. Protocol: optional `sure` on `answer` and `feedback`. On the Hollow Knight card: **S** or Quick Cast before answering.
 
 ### Changed
 
