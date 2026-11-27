@@ -222,6 +222,11 @@
     "today": "today",
     "daysInRow": "days in a row",
     "none": "Nothing weak yet. Keep playing!",
+    "certHeading": "Certificates",
+    "certTitle": "Certificate of learning",
+    "certMastered": "has mastered the lesson",
+    "certPrint": "Press Ctrl+P to print them or save them as a PDF.",
+    "certNone": "Master most of a lesson's facts (strong) to earn its certificate.",
     "status": {
       "strong": "Strong",
       "learning": "Learning",

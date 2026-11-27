@@ -414,6 +414,7 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   const html = reportHtml(report, {
     title: running.manifest.title,
     language: running.manifest.language,
+    player: activeProfile().name,
   });
   if (!reportWindow || reportWindow.isDestroyed()) {
     reportWindow = new BrowserWindow({
