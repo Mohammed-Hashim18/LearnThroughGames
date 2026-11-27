@@ -10,6 +10,10 @@ What changed in each release, for players and contributors. The format follows [
 - **Second chance (the Shade keeps your mistake):** a question answered wrong (or put off) at a death comes back when the player gets back what they lost; in Hollow Knight, when they beat their Shade. New standard event `player.recovered`. Needs a real play-test.
 - **Web demo: judge mode.** A button (or `?tour=1`) runs a one-minute guided tour of every learning moment, with captions in Arabic and English, driving the real game and engine.
 
+### Changed
+
+- **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).

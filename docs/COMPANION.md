@@ -39,9 +39,13 @@ Same body and eyes, so it is still clearly our companion, dressed in the game's 
 
 ### The transformation (at save load)
 
-1. It drops in from the top of the screen in its normal colors.
-2. It falls into darkness: it fades to a black silhouette and sinks.
-3. Ink splashes, and it comes back up in the Hollow Knight costume.
+Inside Hollow Knight (the mod):
+
+1. It arrives in its own look, flying in from the top corner of the screen behind the Knight.
+2. When it reaches the Knight, it swells in a burst of soul light and, at the peak, takes the Hollow Knight look (with a puff).
+3. It follows the Knight and greets the player.
+
+If it cannot reach the Knight within 4 seconds it changes anyway. With "reduce motion" it just appears. The overlay (outside the game) still uses the older entrance: drop in, fade to a silhouette, come back in costume.
 
 ## What the art needs to look like for the app
 
