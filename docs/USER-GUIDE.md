@@ -8,6 +8,10 @@ The main window shows the game status, XP, player, template and language, with b
 
 **Language:** **العربية / English** at the top of the main window switches the app's windows. If you study an example pack, you also get the example in that language; your own packs stay as they are.
 
+## Play with Luanti (free game)
+
+No Hollow Knight? [Luanti](https://www.luanti.org/) (formerly Minetest) is a free voxel game. Install the Game Learning mod ([guide](../integrations/luanti/README.md)), add `game_learning` to Luanti's **HTTP mods** setting, and turn the mod on for your world. Then open **Connect another game (Luanti)** in the main window, press **Copy**, and paste the `/gl_connect …` line into the game's chat once. Dying or sleeping in a bed brings a question in a game window; right answers give food. For Arabic packs, choose **Where questions appear → the app's window**, because Luanti cannot draw Arabic letters properly. Not yet tried in the real game (🧪).
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:

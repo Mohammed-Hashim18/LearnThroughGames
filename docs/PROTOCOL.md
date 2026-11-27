@@ -121,6 +121,41 @@ Any screen can say what it is, so the hub can adapt (all optional):
 
 This is how console players can learn inside a game (for example through a Minecraft Bedrock server). See [PLATFORMS.md](PLATFORMS.md).
 
+## 7. HTTP bridge for games without WebSockets
+
+Some games let mods make plain HTTP requests but not open a WebSocket (for example Luanti, whose mods only get `core.request_http_api()`). They can use the same messages over HTTP on the same port. The WebSocket protocol above does not change; the hub runs both, and an HTTP game goes through exactly the same engine code as a WebSocket game.
+
+| Request                    | Body                                                                   |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `POST /game/hello`         | The game's `hello` (with the token), as in section 2                   |
+| `GET /game/poll`           | none. Returns the messages waiting for the game, and clears them       |
+| `POST /game/event`         | An `event`                                                             |
+| `POST /game/answer`        | `answer`, `dismiss`, `hint.request`, `lesson.done` or `break.skip`     |
+| `POST /game/effect-result` | An `effect.result`                                                     |
+| `POST /game/message`       | Any game message (also `settings.set`)                                 |
+| `POST /game/bye`           | none needed. Ends the session at once (e.g. when the world shuts down) |
+
+- **Every reply** is `{ "messages": [ ... ] }`: the same messages a WebSocket game would receive (`welcome`, `effect`, `challenge`, `feedback`, `reward`, `lesson`, `fact`, `break`, `hint`, `settings`, `error`). A POST's reply already carries what it caused, e.g. the answer's `feedback` and `effect`s, so the game does not wait for the next poll.
+- **Hello:** the reply starts with `welcome`, whose `sessionId` the game sends back on every later request. A new hello from the same `integration.id` ends its old session.
+- **Headers after hello:** `Authorization: Bearer <token>` and `X-Game-Learning-Session: <sessionId>`. POSTs send `Content-Type: application/json` (other types get `415`).
+- **Errors** come with a status and an `error` message: `400` bad JSON or a message that fails the schema (or does not belong on that route), `401` wrong token, `403` not from this computer or from a web page (an `Origin` that is not the app), `404` unknown session (the app restarted, or the session timed out: **say hello again**), `405` wrong method, `413` body over 64 KiB.
+- **Poll about every second.** A session with no request for 10 seconds counts as disconnected, like a closed socket (the screens see the game leave). Up to 200 waiting messages are kept; older ones are dropped.
+- **Only this computer:** requests must come from `127.0.0.1`/`::1`, even when the hub also listens on the home network for phones.
+
+```text
+POST /game/hello        {"type":"hello","protocol":"1","role":"game","token":"…",…}
+  ← 200 {"messages":[{"type":"welcome","protocol":"1","sessionId":"5d1c…"}]}
+POST /game/event        {"type":"event","id":"died-1","name":"player.died","at":"…"}
+  ← 200 {"messages":[{"type":"challenge","id":"c-1","view":{"kind":"true-false",…},…}]}
+POST /game/answer       {"type":"answer","challengeId":"c-1","answer":{"kind":"boolean","value":true}}
+  ← 200 {"messages":[{"type":"feedback","correct":true,…},{"type":"effect","id":"e-1","name":"currency.grant",…}]}
+POST /game/effect-result {"type":"effect.result","effectId":"e-1","status":"applied"}
+GET  /game/poll
+  ← 200 {"messages":[{"type":"reward","status":"applied",…}]}
+```
+
+Reference: [`packages/hub/src/http-bridge.ts`](../packages/hub/src/http-bridge.ts) and the [Luanti mod](../integrations/luanti/mods/game_learning/hub.lua). Since the token in `hub.json` is not readable from a sandboxed mod, the desktop app shows the port and token in its main window (**Connect another game**) and keeps the token between restarts.
+
 ## Versioning
 
 Within v1, changes only add optional fields and new message types. A breaking change means protocol `2`, and the hub will speak both for a while.

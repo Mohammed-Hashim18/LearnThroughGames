@@ -41,14 +41,16 @@
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                  | ✅     |
-|               | A free game anyone can try, more games                                               | 🗺️     |
+|               | Luanti (free, open source): mod with questions in game windows                       | 🧪     |
+|               | More games                                                                           | 🗺️     |
 
 ## Try it
 
 1. Download **`GameLearning-Setup-<version>.exe`** from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it. Windows may say "unknown publisher" (not code-signed yet): **More info → Run anyway**.
 2. The main window opens with an example pack. Pick **العربية** or **English** at the top.
 3. **Hollow Knight:** also download `GameLearning-HollowKnight-<version>.zip` and follow the [mod guide](integrations/hollow-knight/README.md). Use **borderless window** mode to see the companion.
-4. Your own material: **Choose content pack** in the main window. Everything else is in the [user guide](docs/USER-GUIDE.md).
+4. **No Hollow Knight? Luanti** (free): follow the [Luanti mod guide](integrations/luanti/README.md) (🧪 not yet tried in the real game).
+5. Your own material: **Choose content pack** in the main window. Everything else is in the [user guide](docs/USER-GUIDE.md).
 
 Testing for us? Follow the [play-test guide](docs/PLAYTEST-GUIDE.md) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml).
 
@@ -69,7 +71,7 @@ pnpm pipeline all -p <pack>   # book or notes → content pack (needs a Gemini k
 ```
 Hollow Knight mod (C#) ──┐                       ┌── App window and overlay (Electron)
 Simulator (fake game) ───┼── Game Protocol ── Hub ┤
-Other games (later) ─────┘   (WebSocket)          └── Phone (answer pad)
+Luanti mod (Lua) ────────┘ (WebSocket or HTTP)    └── Phone (answer pad)
 ```
 
 | Folder                       | What                                                                                 |
@@ -83,6 +85,7 @@ Other games (later) ─────┘   (WebSocket)          └── Phone (a
 | `apps/pipeline`              | CLI that turns a book or notes into a content pack.                                  |
 | `apps/web-demo`              | Browser demo: a tiny platformer driven by the real engine.                           |
 | `integrations/hollow-knight` | Hollow Knight Modding API mod.                                                       |
+| `integrations/luanti`        | Luanti (Minetest) mod in Lua, over the hub's HTTP bridge.                            |
 | `integrations/simulator`     | A fake game, to develop without owning one.                                          |
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/Mohammed-Hashim18/LearnThroughGames/labels/good%20first%20issue). Build the installer: `pnpm --filter @game-learning/desktop dist` ([releasing](docs/RELEASING.md)).
