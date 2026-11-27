@@ -343,3 +343,49 @@ describe('answer time limit', () => {
     expect(store.streak).toBe(0);
   });
 });
+
+describe('mistakes at the bench', () => {
+  const pair: Question[] = [
+    { ...(questions[0] as Question), id: 'q1' },
+    { ...(questions[0] as Question), id: 'q2', prompt: 'Teeth are soft.', answer: false },
+    { ...(questions[0] as Question), id: 'q3', prompt: 'Blood is red.' },
+  ];
+
+  it('a bench asks a question missed last time, even from an earlier session', () => {
+    const store = new MemoryProgressStore();
+    store.recordAnswer('q2', false, new Date('2026-11-20T10:00:00Z')); // missed days ago
+    const engine = new Engine({
+      random: () => 0,
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions: pair,
+      store,
+      mechanics: [new EventQuestions({ id: 'bench', events: ['player.rested'], cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello);
+    const out = engine.handleGameEvent('sim', event('player.rested'));
+    const challenge = out.find((o) => o.message.type === 'challenge')?.message as
+      | { view: { prompt: string } }
+      | undefined;
+    expect(challenge?.view.prompt).toBe('Teeth are soft.');
+  });
+
+  it('other moments keep the usual order', () => {
+    const store = new MemoryProgressStore();
+    store.recordAnswer('q2', false, new Date('2026-11-20T10:00:00Z'));
+    const engine = new Engine({
+      random: () => 0,
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions: pair,
+      store,
+      mechanics: [new EventQuestions({ id: 'area', events: ['area.entered'], cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello);
+    const out = engine.handleGameEvent('sim', event('area.entered'));
+    const challenge = out.find((o) => o.message.type === 'challenge')?.message as
+      | { view: { prompt: string } }
+      | undefined;
+    expect(challenge?.view.prompt).toBe('Bones are hard.');
+  });
+});
