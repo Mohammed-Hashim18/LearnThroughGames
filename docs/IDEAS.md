@@ -275,30 +275,30 @@ Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prot
 
 ### For the hackathon
 
-| Idea                        | What it does                                                                                                                  | Value | Effort | When |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
-| **Judge mode** ✅ (branch)           | One button in the browser demo shows every moment in about 60 seconds: death, question, reward, bench lesson, fact, companion | 5     | 2      | Now  |
+| Idea                           | What it does                                                                                                                  | Value | Effort | When |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ---- |
+| **Judge mode** ✅ (branch)     | One button in the browser demo shows every moment in about 60 seconds: death, question, reward, bench lesson, fact, companion | 5     | 2      | Now  |
 | **Ready packs for testers** ⭐ | Three general Arabic packs (science, geography, general knowledge)                                                            | 4     | 2      | Now  |
 
 ### More ideas (27 Nov, later)
 
-| Idea | What it does | Value | Effort | When |
-| --- | --- | --- | --- | --- |
-| **The Shade keeps your mistake** ✅ (branch) | Built: the question missed at a death comes back when you beat your Shade (`player.recovered`) | 5 | 3 | Built |
-| **Learning check** ✅ (branch) | Built: 5 questions before and after playing, the change, anonymous results to copy | 5 | 2 | Built |
-| **Mistake notebook** | Every question you missed, in one page with its explanation; "practise these 5" sends them to the next deaths | 4 | 2 | V2 |
-| **Streak shield** | A day without play does not break the streak if you did a 2-minute review on the phone | 3 | 2 | V2 |
-| **Quiet hours** | Parents set hours with no questions (late at night: just play, or no game at all) | 3 | 1 | V2 |
-| **Homework first** | Optional: the first 10 minutes of play ask a little more, then it gets lighter | 3 | 2 | V2 |
-| **Sibling duel** | Two players on one PC: the companion asks each in turn; the winner's companion gets a hat | 3 | 3 | V3 |
-| **Seasonal packs** | Ramadan, national day, summer: short themed packs that appear at the right time | 3 | 2 | V2 |
-| **Ask the companion** | Press a key and type "why?" after an explanation; it answers from the lesson text (offline: the lesson section; online: opt-in AI) | 4 | 3 | V3 |
-| **Picture questions** | "Which of these is a mammal?" with four pictures (the pipeline can find or draw them) | 4 | 3 | V2 |
-| **Voice of a parent** | A parent records the praise lines ("Well done, habibi!") the companion uses | 3 | 2 | V2 |
-| **Progress you can hold** | A printable certificate per mastered unit, with the companion and the date | 3 | 1 | V2 |
-| **Exam countdown** | "Exam in 5 days": spaced repetition plans the reviews so everything is fresh on the day | 4 | 3 | V2 |
-| **Offline classroom** | One teacher PC runs the hub; the class's PCs and phones join over the school network (no internet) | 4 | 4 | V3 |
-| **Accessibility: one-switch play** | Answer with a single button (choices light up in turn) for players with motor difficulties | 3 | 2 | V2 |
-| **Research mode** | Anonymous, opt-in export of learning-check results and answer times for teachers or a university study | 4 | 2 | V2 |
-| **Pack quality badge** | A pack shows "checked by AI", "checked by a teacher", or "community rated" | 3 | 2 | V2 |
-| **Arabic dialect voice** | The question voice in the learner's dialect (Gulf, Egyptian, Levantine) as an option, with Modern Standard Arabic text | 3 | 2 | V2 |
+| Idea                                         | What it does                                                                                                                       | Value | Effort | When  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **The Shade keeps your mistake** ✅ (branch) | Built: the question missed at a death comes back when you beat your Shade (`player.recovered`)                                     | 5     | 3      | Built |
+| **Learning check** ✅ (branch)               | Built: 5 questions before and after playing, the change, anonymous results to copy                                                 | 5     | 2      | Built |
+| **Mistake notebook**                         | Every question you missed, in one page with its explanation; "practise these 5" sends them to the next deaths                      | 4     | 2      | V2    |
+| **Streak shield**                            | A day without play does not break the streak if you did a 2-minute review on the phone                                             | 3     | 2      | V2    |
+| **Quiet hours**                              | Parents set hours with no questions (late at night: just play, or no game at all)                                                  | 3     | 1      | V2    |
+| **Homework first**                           | Optional: the first 10 minutes of play ask a little more, then it gets lighter                                                     | 3     | 2      | V2    |
+| **Sibling duel**                             | Two players on one PC: the companion asks each in turn; the winner's companion gets a hat                                          | 3     | 3      | V3    |
+| **Seasonal packs**                           | Ramadan, national day, summer: short themed packs that appear at the right time                                                    | 3     | 2      | V2    |
+| **Ask the companion**                        | Press a key and type "why?" after an explanation; it answers from the lesson text (offline: the lesson section; online: opt-in AI) | 4     | 3      | V3    |
+| **Picture questions**                        | "Which of these is a mammal?" with four pictures (the pipeline can find or draw them)                                              | 4     | 3      | V2    |
+| **Voice of a parent**                        | A parent records the praise lines ("Well done, habibi!") the companion uses                                                        | 3     | 2      | V2    |
+| **Progress you can hold**                    | A printable certificate per mastered unit, with the companion and the date                                                         | 3     | 1      | V2    |
+| **Exam countdown**                           | "Exam in 5 days": spaced repetition plans the reviews so everything is fresh on the day                                            | 4     | 3      | V2    |
+| **Offline classroom**                        | One teacher PC runs the hub; the class's PCs and phones join over the school network (no internet)                                 | 4     | 4      | V3    |
+| **Accessibility: one-switch play**           | Answer with a single button (choices light up in turn) for players with motor difficulties                                         | 3     | 2      | V2    |
+| **Research mode**                            | Anonymous, opt-in export of learning-check results and answer times for teachers or a university study                             | 4     | 2      | V2    |
+| **Pack quality badge**                       | A pack shows "checked by AI", "checked by a teacher", or "community rated"                                                         | 3     | 2      | V2    |
+| **Arabic dialect voice**                     | The question voice in the learner's dialect (Gulf, Egyptian, Levantine) as an option, with Modern Standard Arabic text             | 3     | 2      | V2    |
