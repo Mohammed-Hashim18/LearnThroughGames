@@ -62,7 +62,8 @@ const FIELD_GROUP: Record<string, string> = {
   voiceHotkey: 'voice',
 };
 
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'voice', 'pack', 'more'];
+// Voice answers are experimental (slow, strict about words): last, after everything else.
+const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more', 'voice'];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };

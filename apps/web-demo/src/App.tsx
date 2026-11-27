@@ -104,7 +104,17 @@ export function App() {
   const runtime = useMemo(() => {
     if (!pack) return undefined;
     const store = new LocalStorageProgressStore(pack.id);
-    return { store, session: new DemoSession({ pack, store, target: game }) };
+    // Tests may fix the order of questions (the engine shuffles them a little).
+    const random = testRandom();
+    return {
+      store,
+      session: new DemoSession({
+        pack,
+        store,
+        target: game,
+        ...(random ? { random } : {}),
+      }),
+    };
   }, [pack, game]);
   const session = runtime?.session;
   const sessionRef = useRef(session);
@@ -667,4 +677,9 @@ function TouchPad({ game, sitLabel }: { game: Game; sitLabel: string }) {
       </div>
     </div>
   );
+}
+
+/** A fixed random set by tests before the page loads (window.__demoRandom); undefined otherwise. */
+function testRandom(): (() => number) | undefined {
+  return (window as { __demoRandom?: () => number }).__demoRandom;
 }
