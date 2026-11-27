@@ -86,7 +86,8 @@ function planAnswer(text: string) {
     title: arabic ? 'حزمة تجريبية' : 'Test pack',
     subject: arabic ? 'ملاحظات' : 'notes',
     lessons: blocks.map((block, i) => {
-      const heading = /^#{1,3} +(.+)$/m.exec(block)?.[1]?.trim();
+      // The spaces and the title cannot overlap, so this stays fast on any input (CodeQL).
+      const heading = /^#{1,3}[ 	]+([^ 	].*)$/m.exec(block)?.[1]?.trim();
       return heading ?? `${arabic ? 'الدرس' : 'Lesson'} ${i + 1}`;
     }),
   };
