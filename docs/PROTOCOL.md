@@ -28,7 +28,11 @@ Open `ws://127.0.0.1:<port>/`. The first message must be `hello` (within 5 secon
   "protocol": "1",
   "role": "game",
   "token": "<token from hub.json>",
-  "integration": { "id": "hollow-knight", "name": "Hollow Knight mod", "version": "0.1.0" },
+  "integration": {
+    "id": "hollow-knight",
+    "name": "Hollow Knight mod",
+    "version": "0.1.0"
+  },
   "game": { "id": "hollow-knight", "name": "Hollow Knight" },
   "capabilities": {
     "events": ["player.died", "player.rested"],
@@ -56,16 +60,17 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 
 ### Standard events
 
-| Name                           | When                                                                 |
-| ------------------------------ | -------------------------------------------------------------------- |
-| `player.died`                  | The player died                                                      |
-| `player.rested`                | The player sat at a safe spot (a bench, a bed)                       |
-| `boss.started` / `boss.ended`  | A boss fight starts or ends                                          |
-| `scene.changed`                | The player moved to another room or level (`data.scene`)             |
-| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath  |
-| `loading.started`              | The game started loading (a room change): a good moment for a `fact` |
-| `npc.talked`                   | The player started talking to a character (`data.npc`)               |
-| `game.paused` / `game.resumed` | The game was paused or resumed                                       |
+| Name                           | When                                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `player.died`                  | The player died                                                                                                               |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                                                                                |
+| `player.recovered`             | The player got back what they lost at a death (Hollow Knight: beat their Shade). The question missed at that death comes back |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                                                                                   |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)                                                                      |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath                                                           |
+| `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                                          |
+| `npc.talked`                   | The player started talking to a character (`data.npc`)                                                                        |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                                                                                |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 
@@ -74,7 +79,12 @@ Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 The hub may ask the game for a reward:
 
 ```json
-{ "type": "effect", "id": "e-123", "name": "currency.grant", "params": { "amount": 50 } }
+{
+  "type": "effect",
+  "id": "e-123",
+  "name": "currency.grant",
+  "params": { "amount": 50 }
+}
 ```
 
 Apply it **on the game's main thread**, then answer:

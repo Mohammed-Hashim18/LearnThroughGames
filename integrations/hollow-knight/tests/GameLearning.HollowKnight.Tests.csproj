@@ -16,6 +16,7 @@
     <Compile Include="../src/CompanionMotion.cs" Link="CompanionMotion.cs" />
     <Compile Include="../src/CompanionFeel.cs" Link="CompanionFeel.cs" />
     <Compile Include="../src/CardLayout.cs" Link="CardLayout.cs" />
+    <Compile Include="../src/ShadeWatch.cs" Link="ShadeWatch.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

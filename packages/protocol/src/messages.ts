@@ -24,6 +24,8 @@ const Data = z.record(z.string(), z.unknown());
 export const StandardEvents = {
   playerDied: 'player.died',
   playerRested: 'player.rested',
+  /** The player got back what they lost at a death (Hollow Knight: beat their Shade). */
+  playerRecovered: 'player.recovered',
   bossStarted: 'boss.started',
   bossEnded: 'boss.ended',
   sceneChanged: 'scene.changed',

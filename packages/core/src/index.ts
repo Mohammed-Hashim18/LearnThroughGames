@@ -31,6 +31,7 @@ export {
   type Mechanic,
   type MechanicContext,
   NpcFacts,
+  SecondChance,
   TimedQuestions,
   WarmUp,
 } from './mechanics.ts';

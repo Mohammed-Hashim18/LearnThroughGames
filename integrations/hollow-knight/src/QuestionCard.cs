@@ -784,6 +784,7 @@ internal sealed class QuestionCard : MonoBehaviour
     {
         "player.died" => "title.died",
         "player.rested" => "title.bench",
+        "player.recovered" => "title.shade",
         "area.entered" => "title.area",
         "boss.started" => "title.boss",
         _ => "title.question",
@@ -816,6 +817,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["title.bench"] = ("عند المقعد", "At the bench"),
         ["title.area"] = ("أرض جديدة", "A new land"),
         ["title.boss"] = ("قبل المعركة", "Before the battle"),
+        ["title.shade"] = ("ما احتفظ به ظلّك", "What your Shade kept"),
         ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 

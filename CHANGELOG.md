@@ -7,6 +7,7 @@ What changed in each release, for players and contributors. The format follows [
 ### Added
 
 - **Learning check** in the main window: the same 5 questions before and after playing, the score each time and the change (e.g. 2/5 → 4/5), and anonymous results to copy. Saved per player.
+- **Second chance (the Shade keeps your mistake):** a question answered wrong (or put off) at a death comes back when the player gets back what they lost; in Hollow Knight, when they beat their Shade. New standard event `player.recovered`. Needs a real play-test.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
