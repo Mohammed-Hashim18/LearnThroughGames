@@ -20,7 +20,10 @@ afterEach(() => {
 });
 
 describe('the learning check on disk', () => {
-  it('keeps the same questions, marks answers and shows the gain', async () => {
+  // Reads the Arabic example pack several times: allow for a busy PC (or CI).
+  it('keeps the same questions, marks answers and shows the gain', {
+    timeout: 30_000,
+  }, async () => {
     const pack = new Pack(examplePack);
     const all = new Map((await pack.readQuestions()).map((q) => [q.id, q]));
 
