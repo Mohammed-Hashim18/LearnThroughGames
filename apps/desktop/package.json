@@ -13,7 +13,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "dist": "electron-vite build && electron-builder --win nsis --publish never",
     "e2e": "playwright test",
-    "render:companion": "tsx scripts/render-companion.tsx"
+    "render:companion": "tsx scripts/render-companion.tsx",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
@@ -22,7 +23,9 @@
     "@game-learning/core": "workspace:*",
     "@game-learning/hub": "workspace:*",
     "@game-learning/locales": "workspace:*",
+    "@game-learning/pipeline": "workspace:*",
     "@game-learning/protocol": "workspace:*",
+    "@game-learning/providers": "workspace:*",
     "@huggingface/transformers": "4.3.2",
     "@playwright/test": "^1.65.1",
     "@types/qrcode": "^1.5.6",

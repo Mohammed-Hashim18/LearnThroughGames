@@ -21,6 +21,8 @@ export interface HomeStatus {
   phones: number;
   /** A downloaded update waiting for a restart (its version). */
   updateReady?: string;
+  /** Packs made on this PC from notes ("Make a pack from my notes"), newest first. */
+  myPacks: { dir: string; title: string; questions: number; current: boolean }[];
 }
 
 export type HomeAction =
@@ -31,6 +33,9 @@ export type HomeAction =
   | 'choosePack'
   | 'sharePack'
   | 'openPackFile'
+  | 'makePack'
+  /** Study one of "My packs" (value: its folder). */
+  | 'usePack'
   | 'openLog'
   | 'quit'
   | 'player'

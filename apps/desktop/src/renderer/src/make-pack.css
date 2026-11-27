@@ -1,0 +1,175 @@
+.make-pack .lang-switch {
+  display: inline-flex;
+  gap: 0.4em;
+}
+.make-pack .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+}
+.make-pack .stack input[type="text"] {
+  min-width: 0;
+}
+.make-pack .inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.make-pack .inline.check {
+  padding: 8px 0;
+}
+.make-pack input.short {
+  min-width: 0;
+  width: 110px;
+}
+.make-pack .notes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.make-pack small {
+  color: #a7adbb;
+}
+.make-pack textarea {
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #eef0f4;
+  background: #1f232c;
+  border: 1px solid #3a4152;
+  border-radius: 8px;
+  padding: 10px 12px;
+  resize: vertical;
+  min-height: 180px;
+}
+.make-pack .count {
+  align-self: flex-end;
+}
+.make-pack .chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #1f232c;
+  border: 1px solid #3a4152;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.make-pack .chip button {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+}
+.make-pack .key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+}
+.make-pack .key input {
+  min-width: 0;
+}
+.make-pack .link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #8fb4ff;
+  text-decoration: underline;
+  font-size: inherit;
+}
+.make-pack .icon.ok {
+  color: #5fd08e;
+}
+.make-pack .callout {
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  background: #1c2433;
+  border: 1px solid #33425e;
+  font-size: 14px;
+}
+.make-pack .callout p {
+  margin: 4px 0 0;
+  color: #c9cfdb;
+}
+.make-pack .callout.warn {
+  background: #2e2419;
+  border-color: #6b4d24;
+}
+.make-pack .note.test {
+  color: #ffb454;
+}
+.make-pack .steps {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.make-pack .steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 16px;
+  color: #7d8494;
+}
+.make-pack .steps li.active {
+  color: #eef0f4;
+  font-weight: 700;
+}
+.make-pack .steps li.done {
+  color: #a7d8b9;
+}
+.make-pack .steps .detail {
+  display: block;
+  font-weight: normal;
+  font-size: 13px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.make-pack .spin {
+  animation: gl-spin 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .make-pack .spin {
+    animation: none;
+  }
+}
+@keyframes gl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.make-pack .pack-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.make-pack .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.make-pack .stats div {
+  background: #1f232c;
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 110px;
+  color: #a7adbb;
+  font-size: 14px;
+}
+.make-pack .stats b {
+  display: block;
+  font-size: 22px;
+  color: #eef0f4;
+}
+.make-pack .types,
+.make-pack .checks {
+  margin: 8px 0;
+  padding-inline-start: 22px;
+  line-height: 1.7;
+}

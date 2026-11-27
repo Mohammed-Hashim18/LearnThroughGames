@@ -15,6 +15,7 @@ import {
   Settings as SettingsIcon,
   Share2,
   Smartphone,
+  Sparkles,
   Star,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -190,10 +191,46 @@ export function HomeApp() {
         <button type="button" onClick={() => act('sharePack')}>
           <Share2 size="1em" aria-hidden className="icon" /> {t.sharePack}
         </button>
+        <button type="button" disabled={status.locked} onClick={() => act('makePack')}>
+          <Sparkles size="1em" aria-hidden className="icon" /> {t.makePack}
+          {lock}
+        </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
       </div>
+
+      {status.myPacks.length > 0 && (
+        <section className="my-packs" aria-labelledby="my-packs-title">
+          <h2 id="my-packs-title">{t.myPacks}</h2>
+          <p className="note">{t.myPacksNote}</p>
+          <ul>
+            {status.myPacks.map((p) => (
+              <li key={p.dir}>
+                <span dir="auto" className="title">
+                  {p.title}
+                </span>
+                <small>
+                  {p.questions} {t.questions}
+                </small>
+                {p.current ? (
+                  <span className="current">{t.studyingNow}</span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={status.locked}
+                    aria-label={`${t.studyThis}: ${p.title}`}
+                    onClick={() => act('usePack', p.dir)}
+                  >
+                    {t.studyThis}
+                    {lock}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <p className="note">
         <Lightbulb size="1em" aria-hidden className="icon" /> {t.inGame}

@@ -1,0 +1,190 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, extname, join } from 'node:path';
+import { PdfSource } from '@game-learning/pipeline/pdf';
+import { BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
+import {
+  type ChosenFile,
+  MAKE_PACK_IPC,
+  type MakePackRequest,
+  type MakePackResult,
+  type MakePackStatus,
+} from '../../shared/make-pack-bridge.ts';
+import { isTestMode, runMakePackJob, voiceAvailable } from './job.ts';
+import { KeyStore } from './key-store.ts';
+import { isInside } from './my-packs.ts';
+
+/** Notes files above this size are surely not notes (a pack takes up to about 36 pages). */
+const MAX_NOTES_CHARS = 200_000;
+const KEY_PAGE = 'https://aistudio.google.com/apikey';
+
+export interface MakePackDeps {
+  /** <configDir>/packs */
+  packsRoot: string;
+  /** <configDir>/gemini-key.bin (encrypted). */
+  keyFile: string;
+  language: () => 'ar' | 'en';
+  locked: () => boolean;
+  log: (message: string) => void;
+  /** Studies a pack: saves packDir and restarts the app. */
+  study: (dir: string) => void;
+  /** A pack was made (the main window lists it). */
+  onMade: () => void;
+  /** Sets up a window like the others (text size, font). */
+  prepare: (win: BrowserWindow) => void;
+  icon: string;
+}
+
+/**
+ * The "Make a pack from my notes" window and its IPC. The pipeline runs here, in the main
+ * process: its work is waiting on Google, so the windows stay responsive.
+ */
+export function setUpMakePack(deps: MakePackDeps): { open(): void } {
+  const keys = new KeyStore(deps.keyFile, safeStorage);
+  let win: BrowserWindow | undefined;
+  let pdfFile: string | undefined;
+  let job: AbortController | undefined;
+
+  const status = (): MakePackStatus => ({
+    language: deps.language(),
+    locked: deps.locked(),
+    key: keys.source(),
+    canSaveKey: keys.canSave(),
+    voice: voiceAvailable(process.env),
+    running: job !== undefined,
+    testMode: isTestMode(process.env),
+  });
+  const fromOurWindow = (event: Electron.IpcMainInvokeEvent) =>
+    win !== undefined && !win.isDestroyed() && event.sender.id === win.webContents.id;
+  const handle = (channel: string, handler: (...args: never[]) => unknown) =>
+    ipcMain.handle(channel, (event, ...args) => {
+      if (!fromOurWindow(event)) throw new Error('not allowed');
+      return (handler as (...a: unknown[]) => unknown)(...args);
+    });
+
+  handle(MAKE_PACK_IPC.status, () => status());
+  handle(MAKE_PACK_IPC.chooseFile, async (): Promise<ChosenFile | undefined> => {
+    if (!win) return undefined;
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openFile'],
+      filters: [{ name: 'Notes or PDF', extensions: ['md', 'markdown', 'txt', 'pdf'] }],
+    });
+    const file = result.filePaths[0];
+    if (result.canceled || !file) return undefined;
+    const name = basename(file);
+    if (extname(file).toLowerCase() === '.pdf') {
+      try {
+        const pages = (await PdfSource.open(file)).pageCount;
+        pdfFile = file;
+        return { kind: 'pdf', name, pages };
+      } catch {
+        return { kind: 'error', code: 'bad-file' };
+      }
+    }
+    try {
+      const text = readFileSync(file, 'utf8').replace(/^﻿/, '');
+      if (text.length > MAX_NOTES_CHARS) return { kind: 'error', code: 'too-long' };
+      pdfFile = undefined;
+      return { kind: 'text', name, text };
+    } catch {
+      return { kind: 'error', code: 'bad-file' };
+    }
+  });
+  handle(MAKE_PACK_IPC.saveKey, (key: string) => {
+    if (deps.locked()) return status();
+    try {
+      keys.save(String(key));
+      deps.log('make pack: Gemini key saved (encrypted)');
+    } catch {
+      // Not a key; the window says so.
+    }
+    return status();
+  });
+  handle(MAKE_PACK_IPC.clearKey, () => {
+    if (!deps.locked()) keys.clear();
+    deps.log('make pack: Gemini key removed');
+    return status();
+  });
+  handle(MAKE_PACK_IPC.start, async (request: MakePackRequest): Promise<MakePackResult> => {
+    if (deps.locked()) return { ok: false, code: 'locked' };
+    if (job) return { ok: false, code: 'running' };
+    const controller = new AbortController();
+    job = controller;
+    try {
+      const result = await runMakePackJob(
+        sanitize(request),
+        pdfFile,
+        { packsRoot: deps.packsRoot, keys, env: process.env, log: deps.log },
+        controller.signal,
+        (progress) => {
+          if (win && !win.isDestroyed()) win.webContents.send(MAKE_PACK_IPC.progress, progress);
+        },
+      );
+      if (result.ok) deps.onMade();
+      return result;
+    } finally {
+      job = undefined;
+    }
+  });
+  handle(MAKE_PACK_IPC.cancel, () => {
+    job?.abort();
+  });
+  handle(MAKE_PACK_IPC.study, (dir: string) => {
+    if (deps.locked()) return;
+    if (!isInside(deps.packsRoot, dir) || !existsSync(join(dir, 'pack.json'))) return;
+    deps.study(dir);
+  });
+  handle(MAKE_PACK_IPC.openFolder, (dir: string) => {
+    if (isInside(deps.packsRoot, dir)) void shell.openPath(dir);
+  });
+  handle(MAKE_PACK_IPC.getKeyPage, () => void shell.openExternal(KEY_PAGE));
+
+  return {
+    open() {
+      if (win && !win.isDestroyed()) {
+        win.show();
+        win.focus();
+        return;
+      }
+      win = new BrowserWindow({
+        width: 780,
+        height: 900,
+        autoHideMenuBar: true,
+        backgroundColor: '#14161c',
+        title: 'Game Learning: Make a pack',
+        icon: deps.icon,
+        webPreferences: {
+          preload: join(import.meta.dirname, '../preload/make-pack.cjs'),
+          contextIsolation: true,
+          sandbox: true,
+        },
+      });
+      deps.prepare(win);
+      // Closing the window stops a pack being made (nothing half-made is kept).
+      win.on('closed', () => {
+        job?.abort();
+        win = undefined;
+        pdfFile = undefined;
+      });
+      if (process.env.ELECTRON_RENDERER_URL) {
+        void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/make-pack.html`);
+      } else {
+        void win.loadFile(join(import.meta.dirname, '../renderer/make-pack.html'));
+      }
+    },
+  };
+}
+
+/** The form comes from our own page, but its values still get checked. */
+function sanitize(request: MakePackRequest): MakePackRequest {
+  const grade = Number(request.grade);
+  return {
+    title: String(request.title ?? '').slice(0, 80),
+    language: request.language === 'ar' ? 'ar' : 'en',
+    ...(Number.isInteger(grade) && grade >= 1 && grade <= 12 ? { grade } : {}),
+    ...(request.ageRange ? { ageRange: String(request.ageRange).slice(0, 20) } : {}),
+    notes: String(request.notes ?? '').slice(0, MAX_NOTES_CHARS),
+    usePdf: request.usePdf === true,
+    ...(request.key ? { key: String(request.key) } : {}),
+    voice: request.voice === true,
+  };
+}

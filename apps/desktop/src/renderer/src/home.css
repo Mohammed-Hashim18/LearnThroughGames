@@ -120,3 +120,31 @@
   font-size: 16px;
   margin: 4px 0 10px;
 }
+/* "My packs": packs made from the player's notes. */
+.home .my-packs ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home .my-packs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1f232c;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.home .my-packs .title {
+  font-weight: 700;
+}
+.home .my-packs small {
+  color: #a7adbb;
+  margin-inline-end: auto;
+}
+.home .my-packs .current {
+  color: #5fd08e;
+  font-size: 14px;
+}
