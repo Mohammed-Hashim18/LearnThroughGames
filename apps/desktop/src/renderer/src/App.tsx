@@ -36,6 +36,7 @@ import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
 import { useCompanion } from './useCompanion.ts';
+import { playVoice } from './voice/quiet.ts';
 import { useVoice, type VoiceState, type VoiceTarget } from './voice/useVoice.ts';
 
 declare global {
@@ -121,7 +122,7 @@ export function App() {
           setGameQuestion({ challenge: message, removedChoices: [] });
           voice.current?.pause();
           voice.current = message.audioUrl ? new Audio(message.audioUrl) : null;
-          voice.current?.play().catch(() => {});
+          if (voice.current) playVoice(voice.current);
           return;
         }
         if (message.type === 'challenge') setCard({ kind: 'challenge', challenge: message });
@@ -474,7 +475,7 @@ function ChallengeCard(props: {
     if (!challenge.audioUrl) return;
     const player = new Audio(challenge.audioUrl);
     audio.current = player;
-    player.play().catch(() => {});
+    playVoice(player);
     return () => {
       player.pause();
       audio.current = null;
@@ -501,7 +502,7 @@ function ChallengeCard(props: {
   const replay = () => {
     if (!audio.current) return;
     audio.current.currentTime = 0;
-    audio.current.play().catch(() => {});
+    playVoice(audio.current);
   };
 
   return (

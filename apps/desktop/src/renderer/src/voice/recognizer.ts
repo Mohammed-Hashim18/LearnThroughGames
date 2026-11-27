@@ -156,7 +156,12 @@ export function recordSpeech(options: RecordOptions = {}): {
     const [context, stream] = await Promise.all([
       audioGraph(),
       navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          // Whisper copes with noise itself; Chromium's noise suppression can cut soft words.
+          noiseSuppression: false,
+        },
       }),
     ]);
     await context.resume();

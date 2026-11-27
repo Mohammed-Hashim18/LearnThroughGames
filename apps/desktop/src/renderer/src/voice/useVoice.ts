@@ -2,6 +2,7 @@ import { canAnswerByVoice, matchSpokenAnswer } from '@game-learning/core/voice';
 import type { Answer, ChallengeMessage } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { VoiceConfig, VoiceDownload } from '../../../shared/bridge.ts';
+import { hush, unhush } from './quiet.ts';
 import { audioGraph, Recognizer, recordSpeech } from './recognizer.ts';
 
 /** The question voice answers go to, with the choices a hint removed. */
@@ -126,6 +127,9 @@ export function useVoice(
         if (!engine) return;
         if (!engine.ready) setState((s) => ({ ...s, phase: 'loading', language }));
         await engine.warm();
+        // The question being read aloud stops first: the microphone must hear only the player.
+        await hush();
+        const pressed = performance.now();
         setState((s) => ({ ...s, phase: 'listening', heard: undefined, language }));
         // Head start: at the first short pause, recognition starts on what was said so far.
         // If the player says nothing more, that result is the answer, so most of the
@@ -148,6 +152,7 @@ export function useVoice(
         const { samples, speech } = await take.done.finally(() => {
           recording.current = undefined;
         });
+        const ended = performance.now();
         if (!speech) {
           setState((s) => ({ ...s, phase: 'missed', heard: undefined }));
           return;
@@ -159,6 +164,12 @@ export function useVoice(
           await head?.text.catch(() => {});
           transcript = (await engine.transcribe(samples, language)).text;
         }
+        const ms = (t: number) => Math.round(t);
+        console.info(
+          `voice: heard "${transcript}" (${(samples.length / 16_000).toFixed(1)} s of audio; ` +
+            `recording ${ms(ended - pressed)} ms, then recognised in ${ms(performance.now() - ended)} ms, ` +
+            `${engine.device ?? '?'})`,
+        );
       }
       // The question may have been answered another way meanwhile.
       if (target.current?.challenge.id !== question.challenge.id) {
@@ -179,6 +190,7 @@ export function useVoice(
       console.warn('voice answer failed', error);
       setState((s) => ({ ...s, phase: 'error', language }));
     } finally {
+      unhush();
       busy.current = false;
     }
   }, [config.enabled, target, send]);

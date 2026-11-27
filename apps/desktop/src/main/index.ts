@@ -1047,6 +1047,10 @@ app.whenReady().then(async () => {
   voiceSettings = settings;
   const overlay = createOverlay();
   limitMicrophone(overlay);
+  // Voice answers report what was heard and how long it took (no audio, only these lines).
+  overlay.webContents.on('console-message', (event) => {
+    if (event.message.startsWith('voice: ')) log(event.message);
+  });
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
     allowDownload: () => voiceSettings.voiceAnswers,
