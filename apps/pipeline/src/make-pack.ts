@@ -10,7 +10,7 @@ import type { LlmProvider, TtsProvider } from '@game-learning/providers';
 import { z } from 'zod';
 import { DEFAULT_LADDERS, languageName, type ModelLadders, type StepContext } from './context.ts';
 import { splitNotes } from './notes.ts';
-import { readOwnAiAnswer } from './own-ai.ts';
+import { readOwnAiAnswer, readOwnAiReview } from './own-ai.ts';
 import { PdfSource } from './pdf.ts';
 import { renderLesson } from './render.ts';
 import { audio } from './steps/audio.ts';
@@ -222,6 +222,8 @@ export interface PackFromAnswerOptions {
   notes: string;
   /** What the person's own AI answered (see own-ai.ts). */
   answer: string;
+  /** Optional: a second AI chat's review of the questions (see ownAiReviewPrompt). */
+  review?: string;
   tts?: TtsProvider;
   signal?: AbortSignal;
   onEvent?: (event: MakePackEvent) => void;
@@ -242,7 +244,7 @@ const NO_AI = new Proxy({} as LlmProvider, {
  */
 export async function packFromAnswer(
   options: PackFromAnswerOptions,
-): Promise<MakePackSummary & { skipped: string[] }> {
+): Promise<MakePackSummary & { skipped: string[]; reviewRemoved: number }> {
   const started = Date.now();
   const emit = options.onEvent ?? (() => {});
   let phase: Phase = 'read';
@@ -306,8 +308,33 @@ export async function packFromAnswer(
         await pack.writeLesson(lesson, renderLesson(lesson, options.language));
       }
     });
+    let reviewRemoved = 0;
     await step('questions', async () => {
-      await pack.writeQuestions(made.questions);
+      let kept = made.questions;
+      if (options.review?.trim()) {
+        // A second opinion: serious problems are taken out, the others kept as notes.
+        const review = readOwnAiReview(options.review, made.questions);
+        if (!review.ok) throw new MakePackError('bad-answer', `review: ${review.problem}`);
+        const serious = new Set(
+          review.issues.filter((i) => i.severity === 'high').map((i) => i.questionId),
+        );
+        kept = made.questions.filter((q) => !serious.has(q.id));
+        reviewRemoved = made.questions.length - kept.length;
+        await pack.writeCoverage({
+          totalFacts: 0,
+          coveredFacts: 0,
+          missingFactIds: [],
+          unknownFactIds: [],
+          issues: [],
+          questionIssues: review.issues,
+        });
+        base.log(
+          `second opinion: ${review.issues.length} note(s), ${reviewRemoved} question(s) taken out`,
+        );
+      }
+      if (kept.length < MIN_QUESTIONS)
+        throw new MakePackError('too-few', 'not enough good questions');
+      await pack.writeQuestions(kept);
       await balance(ctx);
       if (made.skipped.length)
         base.log(`left out ${made.skipped.length} question(s): ${made.skipped.join('; ')}`);
@@ -321,7 +348,7 @@ export async function packFromAnswer(
       made.skipped.length,
       Date.now() - started,
     );
-    return { ...summary, skipped: made.skipped };
+    return { ...summary, skipped: made.skipped, reviewRemoved };
   } catch (error) {
     await rm(options.dir, { recursive: true, force: true }).catch(() => {});
     throw options.signal?.aborted ? new MakePackError('cancelled') : toMakePackError(error);

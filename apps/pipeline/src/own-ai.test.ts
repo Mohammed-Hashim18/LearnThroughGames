@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type MakePackError, packFromAnswer } from './make-pack.ts';
-import { extractJson, ownAiNotesFit, ownAiPrompt, readOwnAiAnswer } from './own-ai.ts';
+import {
+  extractJson,
+  ownAiNotesFit,
+  ownAiPrompt,
+  ownAiReviewPrompt,
+  readOwnAiAnswer,
+  readOwnAiReview,
+} from './own-ai.ts';
 
 const notes = `## Water
 The sun warms the water in seas and rivers, and the water evaporates into vapour.
@@ -195,5 +202,62 @@ describe('use your own AI: writing the pack', () => {
       packFromAnswer({ dir: packDir, id: 'broken', language: 'en', notes, answer: 'no json here' }),
     ).rejects.toMatchObject({ code: 'bad-answer' } satisfies Partial<MakePackError>);
     expect(new Pack(packDir).has('pack.json')).toBe(false);
+  });
+});
+
+describe('use your own AI: a second opinion', () => {
+  const read = readOwnAiAnswer(pasted, 'en');
+  if (!read.ok) throw new Error('the test answer must read');
+  const { questions } = read.pack;
+  const review = JSON.stringify({
+    issues: [
+      { questionId: 'u1-l2-q01', kind: 'wrong-answer', problem: 'Snow too.', severity: 'high' },
+      { questionId: 'u1-l1-q02', kind: 'confusing', problem: 'Say "tiny".', severity: 'low' },
+      { questionId: 'u9-l9-q99', kind: 'wrong-answer', problem: 'Not ours.', severity: 'high' },
+      { questionId: 'u1-l1-q01', kind: 'made-up kind', problem: '?', severity: 'high' },
+    ],
+  });
+
+  it('the review prompt has the rules, the notes and the answer keys', () => {
+    const prompt = ownAiReviewPrompt(notes, questions);
+    expect(prompt).toContain('"several-right"');
+    expect(prompt).toContain('The sun warms the water');
+    expect(prompt).toContain('u1-l2-q01');
+    expect(prompt).toContain('accepted answers: rain');
+  });
+
+  it('reads the problems about our questions only', () => {
+    const result = readOwnAiReview(
+      `Here it is:
+${review}`,
+      questions,
+    );
+    expect(result).toMatchObject({ ok: true });
+    if (!result.ok) return;
+    expect(result.issues.map((i) => i.questionId)).toEqual(['u1-l2-q01', 'u1-l1-q02']);
+    expect(readOwnAiReview('No problems found!', questions)).toMatchObject({ problem: 'no-json' });
+  });
+
+  it('takes out the questions with a serious problem and keeps the notes', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gl-own-ai-'));
+    try {
+      const summary = await packFromAnswer({
+        dir: join(dir, 'water'),
+        id: 'water',
+        language: 'en',
+        notes,
+        answer: pasted,
+        review,
+      });
+      expect(summary).toMatchObject({
+        questions: 4,
+        reviewRemoved: 1,
+        questionIssues: { high: 1, low: 1 },
+      });
+      const kept = await new Pack(join(dir, 'water')).readQuestions();
+      expect(kept.map((q) => q.id)).not.toContain('u1-l2-q01');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

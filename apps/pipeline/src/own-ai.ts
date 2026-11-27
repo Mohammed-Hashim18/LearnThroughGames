@@ -1,5 +1,12 @@
-import { type Fact, type Lesson, Question, SectionKind } from '@game-learning/content';
+import {
+  type Fact,
+  type Lesson,
+  Question,
+  QuestionIssue,
+  SectionKind,
+} from '@game-learning/content';
 import { z } from 'zod';
+import { questionsAsText, REVIEW_SYSTEM } from './prompts.ts';
 
 /**
  * "Use your own AI": no key. The app gives the person one prompt (their notes and the exact
@@ -319,4 +326,56 @@ export function readOwnAiAnswer(text: string, language: 'ar' | 'en'): OwnAiRead 
       skipped,
     },
   };
+}
+
+// ── A second opinion ───────────────────────────────────────────────────────────
+
+/**
+ * The review prompt for a second AI chat (better a different one than the one that wrote the
+ * questions): the pipeline's own review rules, the notes, and the questions with their answer
+ * keys. Its answer lists the problems by question id; serious ones are taken out of the pack.
+ */
+export function ownAiReviewPrompt(notes: string, questions: Question[]): string {
+  return `${REVIEW_SYSTEM}
+Check against the notes below (they are the only source of truth).
+
+Answer with ONLY the JSON, nothing before or after it, in exactly this shape:
+{ "issues": [ { "questionId": "u1-l1-q03", "kind": "wrong-answer", "problem": "…", "severity": "high" } ] }
+("kind" is one of: wrong-answer, several-right, not-answerable, confusing; "severity" is high or low.)
+
+## Notes
+"""
+${notes.trim()}
+"""
+
+## Questions
+${questionsAsText(questions)}`;
+}
+
+export type OwnAiReviewRead =
+  | { ok: true; issues: QuestionIssue[] }
+  | { ok: false; problem: OwnAiProblem; detail: string };
+
+/** Reads the second opinion; issues about questions that are not in the pack are dropped. */
+export function readOwnAiReview(text: string, questions: Question[]): OwnAiReviewRead {
+  if (!text.trim()) return { ok: false, problem: 'empty', detail: '' };
+  let raw: unknown;
+  try {
+    raw = extractJson(text);
+  } catch (error) {
+    const noJson = error instanceof SyntaxError && error.message === 'no-json';
+    return noJson
+      ? { ok: false, problem: 'no-json', detail: '' }
+      : { ok: false, problem: 'bad-json', detail: String((error as Error).message).slice(0, 160) };
+  }
+  const list = z.object({ issues: z.array(z.unknown()) }).safeParse(raw);
+  if (!list.success) {
+    return { ok: false, problem: 'wrong-shape', detail: describe(list.error.issues[0], 'issues') };
+  }
+  const known = new Set(questions.map((q) => q.id));
+  const issues = list.data.issues.flatMap((item) => {
+    const issue = QuestionIssue.safeParse(item);
+    return issue.success && known.has(issue.data.questionId) ? [issue.data] : [];
+  });
+  return { ok: true, issues };
 }

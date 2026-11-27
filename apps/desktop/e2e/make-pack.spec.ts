@@ -212,6 +212,7 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
     questions: [
       { type: 'true-false', facts: [1], prompt: 'The sun makes water evaporate.', answer: true },
       { type: 'true-false', facts: [2], prompt: 'Clouds are made of smoke.', answer: false },
+      { type: 'true-false', facts: [2], prompt: 'Clouds float in the sky.', answer: true },
       {
         type: 'typed',
         facts: [1],
@@ -233,6 +234,21 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
     '1 question(s) will be left out',
   );
   await dialog.screenshot({ path: join(shots, 'own-ai-en.png'), fullPage: true });
+
+  // Optional second opinion: the check prompt lists the questions with their answer keys.
+  await dialog.getByText('3. Optional: a second opinion from another AI').click();
+  await dialog.getByRole('button', { name: 'Copy the check prompt' }).click();
+  const check = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(check).toContain('u1-l1-q01');
+  expect(check).toContain('answer key: true');
+  await dialog.getByLabel("Paste the checking AI's answer here").fill(
+    JSON.stringify({
+      issues: [
+        { questionId: 'u1-l1-q01', kind: 'confusing', problem: 'Unclear.', severity: 'high' },
+      ],
+    }),
+  );
+  await expect(dialog.getByText(/1 serious problem\(s\)/)).toBeVisible();
   await make.click();
 
   await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
@@ -240,6 +256,9 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
   });
   await expect(dialog.getByText(/1 question\(s\) were left out/)).toBeVisible();
   await expect(dialog.getByText(/Made by your own AI in one step/)).toBeVisible();
+  await expect(
+    dialog.getByText(/1 question\(s\) were taken out after the second opinion/),
+  ).toBeVisible();
   await dialog.screenshot({ path: join(shots, 'own-ai-result-en.png') });
   await expect(main.locator('.my-packs').getByText('The water cycle')).toBeVisible();
 });
