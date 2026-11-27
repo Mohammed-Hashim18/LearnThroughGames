@@ -1,4 +1,13 @@
 export {
+  CHECK_SIZE,
+  type CheckFile,
+  type CheckResult,
+  type CheckSummary,
+  checkReport,
+  pickCheckQuestions,
+  summarizeChecks,
+} from './check.ts';
+export {
   Engine,
   type EngineOptions,
   knowledgeMultiplier,

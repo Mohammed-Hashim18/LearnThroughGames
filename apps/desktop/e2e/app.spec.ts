@@ -84,6 +84,30 @@ test('the main window opens with the pack and no game', async () => {
   await expect(main.getByText(/No game yet/)).toBeVisible();
 });
 
+test('the learning check: 5 questions, a score, then the change after a second check', async () => {
+  const main = await windowTitled('Game Learning');
+  const check = main.getByTestId('learning-check');
+  await expect(check).toContainText('Learning check');
+  for (let round = 0; round < 2; round++) {
+    await check.getByTestId('check-start').click();
+    for (let n = 0; n < 5; n++) {
+      const question = check.getByTestId('check-question');
+      await expect(question).toContainText(`Question ${n + 1} of 5`);
+      // First check: "I don't know" every time; second: the first choice.
+      if (round === 0) await question.getByRole('button', { name: "I don't know" }).click();
+      else await question.locator('.check-choices button').first().click();
+    }
+    await expect(check.getByTestId('check-result')).toContainText('of 5 right');
+  }
+  await expect(check.getByTestId('check-result')).toContainText('First time 0/5');
+  // Saved in this player's folder (the test's home).
+  const saved = JSON.parse(
+    readFileSync(join(home, 'checks', 'example-solar-system.json'), 'utf8'),
+  ) as { questionIds: string[]; results: unknown[] };
+  expect(saved.questionIds).toHaveLength(5);
+  expect(saved.results).toHaveLength(2);
+});
+
 test('the settings window opens from the main window', async () => {
   const main = await windowTitled('Game Learning');
   await main.getByRole('button', { name: /Settings/ }).click();
