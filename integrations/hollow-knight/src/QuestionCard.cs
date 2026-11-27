@@ -56,6 +56,9 @@ internal sealed class QuestionCard : MonoBehaviour
 
     // Hints: how many are left, wrong choices greyed out, and the latest clue.
     private int _hintsLeft;
+    // "I'm sure": said before answering; the note shown with the result.
+    private bool _sure;
+    private string _sureNote = "";
     private bool _hintAsked;
     private readonly HashSet<int> _removed = new();
     private string _clue = "";
@@ -211,6 +214,7 @@ internal sealed class QuestionCard : MonoBehaviour
         _timeLimit = (float?)message["timeLimitSeconds"] ?? 0f;
         _hintsLeft = (int?)message["hints"] ?? 0;
         _hintAsked = false;
+        _sure = false;
         _removed.Clear();
         _clue = "";
         _layoutFor = -1;
@@ -293,7 +297,10 @@ internal sealed class QuestionCard : MonoBehaviour
     private void ShowFeedback(JObject message)
     {
         _correct = (bool?)message["correct"] ?? false;
-        _verdict = _correct ? Word("right") : (bool?)message["timedOut"] == true ? Word("timeUp") : Word("wrong");
+        var timedOut = (bool?)message["timedOut"] == true;
+        _verdict = _correct ? Word("right") : timedOut ? Word("timeUp") : Word("wrong");
+        var sureKey = SureChoice.FeedbackKey((bool?)message["sure"] == true, _correct, timedOut);
+        _sureNote = sureKey == null ? "" : Word(sureKey);
         _answerText = _correct ? "" : Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
         _explanation = (string?)message["explanation"] ?? "";
         // After a wrong answer: the memory tip, when the hub sends one (and a little more time to read it).
@@ -340,6 +347,12 @@ internal sealed class QuestionCard : MonoBehaviour
                 return;
             }
         }
+        if (_challengeId != null && !_waiting && (Input.GetKeyDown(KeyCode.S) || Pressed(a => a.quickCast)))
+        {
+            _sure = !_sure;
+            _layoutFor = -1;
+            return;
+        }
         if (_hintsLeft > 0 && !_hintAsked && _challengeId != null && (Pressed(a => a.dash) || Input.GetKeyDown(KeyCode.H)))
         {
             _hintAsked = true; // one request at a time; the hub's reply says how many are left
@@ -383,7 +396,7 @@ internal sealed class QuestionCard : MonoBehaviour
             _waiting = true;
             _hub!.SendAnswer(_challengeId, _slots == null
                 ? new JObject { ["kind"] = "order", ["items"] = new JArray(_picked.ToArray()) }
-                : new JObject { ["kind"] = "pairs", ["right"] = new JArray(_picked.ToArray()) });
+                : new JObject { ["kind"] = "pairs", ["right"] = new JArray(_picked.ToArray()) }, _sure);
             return;
         }
         _selected = index;
@@ -391,7 +404,7 @@ internal sealed class QuestionCard : MonoBehaviour
         var answer = _trueFalse
             ? new JObject { ["kind"] = "boolean", ["value"] = index == 0 }
             : new JObject { ["kind"] = "choice", ["index"] = index };
-        _hub!.SendAnswer(_challengeId, answer);
+        _hub!.SendAnswer(_challengeId, answer, _sure);
     }
 
     private void Close(string? reason)
@@ -744,6 +757,7 @@ internal sealed class QuestionCard : MonoBehaviour
             {
                 _titleLines.AddRange(Wrap(_verdict, inner, titleKind, CardLayout.VerdictSize));
                 if (_answerText.Length > 0) _answerLines.AddRange(Wrap(_answerText, inner, bodyKind, CardLayout.PromptSize - 2));
+                if (_sureNote.Length > 0) _answerLines.AddRange(Wrap(_sureNote, inner, bodyKind, CardLayout.PromptSize - 2));
                 if (_explanation.Length > 0) _bodyLines.AddRange(Wrap(_explanation, inner, bodyKind, CardLayout.BodySize));
                 if (_tip.Length > 0)
                 {
@@ -774,6 +788,8 @@ internal sealed class QuestionCard : MonoBehaviour
         _hintLines.AddRange(Wrap(Word(_sequence ? "hintPick" : "hint"), inner, bodyKind, CardLayout.SmallSize));
         // Its own line: Latin key names inside an Arabic sentence come out jumbled.
         if (_hintsLeft > 0) _hintLines.AddRange(Wrap(Word("hintKey").Replace("{n}", _hintsLeft.ToString()), inner, bodyKind, CardLayout.SmallSize));
+        var sureKey = SureChoice.PromptKey(_sure, _waiting);
+        if (sureKey != null) _hintLines.AddRange(Wrap(Word(sureKey), inner, bodyKind, CardLayout.SmallSize));
         var choiceWidth = CardLayout.ChoiceTextWidth(width, s);
         // The number (the key that answers it) is drawn beside the text, in its own column.
         foreach (var choice in _choices) _choiceLines.Add(Wrap(choice, choiceWidth, bodyKind, CardLayout.ChoiceSize));
@@ -816,6 +832,11 @@ internal sealed class QuestionCard : MonoBehaviour
         ["title.bench"] = ("عند المقعد", "At the bench"),
         ["title.area"] = ("أرض جديدة", "A new land"),
         ["title.boss"] = ("قبل المعركة", "Before the battle"),
+        // "I'm sure" (S or quick cast). Latin key names on their own words, as with hintKey.
+        ["sureOff"] = ("متأكد؟ اضغط S أو الإلقاء السريع: الصحيحة تكسب الضعف", "Sure? Press S or Quick Cast: right earns double"),
+        ["sureOn"] = ("أنت متأكد: الصحيحة بالضعف (S للتراجع)", "You're sure: right earns double (S to undo)"),
+        ["sureRight"] = ("كنت متأكدًا وأصبت: المكافأة مضاعفة!", "You were sure, and right: double reward!"),
+        ["sureWrong"] = ("كنت متأكدًا، فهذه تستحق نظرة ثانية.", "You were sure, so this one is worth a second look."),
         ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 

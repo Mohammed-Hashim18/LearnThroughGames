@@ -22,7 +22,8 @@ Install
 4. Start Hollow Knight (any screen mode).
 5. Die. A question appears. Answer with keys 1-4, or choose with Up/Down
    and press Jump. Attack = answer later. Dash or H = hint (when hints
-   are on). (Your own game controls.)
+   are on). S or Quick Cast before answering = "I'm sure" (right
+   earns double). (Your own game controls.)
 
 Arabic on the question card uses the Amiri font (SIL Open Font License 1.1,
 included in GameLearning.dll; its license is Amiri-OFL.txt in this zip).

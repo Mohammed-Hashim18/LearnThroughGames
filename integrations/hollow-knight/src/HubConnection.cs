@@ -106,8 +106,13 @@ internal sealed class HubConnection
     /// <summary>The same messages plus "reward", for the companion to react to.</summary>
     public bool TryDequeueCompanion(out JObject message) => _companionInbox.TryDequeue(out message);
 
-    public void SendAnswer(string challengeId, JObject answer) =>
-        Send(new JObject { ["type"] = "answer", ["challengeId"] = challengeId, ["answer"] = answer });
+    /// <param name="sure">The player said "I'm sure" (sent only when true).</param>
+    public void SendAnswer(string challengeId, JObject answer, bool sure = false)
+    {
+        var message = new JObject { ["type"] = "answer", ["challengeId"] = challengeId, ["answer"] = answer };
+        if (sure) message["sure"] = true;
+        Send(message);
+    }
 
     public void SendBreakSkip(string breakId) =>
         Send(new JObject { ["type"] = "break.skip", ["breakId"] = breakId });
