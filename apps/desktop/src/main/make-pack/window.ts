@@ -1,9 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
+import { ownAiNotesFit, ownAiPrompt, readOwnAiAnswer } from '@game-learning/pipeline/own-ai';
 import { PdfSource } from '@game-learning/pipeline/pdf';
-import { BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron';
+import { BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
 import {
+  type AnswerCheck,
   type ChosenFile,
+  type CopyPromptResult,
   MAKE_PACK_IPC,
   type MakePackRequest,
   type MakePackResult,
@@ -16,6 +19,8 @@ import { isInside } from './my-packs.ts';
 /** Notes files above this size are surely not notes (a pack takes up to about 36 pages). */
 const MAX_NOTES_CHARS = 200_000;
 const KEY_PAGE = 'https://aistudio.google.com/apikey';
+/** A pasted AI answer above this size is not a pack for one set of notes. */
+const MAX_ANSWER_CHARS = 1_000_000;
 
 export interface MakePackDeps {
   /** <configDir>/packs */
@@ -137,6 +142,34 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
     if (isInside(deps.packsRoot, dir)) void shell.openPath(dir);
   });
   handle(MAKE_PACK_IPC.getKeyPage, () => void shell.openExternal(KEY_PAGE));
+  handle(MAKE_PACK_IPC.copyPrompt, (request: MakePackRequest): CopyPromptResult => {
+    const r = sanitize(request);
+    const fit = ownAiNotesFit(r.notes);
+    if (fit !== 'ok') return { ok: false, code: fit };
+    const audience: { grade?: number; ageRange?: string } = {};
+    if (r.grade !== undefined) audience.grade = r.grade;
+    if (r.ageRange) audience.ageRange = r.ageRange;
+    clipboard.writeText(
+      ownAiPrompt({ notes: r.notes, language: r.language, title: r.title, audience }),
+    );
+    deps.log('make pack: prompt copied for the own-AI mode');
+    return { ok: true, words: r.notes.split(/\s+/).filter(Boolean).length };
+  });
+  handle(MAKE_PACK_IPC.checkAnswer, (answer: string, language: string): AnswerCheck => {
+    const read = readOwnAiAnswer(
+      String(answer ?? '').slice(0, MAX_ANSWER_CHARS),
+      language === 'ar' ? 'ar' : 'en',
+    );
+    if (!read.ok) return read;
+    const { facts, lessons, questions, skipped } = read.pack;
+    return {
+      ok: true,
+      facts: facts.length,
+      lessons: lessons.length,
+      questions: questions.length,
+      leftOut: skipped,
+    };
+  });
 
   return {
     open() {
@@ -186,5 +219,8 @@ function sanitize(request: MakePackRequest): MakePackRequest {
     usePdf: request.usePdf === true,
     ...(request.key ? { key: String(request.key) } : {}),
     voice: request.voice === true,
+    ...(request.mode === 'own-ai'
+      ? { mode: 'own-ai' as const, answer: String(request.answer ?? '').slice(0, MAX_ANSWER_CHARS) }
+      : {}),
   };
 }

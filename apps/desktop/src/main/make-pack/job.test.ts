@@ -162,4 +162,50 @@ describe('checkGeminiKey', () => {
     expect(url).not.toContain(KEY);
     expect((init?.headers ?? {}) as Record<string, string>).toEqual({ 'x-goog-api-key': KEY });
   });
+
+  it('"use your own AI": makes a pack from a pasted answer, with no key and no AI call', async () => {
+    const llm = new FakeLlm();
+    const askText = vi.spyOn(llm, 'generateText');
+    const askJson = vi.spyOn(llm, 'generateJson');
+    const { deps } = setup({ llm, checkKey: () => Promise.reject(new Error('no key check')) });
+    const answer = JSON.stringify({
+      title: 'Plants',
+      facts: [
+        { lesson: 1, text: 'Plants need water to grow.' },
+        { lesson: 1, text: 'Flowers make seeds.' },
+      ],
+      lessons: [
+        { title: 'Plants', sections: [{ kind: 'explain', body: 'Plants…', facts: [1, 2] }] },
+      ],
+      questions: [
+        { type: 'true-false', facts: [1], prompt: 'Plants need water.', answer: true },
+        { type: 'true-false', facts: [2], prompt: 'Roots make seeds.', answer: false },
+        { type: 'typed', facts: [2], prompt: 'Flowers make …?', answers: ['seeds'] },
+      ],
+    });
+    const result = await runMakePackJob(
+      request({ mode: 'own-ai', answer }),
+      undefined,
+      deps,
+      new AbortController().signal,
+      () => {},
+    );
+    expect(result).toMatchObject({ ok: true, summary: { facts: 2, questions: 3 } });
+    expect(askText).not.toHaveBeenCalled();
+    expect(askJson).not.toHaveBeenCalled();
+    expect(deps.keys.source()).toBe('none');
+  });
+
+  it('"use your own AI": an unusable answer is explained and nothing is kept', async () => {
+    const { deps } = setup();
+    const result = await runMakePackJob(
+      request({ mode: 'own-ai', answer: 'Sorry, I cannot do that.' }),
+      undefined,
+      deps,
+      new AbortController().signal,
+      () => {},
+    );
+    expect(result).toEqual({ ok: false, code: 'bad-answer' });
+    expect(existsSync(deps.packsRoot) ? readdirSync(deps.packsRoot) : []).toEqual([]);
+  });
 });

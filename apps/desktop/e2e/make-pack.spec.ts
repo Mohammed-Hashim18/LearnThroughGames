@@ -82,6 +82,9 @@ test('make a pack from notes, see it in My packs, and study it', async () => {
 
   const dialog = await windowTitled('Game Learning: Make a pack');
   await expect(dialog.getByRole('heading', { name: 'Make a pack from my notes' })).toBeVisible();
+  // "Your own AI" is the default; this test uses the app's AI steps (a fake AI in test mode).
+  await expect(dialog.getByRole('radio', { name: /Your own AI/ })).toBeChecked();
+  await dialog.getByRole('radio', { name: /A Gemini key/ }).check();
   await expect(dialog.getByText(/sent to Google Gemini/)).toBeVisible();
   const make = dialog.getByRole('button', { name: 'Make it' });
   await expect(make).toBeDisabled();
@@ -139,6 +142,7 @@ test('the dialog in Arabic is right to left, and makes an Arabic pack', async ()
   await main.getByRole('button', { name: /اصنع حزمة من ملاحظاتي/ }).click();
   const dialog = await windowTitled('Game Learning: Make a pack');
   await expect(dialog.locator('main.make-pack')).toHaveAttribute('dir', 'rtl');
+  await dialog.getByRole('radio', { name: /مفتاح Gemini/ }).check();
   await dialog.getByLabel('ملاحظاتك').fill(ARABIC);
   await dialog.screenshot({ path: join(shots, 'dialog-ar.png') });
   await dialog.getByRole('button', { name: 'اصنعها' }).click();
@@ -150,6 +154,78 @@ test('the dialog in Arabic is right to left, and makes an Arabic pack', async ()
   await dialog.screenshot({ path: join(shots, 'result-ar.png') });
   await expect(main.locator('.my-packs li')).toHaveCount(1);
   await main.screenshot({ path: join(shots, 'main-my-packs-ar.png'), fullPage: true });
+});
+
+test('"use your own AI": copy the prompt, paste the answer, make the pack (no key)', async () => {
+  await launch();
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Make a pack from my notes/ }).click();
+  const dialog = await windowTitled('Game Learning: Make a pack');
+  await expect(dialog.getByText(/The app sends nothing/)).toBeVisible();
+  await dialog.getByLabel('Pack title (optional)').fill('The water cycle');
+  await dialog.getByRole('button', { name: 'English' }).click();
+  await dialog.getByLabel('Your notes').fill(NOTES);
+
+  // The prompt goes to the clipboard, with the notes and the answer format in it.
+  await dialog.getByRole('button', { name: 'Copy the prompt' }).click();
+  await expect(dialog.getByText(/Copied!/)).toBeVisible();
+  const prompt = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(prompt).toContain(NOTES.split('\n')[1]);
+  expect(prompt).toContain('Answer with ONLY the JSON');
+
+  const make = dialog.getByRole('button', { name: 'Make it' });
+  const answerBox = dialog.getByLabel(/Paste the AI's whole answer/);
+  // Not an answer: it says what to do, and Make stays off.
+  await answerBox.fill('Sorry, I can only help with that tomorrow.');
+  await expect(dialog.getByRole('alert')).toContainText('whole answer');
+  await expect(make).toBeDisabled();
+
+  // An answer as a chat writes it: a sentence, then the JSON in a code block.
+  const answer = {
+    title: 'The water cycle',
+    facts: [
+      { lesson: 1, text: 'The sun warms water and it evaporates.' },
+      { lesson: 1, text: 'Clouds are made of tiny drops of water.' },
+    ],
+    lessons: [
+      {
+        title: 'Up and down',
+        sections: [{ kind: 'explain', body: 'The sun warms the water…', facts: [1, 2] }],
+      },
+    ],
+    questions: [
+      { type: 'true-false', facts: [1], prompt: 'The sun makes water evaporate.', answer: true },
+      { type: 'true-false', facts: [2], prompt: 'Clouds are made of smoke.', answer: false },
+      {
+        type: 'typed',
+        facts: [1],
+        prompt: 'Water turning into vapour is …?',
+        answers: ['evaporation'],
+      },
+      {
+        type: 'multiple-choice',
+        facts: [2],
+        prompt: 'Clouds are made of?',
+        choices: ['Tiny drops', 'Smoke', 'Cotton'],
+        answer: 7,
+      },
+    ],
+  };
+  const fence = '```';
+  await answerBox.fill(`Here you go!\n${fence}json\n${JSON.stringify(answer, null, 2)}\n${fence}`);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Found 2 facts' })).toContainText(
+    '1 question(s) will be left out',
+  );
+  await dialog.screenshot({ path: join(shots, 'own-ai-en.png'), fullPage: true });
+  await make.click();
+
+  await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(dialog.getByText(/1 question\(s\) were left out/)).toBeVisible();
+  await expect(dialog.getByText(/Made by your own AI in one step/)).toBeVisible();
+  await dialog.screenshot({ path: join(shots, 'own-ai-result-en.png') });
+  await expect(main.locator('.my-packs').getByText('The water cycle')).toBeVisible();
 });
 
 test('a parent PIN locks making packs', async () => {

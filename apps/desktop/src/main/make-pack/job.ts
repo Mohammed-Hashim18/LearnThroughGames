@@ -1,7 +1,12 @@
 import { rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { FakeLlm } from '@game-learning/pipeline/fake-llm';
-import { MakePackError, makePack, toMakePackError } from '@game-learning/pipeline/make-pack';
+import {
+  MakePackError,
+  makePack,
+  packFromAnswer,
+  toMakePackError,
+} from '@game-learning/pipeline/make-pack';
 import {
   GeminiProvider,
   type LlmProvider,
@@ -103,17 +108,18 @@ export async function runMakePackJob(
   }
   key = deps.keys.get().key;
   const log = (message: string) => deps.log(`make pack: ${redact(message, key)}`);
+  const ownAi = request.mode === 'own-ai';
 
   try {
-    if (!deps.llm && !testMode) {
+    if (!deps.llm && !testMode && !ownAi) {
       if (!key) return { ok: false, code: 'no-key' };
       const check = await (deps.checkKey ?? checkGeminiKey)(key, signal);
       if (check !== 'ok') return { ok: false, code: check };
     }
-    if (request.usePdf && !pdfFile) return { ok: false, code: 'bad-file' };
+    if (request.usePdf && (ownAi || !pdfFile)) return { ok: false, code: 'bad-file' };
 
     const gemini =
-      key && !testMode && !deps.llm
+      key && !testMode && !deps.llm && !ownAi
         ? new GeminiProvider({
             apiKeys: [key],
             model: 'gemini-3.5-flash',
@@ -133,36 +139,52 @@ export async function runMakePackJob(
     const id = packId(request.title, now);
     working = join(deps.packsRoot, `${UNFINISHED_PREFIX}${id}`);
     const finalDir = join(deps.packsRoot, id);
-    log(`starting ${id} (${request.language}, ${request.usePdf ? 'PDF' : 'notes'})`);
+    log(
+      `starting ${id} (${request.language}, ${ownAi ? 'own AI answer' : request.usePdf ? 'PDF' : 'notes'})`,
+    );
     let phase: MakePackProgress['phase'] = 'read';
     const audience: { grade?: number; ageRange?: string } = {};
     if (request.grade !== undefined && Number.isInteger(request.grade)) {
       audience.grade = request.grade;
     }
     if (request.ageRange?.trim()) audience.ageRange = request.ageRange.trim().slice(0, 20);
-    const summary = await makePack({
-      dir: working,
-      id,
-      title: request.title.trim().slice(0, 80),
-      language: request.language,
-      audience,
-      source:
-        request.usePdf && pdfFile
-          ? { kind: 'pdf', file: pdfFile }
-          : { kind: 'text', text: request.notes },
-      llm,
-      ...(tts ? { tts } : {}),
-      signal,
-      onEvent: (event) => {
-        phase = event.phase;
-        if (event.type === 'log') {
-          log(event.message);
-          onProgress({ type: 'log', phase, message: redact(event.message, key) });
-        } else {
-          onProgress(event);
-        }
-      },
-    });
+    const onEvent = (event: MakePackProgress) => {
+      phase = event.phase;
+      if (event.type === 'log') {
+        log(event.message);
+        onProgress({ type: 'log', phase, message: redact(event.message, key) });
+      } else {
+        onProgress(event);
+      }
+    };
+    const summary = ownAi
+      ? await packFromAnswer({
+          dir: working,
+          id,
+          title: request.title.trim().slice(0, 80),
+          language: request.language,
+          audience,
+          notes: request.notes,
+          answer: request.answer ?? '',
+          ...(tts ? { tts } : {}),
+          signal,
+          onEvent,
+        })
+      : await makePack({
+          dir: working,
+          id,
+          title: request.title.trim().slice(0, 80),
+          language: request.language,
+          audience,
+          source:
+            request.usePdf && pdfFile
+              ? { kind: 'pdf', file: pdfFile }
+              : { kind: 'text', text: request.notes },
+          llm,
+          ...(tts ? { tts } : {}),
+          signal,
+          onEvent,
+        });
     await rename(working, finalDir);
     log(
       `done: ${summary.lessons} lessons, ${summary.facts} facts, ${summary.questions} questions in ${Math.round(summary.ms / 1000)} s`,

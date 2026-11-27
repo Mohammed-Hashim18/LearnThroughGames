@@ -1,8 +1,10 @@
 import { format, LOCALES } from '@game-learning/locales';
 import {
   BookOpen,
+  Bot,
   Check,
   Circle,
+  ClipboardCopy,
   ExternalLink,
   FileUp,
   FolderOpen,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type {
+  AnswerCheck,
   MakePackBridge,
   MakePackErrorCode,
   MakePackPhase,
@@ -37,11 +40,15 @@ type Text = (typeof TEXT)['en'];
 /** The steps the person sees. `plan` is part of reading; `check` finishes the last step. */
 type Shown = keyof Text['steps'];
 const SHOWN: Shown[] = ['read', 'facts', 'lessons', 'verify', 'questions', 'review'];
-const shownOf = (phase: MakePackPhase, withAudio: boolean): Shown => {
+/** With the person's own AI the writing is done already: the app reads and checks it. */
+const SHOWN_OWN: Shown[] = ['read', 'facts', 'lessons', 'questions'];
+const shownOf = (phase: MakePackPhase, withAudio: boolean, own: boolean): Shown => {
   if (phase === 'plan') return 'read';
-  if (phase === 'check') return withAudio ? 'audio' : 'review';
+  if (phase === 'check') return withAudio ? 'audio' : own ? 'questions' : 'review';
   return phase;
 };
+
+type Mode = 'own-ai' | 'gemini';
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -53,7 +60,7 @@ function duration(t: Text, ms: number): string {
 type Stage =
   | { name: 'form' }
   | { name: 'running'; started: number }
-  | { name: 'done'; summary: MakePackSummary }
+  | { name: 'done'; summary: MakePackSummary; own: boolean }
   | { name: 'error'; code: MakePackErrorCode };
 
 export function MakePackApp() {
@@ -69,11 +76,17 @@ export function MakePackApp() {
   const [key, setKey] = useState('');
   const [changingKey, setChangingKey] = useState(false);
   const [voice, setVoice] = useState(false);
+  const [mode, setMode] = useState<Mode>('own-ai');
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<MakePackErrorCode>();
+  const [answer, setAnswer] = useState('');
+  const [answerCheck, setAnswerCheck] = useState<AnswerCheck>();
   const [done, setDone] = useState<Set<Shown>>(new Set());
   const [active, setActive] = useState<Shown>();
   const [detail, setDetail] = useState('');
   const [now, setNow] = useState(Date.now());
   const withAudio = useRef(false);
+  const ownRun = useRef(false);
 
   useEffect(() => {
     void api.status().then((s) => {
@@ -81,7 +94,7 @@ export function MakePackApp() {
       setNotesLang((l) => l ?? s.language);
     });
     return api.onProgress((p) => {
-      const shown = shownOf(p.phase, withAudio.current);
+      const shown = shownOf(p.phase, withAudio.current, ownRun.current);
       if (p.type === 'log') {
         setDetail(p.message);
       } else if (p.state === 'active') {
@@ -94,6 +107,24 @@ export function MakePackApp() {
     });
   }, []);
 
+  // A pasted answer is checked as soon as it changes (nothing is written).
+  useEffect(() => {
+    if (!answer.trim()) {
+      setAnswerCheck(undefined);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      void api.checkAnswer(answer, notesLang ?? 'en').then((c) => {
+        if (current) setAnswerCheck(c);
+      });
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [answer, notesLang]);
+
   useEffect(() => {
     if (stage.name !== 'running') return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -104,9 +135,36 @@ export function MakePackApp() {
   const lang = status.language;
   const t = TEXT[lang];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
-  const needKey = !status.testMode && (status.key === 'none' || changingKey);
+  const own = mode === 'own-ai';
+  const needKey = !own && !status.testMode && (status.key === 'none' || changingKey);
   const hasSource = pdf !== undefined || wordCount(notes) > 0;
-  const canMake = !status.locked && hasSource && (!needKey || key.trim().length > 0);
+  const answerReady = answerCheck?.ok === true && answerCheck.questions > 0;
+  const canMake =
+    !status.locked &&
+    (own
+      ? pdf === undefined && wordCount(notes) > 0 && answerReady
+      : hasSource && (!needKey || key.trim().length > 0));
+
+  const form = () => {
+    const gradeNumber = Number.parseInt(grade, 10);
+    return {
+      title,
+      language: notesLang,
+      ...(Number.isInteger(gradeNumber) ? { grade: gradeNumber } : {}),
+      ...(age.trim() ? { ageRange: age.trim() } : {}),
+      notes,
+      usePdf: pdf !== undefined,
+      voice: voice && status.voice[notesLang],
+    };
+  };
+
+  const copyPrompt = async () => {
+    setCopied(false);
+    setCopyError(undefined);
+    const result = await api.copyPrompt({ ...form(), mode: 'own-ai' });
+    if (result.ok) setCopied(true);
+    else setCopyError(result.code);
+  };
 
   const chooseFile = async () => {
     setFileError(undefined);
@@ -123,27 +181,24 @@ export function MakePackApp() {
 
   const make = async () => {
     withAudio.current = voice && status.voice[notesLang];
+    ownRun.current = own;
     setDone(new Set());
     setActive(undefined);
     setDetail('');
     setStage({ name: 'running', started: Date.now() });
     setNow(Date.now());
-    const gradeNumber = Number.parseInt(grade, 10);
     const result = await api.start({
-      title,
-      language: notesLang,
-      ...(Number.isInteger(gradeNumber) ? { grade: gradeNumber } : {}),
-      ...(age.trim() ? { ageRange: age.trim() } : {}),
-      notes,
-      usePdf: pdf !== undefined,
+      ...form(),
       ...(needKey && key.trim() ? { key: key.trim() } : {}),
-      voice: withAudio.current,
+      ...(own ? { mode: 'own-ai' as const, answer } : {}),
     });
     setKey('');
     setChangingKey(false);
     setStatus(await api.status());
     setStage(
-      result.ok ? { name: 'done', summary: result.summary } : { name: 'error', code: result.code },
+      result.ok
+        ? { name: 'done', summary: result.summary, own }
+        : { name: 'error', code: result.code },
     );
   };
 
@@ -162,6 +217,32 @@ export function MakePackApp() {
               <Lock size="1em" aria-hidden className="icon" /> {t.locked}
             </p>
           )}
+
+          <fieldset className="mode">
+            <legend className="label">{t.mode}</legend>
+            {(['own-ai', 'gemini'] as const).map((m) => (
+              <label key={m} className={`mode-choice${mode === m ? ' chosen' : ''}`}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m}
+                  checked={mode === m}
+                  onChange={() => setMode(m)}
+                />
+                <span>
+                  <b>
+                    {m === 'own-ai' ? (
+                      <Bot size="1em" aria-hidden className="icon" />
+                    ) : (
+                      <KeyRound size="1em" aria-hidden className="icon" />
+                    )}{' '}
+                    {m === 'own-ai' ? t.modeOwn : t.modeGemini}
+                  </b>
+                  <small>{m === 'own-ai' ? t.modeOwnNote : t.modeGeminiNote}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
 
           <label className="stack">
             <span className="label">{t.packTitle}</span>
@@ -258,9 +339,65 @@ export function MakePackApp() {
               </>
             )}
             {fileError && <p className="callout warn">{t.errors[fileError]}</p>}
+            {own && pdf && <p className="callout warn">{t.ownPdf}</p>}
           </div>
 
-          {!status.testMode && (
+          {own && (
+            <section className="own-ai">
+              <span className="label">{t.ownStep1}</span>
+              <span className="row">
+                <button
+                  type="button"
+                  disabled={pdf !== undefined || wordCount(notes) === 0}
+                  onClick={() => void copyPrompt()}
+                >
+                  <ClipboardCopy size="1em" aria-hidden className="icon" /> {t.copyPrompt}
+                </button>
+                {copied && (
+                  <small className="ok" role="status">
+                    <Check size="1em" aria-hidden className="icon" /> {t.copied}
+                  </small>
+                )}
+              </span>
+              {copyError && (
+                <p className="callout warn">
+                  {copyError === 'too-long' ? t.ownTooLong : t.errors[copyError]}
+                </p>
+              )}
+              <label className="stack">
+                <span className="label">{t.ownStep2}</span>
+                <textarea
+                  aria-label={t.ownStep2}
+                  dir="ltr"
+                  rows={7}
+                  spellCheck={false}
+                  value={answer}
+                  placeholder={t.answerPlaceholder}
+                  onChange={(e) => setAnswer(e.target.value)}
+                />
+              </label>
+              {answerCheck?.ok === true && (
+                <p className="callout ok-box" role="status">
+                  <Check size="1em" aria-hidden className="icon ok" />{' '}
+                  {format(t.answerFound, {
+                    facts: answerCheck.facts,
+                    lessons: answerCheck.lessons,
+                    questions: answerCheck.questions,
+                  })}
+                  {answerCheck.leftOut.length > 0 && (
+                    <> {format(t.answerLeftOut, { count: answerCheck.leftOut.length })}</>
+                  )}
+                </p>
+              )}
+              {answerCheck?.ok === false && answerCheck.problem !== 'empty' && (
+                <p className="callout warn" role="alert">
+                  {format(t.answerProblems[answerCheck.problem], { detail: answerCheck.detail })}
+                </p>
+              )}
+            </section>
+          )}
+
+          {!own && !status.testMode && (
             <section className="key">
               <span className="label">
                 <KeyRound size="1em" aria-hidden className="icon" /> {t.key}
@@ -320,7 +457,7 @@ export function MakePackApp() {
 
           <section className="callout privacy">
             <b>{t.sentTitle}</b>
-            <p>{t.sent}</p>
+            <p>{own ? t.ownSent : t.sent}</p>
           </section>
 
           <footer>
@@ -341,7 +478,10 @@ export function MakePackApp() {
           <h2>{t.working}</h2>
           <p className="note">{t.workingNote}</p>
           <ol className="steps">
-            {[...SHOWN, ...(withAudio.current ? (['audio'] as const) : [])].map((step) => {
+            {[
+              ...(ownRun.current ? SHOWN_OWN : SHOWN),
+              ...(withAudio.current ? (['audio'] as const) : []),
+            ].map((step) => {
               const state = done.has(step) ? 'done' : active === step ? 'active' : 'waiting';
               return (
                 <li
@@ -380,6 +520,7 @@ export function MakePackApp() {
       {stage.name === 'done' && (
         <Result
           t={t}
+          own={stage.own}
           summary={stage.summary}
           locked={status.locked}
           onAgain={() => setStage({ name: 'form' })}
@@ -404,11 +545,13 @@ export function MakePackApp() {
 
 function Result({
   t,
+  own,
   summary,
   locked,
   onAgain,
 }: {
   t: Text;
+  own: boolean;
   summary: MakePackSummary;
   locked: boolean;
   onAgain: () => void;
@@ -458,8 +601,9 @@ function Result({
               })}
         </li>
         {summary.removedQuestions > 0 && (
-          <li>{format(t.removed, { count: summary.removedQuestions })}</li>
+          <li>{format(own ? t.leftOut : t.removed, { count: summary.removedQuestions })}</li>
         )}
+        {own && <li>{t.ownQuality}</li>}
         {summary.audio > 0 && <li>{format(t.audioMade, { count: summary.audio })}</li>}
         <li>{format(t.took, { time: duration(t, summary.ms) })}</li>
       </ul>

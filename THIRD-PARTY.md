@@ -21,6 +21,8 @@ Game Learning is built on open-source work. This file lists what ships with the 
 
 **Speech model (downloaded, not shipped):** voice answers download OpenAI's **Whisper** (`tiny`, `base` or `small`) as converted to ONNX by Hugging Face's onnx-community ([onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base)). Whisper's code and weights are under the **MIT** license.
 
+The overlay bundles two clips from [Kenney’s Interface Sounds](https://kenney.nl/assets/interface-sounds) under CC0 1.0. See the [sound credits](apps/desktop/src/renderer/src/sounds/README.md).
+
 ## In the content pipeline (not shipped to players)
 
 | What          | Used for                                      | License    |
