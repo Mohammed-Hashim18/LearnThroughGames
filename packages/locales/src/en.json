@@ -71,6 +71,8 @@
     "weekly": "Weekly summary",
     "phone": "Connect a phone",
     "pack": "Choose content pack",
+    "sharePack": "Share this pack (one file)",
+    "openPackFile": "Open a pack file",
     "log": "Open log",
     "quit": "Quit Game Learning",
     "locked": "Settings are locked with a PIN: the player, template and pack stay as they are.",

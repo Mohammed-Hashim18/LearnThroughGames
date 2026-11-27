@@ -35,6 +35,9 @@ importers:
       '@fontsource/noto-sans-arabic':
         specifier: ^5.3.0
         version: 5.3.0
+      '@game-learning/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@game-learning/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -208,6 +211,9 @@ importers:
 
   packages/content:
     dependencies:
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7

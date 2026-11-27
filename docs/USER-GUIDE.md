@@ -8,6 +8,10 @@ The main window shows the game status, XP, player, template and language, with b
 
 **Language:** **العربية / English** at the top of the main window switches the app's windows. If you study an example pack, you also get the example in that language; your own packs stay as they are.
 
+## Share a pack as one file (.glpack)
+
+**Share this pack (one file)** in the main window saves the pack you study as a single `.glpack` file (the questions, lessons, facts and voice; not the source pages), ready to send on WhatsApp or by e-mail. On the other PC, **Open a pack file**, or a double click on the file, checks it and installs it in `<config folder>/packs/<pack id>` (an older copy of the same pack is replaced), then offers to study it. A file with anything unexpected inside (unsafe paths, programs, a broken manifest) is refused and nothing is written. Opening a pack file is locked while a parent PIN is set.
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:

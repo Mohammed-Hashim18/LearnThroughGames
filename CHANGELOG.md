@@ -13,6 +13,7 @@ What changed in each release, for players and contributors. The format follows [
 ### Changed
 
 - **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+- **One-file packs (`.glpack`):** share the pack you study as one file and open one with a double click (checked before anything is written: safe paths, allowed file types, size limits, a valid manifest). `@game-learning/content/bundle`.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
