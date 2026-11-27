@@ -18,6 +18,8 @@ export interface HomeStatus {
   phones: number;
   /** A downloaded update waiting for a restart (its version). */
   updateReady?: string;
+  /** For games that connect by hand (Luanti: /gl_connect <port> <token>). */
+  connect?: { port: number; token: string };
 }
 
 export type HomeAction =
@@ -31,7 +33,8 @@ export type HomeAction =
   | 'player'
   | 'template'
   | 'installUpdate'
-  | 'language';
+  | 'language'
+  | 'copyConnect';
 
 export const HOME_IPC = {
   status: 'gl-home:status',

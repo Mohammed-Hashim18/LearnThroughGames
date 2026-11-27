@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
@@ -53,6 +54,7 @@ import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   globalShortcut,
   ipcMain,
@@ -364,7 +366,30 @@ function homeStatus(): HomeStatus {
     preset: homeInfo?.preset ?? 'gentle',
     phones: phones?.pairedPhones ?? 0,
     ...(updateState.ready ? { updateReady: updateState.ready } : {}),
+    ...(gameLink ? { connect: gameLink } : {}),
   };
+}
+
+/** Port and token for games that connect by hand (Luanti's /gl_connect). */
+let gameLink: { port: number; token: string } | undefined;
+
+/**
+ * The hub's pairing token, kept between app starts, so a game set up once with /gl_connect
+ * (Luanti) still connects after a restart. Any program of this user can already read hub.json
+ * in the same folder, so keeping it adds no new reader. A missing or broken file gets a new one.
+ */
+function hubToken(): string {
+  const file = join(configDir(), 'hub-token');
+  try {
+    const saved = readFileSync(file, 'utf8').trim();
+    if (/^[a-f0-9]{48}$/.test(saved)) return saved;
+  } catch {
+    // No token yet.
+  }
+  const token = randomBytes(24).toString('hex');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, token);
+  return token;
 }
 
 /** Text size and the readable font (settings textScale, readableFont) for an app window. */
@@ -440,6 +465,9 @@ function registerHomeHandlers() {
         return void choosePack();
       case 'openLog':
         return void shell.openPath(logFile);
+      case 'copyConnect':
+        if (gameLink) clipboard.writeText(`/gl_connect ${gameLink.port} ${gameLink.token}`);
+        return;
       case 'quit':
         return app.quit();
       case 'language':
@@ -1020,6 +1048,7 @@ app.whenReady().then(async () => {
   }
   const uiLanguage = uiLanguageOf(settings, running.manifest.language);
   createTray(running.manifest.title, settings.preset, uiLanguage);
+  gameLink = { port: running.hub.port, token: running.hub.token };
   homeInfo = {
     language: uiLanguage,
     pack: { title: running.manifest.title, questions: running.questions },
@@ -1148,10 +1177,10 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
 /** Starts the hub on the usual port, or on a free one if another program uses it. */
 async function startHub(options: StartOptions) {
   try {
-    return await createHub({ ...options, port: DEFAULT_PORT });
+    return await createHub({ token: hubToken(), ...options, port: DEFAULT_PORT });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
     log(`port ${DEFAULT_PORT} is busy; using a free port`);
-    return createHub({ ...options, port: 0 });
+    return createHub({ token: hubToken(), ...options, port: 0 });
   }
 }

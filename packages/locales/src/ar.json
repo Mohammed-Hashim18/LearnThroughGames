@@ -77,7 +77,11 @@
     "inGame": "في Hollow Knight: الخيارات ← Mods ← Game Learning لتغيير الإعدادات من داخل اللعبة.",
     "updateReady": "نسخة جديدة جاهزة:",
     "restartToUpdate": "إعادة التشغيل للتحديث",
-    "language": "اللغة"
+    "language": "اللغة",
+    "connectGame": "ربط لعبة أخرى (Luanti)",
+    "connectHelp": "للألعاب التي تُربط يدويًا مثل لعبة Luanti المجانية: ثبّت إضافة Game Learning، ثم اكتب هذا مرة واحدة في محادثة اللعبة:",
+    "copy": "نسخ",
+    "connectNote": "يبقى المنفذ والرمز كما هما عند إعادة تشغيل التطبيق. لا تشارك الرمز مع أحد."
   },
   "settings": {
     "title": "الإعدادات",

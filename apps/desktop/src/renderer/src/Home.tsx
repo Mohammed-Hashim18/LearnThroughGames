@@ -4,11 +4,13 @@ import {
   CalendarDays,
   ChartColumn,
   CircleArrowUp,
+  Copy,
   FileText,
   Gamepad2,
   Languages,
   Lightbulb,
   Lock,
+  Plug,
   Settings as SettingsIcon,
   Smartphone,
   Star,
@@ -179,6 +181,23 @@ export function HomeApp() {
       <p className="note">
         <Lightbulb size="1em" aria-hidden className="icon" /> {t.inGame}
       </p>
+      {status.connect && (
+        <details className="connect">
+          <summary>
+            <Plug size="1em" aria-hidden className="icon" /> {t.connectGame}
+          </summary>
+          <p className="note">{t.connectHelp}</p>
+          <p className="connect-line">
+            <code dir="ltr">
+              /gl_connect {status.connect.port} {status.connect.token}
+            </code>
+            <button type="button" onClick={() => act('copyConnect')}>
+              <Copy size="1em" aria-hidden className="icon" /> {t.copy}
+            </button>
+          </p>
+          <p className="note">{t.connectNote}</p>
+        </details>
+      )}
       <p className="note">{t.background}</p>
       <button type="button" className="quit" onClick={() => act('quit')}>
         {t.quit}

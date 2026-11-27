@@ -84,6 +84,17 @@ test('the main window opens with the pack and no game', async () => {
   await expect(main.getByText(/No game yet/)).toBeVisible();
 });
 
+test('the main window shows how to connect another game (Luanti), with a token that stays', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByText('Connect another game (Luanti)').click();
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  await expect(main.getByText(`/gl_connect ${discovery.port} ${discovery.token}`)).toBeVisible();
+  expect(readFileSync(join(home, 'hub-token'), 'utf8')).toBe(discovery.token);
+});
+
 test('the settings window opens from the main window', async () => {
   const main = await windowTitled('Game Learning');
   await main.getByRole('button', { name: /Settings/ }).click();
