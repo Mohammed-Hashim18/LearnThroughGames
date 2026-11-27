@@ -2,13 +2,15 @@
 
 What changed in each release, for players and contributors. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (0.x: anything may still change).
 
-## [Unreleased] (0.2.0)
+## [Unreleased]
 
-Most of these still need a real test: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
+## [0.2.1] - 2026-11-27 (the hackathon prototype)
+
+Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
 
 ### Added
 
-- **Voice answers:** say the answer in Arabic or English (multiple choice: the choice or its number/letter; true/false; typed). Mic button on the card and Ctrl+Shift+V, also when the game draws the question. Speech is recognised on the PC by Whisper (Transformers.js); the model is downloaded once, then it works offline. When unsure, nothing is sent. Settings `voiceAnswers`, `voiceModel`, `voiceHotkey`.
+- **Voice answers (experimental, off by default):** say the answer in Arabic or English (multiple choice: the choice or its number/letter; true/false; typed). Mic button on the card and Ctrl+Shift+V, also when the game draws the question. Speech is recognised on the PC by Whisper (Transformers.js); the model is downloaded once, then it works offline. When unsure, nothing is sent. Settings `voiceAnswers`, `voiceModel`, `voiceHotkey`.
 - **Web demo** (`apps/web-demo`): play in the browser, no install and no other game. A short original platformer where deaths, benches and doors bring questions, lessons and facts from the example packs (Arabic and English), driven by the real engine; progress stays in the browser. Published on GitHub Pages.
 - **Web demo: make your own pack.** Paste a few lines of your own notes (Arabic or English) and your own free Gemini key: the AI finds the facts, writes a short lesson and questions of several types, checks them, and you play with them at once. It runs in the browser with the pipeline's own prompts and checks; the notes and key go only to Google.
 - **The companion:** a small character in the overlay that drops in when a save loads, changes into a Hollow Knight-style costume, and reacts with moods and short lines (Arabic and English). Placeholder art.
