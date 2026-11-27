@@ -1,0 +1,185 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Pack } from '@game-learning/content/fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { MakePackError, packFromAnswer } from './make-pack.ts';
+import { extractJson, ownAiNotesFit, ownAiPrompt, readOwnAiAnswer } from './own-ai.ts';
+
+const notes = `## Water
+The sun warms the water in seas and rivers, and the water evaporates into vapour.
+Vapour rises and cools high in the sky, and it becomes tiny drops that make clouds.
+When the drops get heavy, they fall as rain or snow, and the water goes back to the sea.`;
+
+const answer = {
+  title: 'The water cycle',
+  facts: [
+    { lesson: 1, text: 'The sun warms the water and it evaporates.' },
+    { lesson: 1, text: 'Clouds are made of tiny drops of water.' },
+    { lesson: 2, text: 'Heavy drops fall as rain or snow.' },
+  ],
+  lessons: [
+    {
+      title: 'Up into the sky',
+      sections: [
+        { kind: 'hook', body: 'Where does a puddle go?', facts: [] },
+        { kind: 'explain', body: 'The sun warms the water and it evaporates…', facts: [1, 2] },
+      ],
+      keyWords: [{ term: 'vapour', meaning: 'water as a gas' }],
+    },
+    {
+      title: 'Back down',
+      sections: [{ kind: 'story', body: 'Heavy drops fall as rain.', facts: [3] }],
+    },
+  ],
+  questions: [
+    {
+      type: 'multiple-choice',
+      facts: [1],
+      prompt: 'What makes water evaporate?',
+      choices: ["The sun's heat", 'The wind', 'The moon'],
+      answer: 0,
+      explanation: 'The sun warms it.',
+      difficulty: 1,
+    },
+    { type: 'true-false', facts: [2], prompt: 'Clouds are tiny drops.', answer: true },
+    { type: 'typed', facts: [3], prompt: 'Heavy drops fall as …?', answers: ['rain'] },
+    {
+      type: 'ordering',
+      facts: [1, 2, 3],
+      prompt: 'Put the steps in order.',
+      items: ['The sun warms the sea', 'Clouds form', 'Rain falls'],
+    },
+    {
+      type: 'matching',
+      facts: [1, 2],
+      prompt: 'Match.',
+      pairs: [
+        { left: 'Vapour', right: 'Water as a gas' },
+        { left: 'Cloud', right: 'Tiny drops' },
+        { left: 'Rain', right: 'Drops that fall' },
+      ],
+    },
+    // Broken on purpose: the answer is not one of the choices.
+    {
+      type: 'multiple-choice',
+      facts: [2],
+      prompt: 'Clouds are made of?',
+      choices: ['Drops', 'Smoke', 'Cotton'],
+      answer: 5,
+    },
+  ],
+};
+
+/** As a chat would write it: a sentence, a code fence, and a trailing comma. */
+const pasted = `Sure! Here is your study pack:\n\n\`\`\`json\n${JSON.stringify(answer, null, 2).replace(/\n}$/, ',\n}')}\n\`\`\`\nGood luck!`;
+
+describe('use your own AI: the prompt', () => {
+  it('holds the notes, the language, and the answer format', () => {
+    const prompt = ownAiPrompt({ notes, language: 'ar', audience: { grade: 4 } });
+    expect(prompt).toContain('The sun warms the water');
+    expect(prompt).toContain('Arabic');
+    expect(prompt).toContain('grade 4');
+    expect(prompt).toContain('"multiple-choice"');
+    expect(prompt).toContain('Answer with ONLY the JSON');
+  });
+
+  it('says when the notes are too short or too long for one prompt', () => {
+    expect(ownAiNotesFit('a few words')).toBe('too-short');
+    expect(ownAiNotesFit(notes)).toBe('ok');
+    expect(ownAiNotesFit('word '.repeat(3001))).toBe('too-long');
+  });
+});
+
+describe('use your own AI: reading the answer', () => {
+  it('finds the JSON in a chat answer (text around it, a fence, a trailing comma)', () => {
+    expect(extractJson(pasted)).toMatchObject({ title: 'The water cycle' });
+  });
+
+  it('turns the answer into facts, lessons and questions, and leaves out a broken question', () => {
+    const read = readOwnAiAnswer(pasted, 'en');
+    if (!read.ok) throw new Error(read.problem);
+    const { facts, lessons, questions, skipped } = read.pack;
+    expect(facts.map((f) => f.id)).toEqual(['u1-l1-f01', 'u1-l1-f02', 'u1-l2-f01']);
+    expect(lessons.map((l) => l.id)).toEqual(['u1-l1', 'u1-l2']);
+    expect(lessons[0]?.sections[1]?.factIds).toEqual(['u1-l1-f01', 'u1-l1-f02']);
+    expect(lessons[1]?.sections[0]?.kind).toBe('explain'); // "story" is not a kind we know
+    expect(questions.map((q) => q.type)).toEqual([
+      'multiple-choice',
+      'true-false',
+      'typed',
+      'ordering',
+      'matching',
+    ]);
+    expect(questions[2]).toMatchObject({ id: 'u1-l2-q01', factIds: ['u1-l2-f01'] });
+    expect(skipped).toEqual(['#6: the right answer is not one of the choices']);
+  });
+
+  it('says what is wrong when the answer is not usable', () => {
+    expect(readOwnAiAnswer('', 'en')).toMatchObject({ ok: false, problem: 'empty' });
+    expect(readOwnAiAnswer('Sorry, I cannot help with that.', 'en')).toMatchObject({
+      ok: false,
+      problem: 'no-json',
+    });
+    expect(readOwnAiAnswer('{"title": "x", "facts": [', 'en')).toMatchObject({
+      ok: false,
+      problem: 'no-json',
+    });
+    expect(readOwnAiAnswer('{"title": "x" "facts": []}', 'en')).toMatchObject({
+      ok: false,
+      problem: 'bad-json',
+    });
+    expect(readOwnAiAnswer('{"title": "x", "facts": []}', 'en')).toMatchObject({
+      ok: false,
+      problem: 'wrong-shape',
+    });
+  });
+});
+
+describe('use your own AI: writing the pack', () => {
+  let dir: string | undefined;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('writes a checked pack from the pasted answer, with no AI call', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'gl-own-ai-'));
+    const packDir = join(dir, 'water');
+    const phases: string[] = [];
+    const summary = await packFromAnswer({
+      dir: packDir,
+      id: 'water',
+      language: 'en',
+      notes,
+      answer: pasted,
+      onEvent: (e) => {
+        if (e.type === 'phase' && e.state === 'done') phases.push(e.phase);
+      },
+    });
+    expect(phases).toEqual(['read', 'facts', 'lessons', 'questions', 'check']);
+    expect(summary).toMatchObject({
+      title: 'The water cycle',
+      lessons: 2,
+      facts: 3,
+      factsTaught: 3,
+      questions: 5,
+      removedQuestions: 1,
+    });
+    const pack = new Pack(packDir);
+    expect((await pack.manifest()).units[0]?.lessons.map((l) => l.title)).toEqual([
+      'Up into the sky',
+      'Back down',
+    ]);
+    expect(pack.has('lessons', 'u1-l1.md')).toBe(true);
+    expect(pack.has('source', 'p001.json')).toBe(true);
+  });
+
+  it('writes nothing when the answer is not usable', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'gl-own-ai-'));
+    const packDir = join(dir, 'broken');
+    await expect(
+      packFromAnswer({ dir: packDir, id: 'broken', language: 'en', notes, answer: 'no json here' }),
+    ).rejects.toMatchObject({ code: 'bad-answer' } satisfies Partial<MakePackError>);
+    expect(new Pack(packDir).has('pack.json')).toBe(false);
+  });
+});

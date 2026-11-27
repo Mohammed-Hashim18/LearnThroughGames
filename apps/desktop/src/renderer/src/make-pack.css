@@ -173,3 +173,50 @@
   padding-inline-start: 22px;
   line-height: 1.7;
 }
+/* Which AI makes the pack: two cards to choose from. */
+.make-pack .mode {
+  border: none;
+  margin: 6px 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.make-pack .mode legend {
+  margin-bottom: 6px;
+}
+.make-pack .mode-choice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #33425e;
+  background: #1a1e27;
+  cursor: pointer;
+}
+.make-pack .mode-choice.chosen {
+  border-color: #8fb4ff;
+  background: #1c2433;
+}
+.make-pack .mode-choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.make-pack .mode-choice small {
+  color: #a7adbb;
+}
+.make-pack .own-ai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+}
+.make-pack .own-ai small.ok {
+  color: #5fd08e;
+}
+.make-pack .callout.ok-box {
+  background: #17291f;
+  border-color: #2f6b47;
+}

@@ -296,6 +296,28 @@
   "makePack": {
     "title": "Make a pack from my notes",
     "intro": "Paste your notes or choose a file. The AI turns them into short lessons and questions, checks them, and then you study them in your game.",
+    "mode": "Which AI makes the pack?",
+    "modeOwn": "Your own AI (no key)",
+    "modeOwnNote": "Copy a prompt into the AI chat you already use (ChatGPT, Gemini, Claude…), then paste its answer here. Free, no key, no account.",
+    "modeGemini": "A Gemini key (better quality)",
+    "modeGeminiNote": "The app runs several AI steps that check each other. Needs a free key from Google.",
+    "ownStep1": "1. Copy the prompt and paste it into your AI chat",
+    "copyPrompt": "Copy the prompt",
+    "copied": "Copied! Paste it into your AI chat and wait for the full answer.",
+    "ownStep2": "2. Paste the AI's whole answer here",
+    "answerPlaceholder": "Paste the answer here (it starts with { )",
+    "answerFound": "Found {facts} facts, {lessons} lesson(s) and {questions} questions.",
+    "answerLeftOut": "{count} question(s) will be left out because they are not in the right shape.",
+    "answerProblems": {
+      "no-json": "This does not look like the answer to the prompt. Paste the AI's whole answer, from { to }. If it stopped in the middle, ask it to \"continue\".",
+      "bad-json": "The answer has a mistake in its format. Ask the AI: \"Your JSON is not valid, please send it again, complete.\"",
+      "wrong-shape": "The answer is missing a part ({detail}). Ask the AI to follow the format in the prompt exactly."
+    },
+    "ownPdf": "With your own AI, paste the text of your notes (a PDF works only with a Gemini key).",
+    "ownTooLong": "These notes are too long for one prompt (up to about 3000 words). Make a pack from one part at a time.",
+    "ownSent": "Your notes go only to the AI chat you paste them into, by you. The app sends nothing. Your name, progress and answers are never in the prompt.",
+    "leftOut": "{count} question(s) were left out because they were not in the right shape.",
+    "ownQuality": "Made by your own AI in one step: read a few questions before you study, and tell us if one is wrong.",
     "packTitle": "Pack title (optional)",
     "packTitlePlaceholder": "e.g. The water cycle",
     "language": "Language of the notes",
@@ -374,7 +396,8 @@
       "cancelled": "Cancelled. Nothing was saved.",
       "locked": "Making packs is locked with a PIN.",
       "running": "A pack is already being made.",
-      "failed": "Something went wrong while making the pack. Please try again."
+      "failed": "Something went wrong while making the pack. Please try again.",
+      "bad-answer": "This answer could not be used. Go back, check the answer, or ask your AI again."
     }
   }
 }

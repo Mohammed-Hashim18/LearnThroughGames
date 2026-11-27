@@ -28,6 +28,7 @@ export type MakePackErrorCode =
   | 'too-long'
   | 'too-few'
   | 'bad-file'
+  | 'bad-answer'
   | 'cancelled'
   | 'locked'
   | 'running'
@@ -60,7 +61,23 @@ export interface MakePackRequest {
   /** A newly typed key: saved encrypted, then used. Empty: use the saved one. */
   key?: string;
   voice: boolean;
+  /**
+   * "gemini" (default): the app's AI steps with the person's key. "own-ai": no key; `answer` is
+   * what the person's own AI chat answered to the prompt from copyPrompt.
+   */
+  mode?: 'gemini' | 'own-ai';
+  answer?: string;
 }
+
+/** What copyPrompt did. The prompt itself goes to the clipboard. */
+export type CopyPromptResult =
+  | { ok: true; words: number }
+  | { ok: false; code: 'too-short' | 'too-long' };
+
+/** A pasted answer, checked before making the pack. */
+export type AnswerCheck =
+  | { ok: true; facts: number; lessons: number; questions: number; leftOut: string[] }
+  | { ok: false; problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape'; detail: string };
 
 export type ChosenFile =
   | { kind: 'text'; name: string; text: string }
@@ -116,6 +133,8 @@ export const MAKE_PACK_IPC = {
   study: 'gl-make:study',
   openFolder: 'gl-make:open-folder',
   getKeyPage: 'gl-make:get-key-page',
+  copyPrompt: 'gl-make:copy-prompt',
+  checkAnswer: 'gl-make:check-answer',
   progress: 'gl-make:progress',
 } as const;
 
@@ -132,5 +151,9 @@ export interface MakePackBridge {
   openFolder(dir: string): Promise<void>;
   /** Opens Google AI Studio's key page in the browser. */
   getKeyPage(): Promise<void>;
+  /** "Use your own AI": builds the prompt from the form and puts it on the clipboard. */
+  copyPrompt(request: MakePackRequest): Promise<CopyPromptResult>;
+  /** "Use your own AI": checks a pasted answer (nothing is written). */
+  checkAnswer(answer: string, language: NotesLanguage): Promise<AnswerCheck>;
   onProgress(listener: (progress: MakePackProgress) => void): () => void;
 }

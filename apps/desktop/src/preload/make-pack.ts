@@ -15,6 +15,9 @@ const bridge: MakePackBridge = {
   study: (dir) => ipcRenderer.invoke(MAKE_PACK_IPC.study, dir),
   openFolder: (dir) => ipcRenderer.invoke(MAKE_PACK_IPC.openFolder, dir),
   getKeyPage: () => ipcRenderer.invoke(MAKE_PACK_IPC.getKeyPage),
+  copyPrompt: (request) => ipcRenderer.invoke(MAKE_PACK_IPC.copyPrompt, request),
+  checkAnswer: (answer, language) =>
+    ipcRenderer.invoke(MAKE_PACK_IPC.checkAnswer, answer, language),
   onProgress: (listener) => {
     const handler = (_e: unknown, progress: MakePackProgress) => listener(progress);
     ipcRenderer.on(MAKE_PACK_IPC.progress, handler);

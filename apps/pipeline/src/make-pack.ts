@@ -10,7 +10,9 @@ import type { LlmProvider, TtsProvider } from '@game-learning/providers';
 import { z } from 'zod';
 import { DEFAULT_LADDERS, languageName, type ModelLadders, type StepContext } from './context.ts';
 import { splitNotes } from './notes.ts';
+import { readOwnAiAnswer } from './own-ai.ts';
 import { PdfSource } from './pdf.ts';
+import { renderLesson } from './render.ts';
 import { audio } from './steps/audio.ts';
 import { balance } from './steps/balance.ts';
 import { check } from './steps/check.ts';
@@ -59,6 +61,7 @@ export type MakePackErrorCode =
   | 'too-long'
   | 'too-few'
   | 'bad-file'
+  | 'bad-answer'
   | 'cancelled'
   | 'failed';
 
@@ -205,6 +208,123 @@ export async function makePack(options: MakePackOptions): Promise<MakePackSummar
   } catch (error) {
     await rm(options.dir, { recursive: true, force: true }).catch(() => {});
     throw signal?.aborted ? new MakePackError('cancelled') : toMakePackError(error);
+  }
+}
+
+export interface PackFromAnswerOptions {
+  dir: string;
+  id: string;
+  /** The person's title; when empty, the title the AI chose. */
+  title?: string;
+  language: NotesLanguage;
+  audience?: { grade?: number; ageRange?: string };
+  /** The notes that went into the prompt (kept as the pack's source, for the word check). */
+  notes: string;
+  /** What the person's own AI answered (see own-ai.ts). */
+  answer: string;
+  tts?: TtsProvider;
+  signal?: AbortSignal;
+  onEvent?: (event: MakePackEvent) => void;
+}
+
+/** No AI is called when the answer comes from the person's own AI chat. */
+const NO_AI = new Proxy({} as LlmProvider, {
+  get: () => () => {
+    throw new Error('no AI in "use your own AI" mode');
+  },
+});
+
+/**
+ * "Use your own AI": a pack from the answer the person pasted (no key, no AI call here). The
+ * answer is read and checked (own-ai.ts), written like the AI steps would write it, then the
+ * offline steps run: balance (right answers spread over the choices), the voice when there is
+ * one, and check (coverage and the word check against the notes).
+ */
+export async function packFromAnswer(
+  options: PackFromAnswerOptions,
+): Promise<MakePackSummary & { skipped: string[] }> {
+  const started = Date.now();
+  const emit = options.onEvent ?? (() => {});
+  let phase: Phase = 'read';
+  const step = async (next: Phase, run: () => Promise<unknown>) => {
+    if (options.signal?.aborted) throw new MakePackError('cancelled');
+    phase = next;
+    emit({ type: 'phase', phase, state: 'active' });
+    await run();
+    emit({ type: 'phase', phase, state: 'done' });
+  };
+  const pack = new Pack(options.dir);
+  try {
+    const read0 = readOwnAiAnswer(options.answer, options.language);
+    if (!read0.ok) throw new MakePackError('bad-answer', `${read0.problem} ${read0.detail}`.trim());
+    const made = read0.pack;
+    if (made.questions.length < MIN_QUESTIONS)
+      throw new MakePackError('too-few', 'not enough questions');
+
+    await mkdir(options.dir, { recursive: true });
+    if ((await readdir(options.dir)).length > 0) {
+      throw new MakePackError('failed', `${options.dir} is not empty`);
+    }
+    const makeOptions: MakePackOptions = {
+      dir: options.dir,
+      id: options.id,
+      title: options.title?.trim() || made.title,
+      language: options.language,
+      ...(options.audience ? { audience: options.audience } : {}),
+      source: { kind: 'text', text: options.notes },
+      llm: NO_AI,
+    };
+    let manifest!: PackManifest;
+    const base: Omit<StepContext, 'manifest'> = {
+      pack,
+      llm: NO_AI,
+      models: DEFAULT_LADDERS,
+      force: false,
+      log: (message) => emit({ type: 'log', phase, message }),
+      ...(options.tts ? { tts: options.tts } : {}),
+    };
+    await step('read', async () => {
+      const groups = await writeSource(makeOptions, pack);
+      const all = groups.flat();
+      const pages: [number, number] = [all[0] ?? 1, all[all.length - 1] ?? 1];
+      manifest = draftManifest(makeOptions, groups);
+      // The lessons are the ones the AI wrote; each may use any page of the notes.
+      const unit = manifest.units[0];
+      if (unit) {
+        unit.lessons = made.lessons.map((l) => ({ id: l.id, title: l.title, pages }));
+      }
+      await pack.writeManifest(manifest);
+      await read({ ...base, manifest }); // notes → source pages, no AI
+    });
+    const ctx: StepContext = { ...base, manifest };
+    const pageList = manifest.units[0]?.lessons[0]?.pages ?? [1, 1];
+    await step('facts', () =>
+      pack.writeFacts(made.facts.map((f) => ({ ...f, pages: [pageList[0]] }))),
+    );
+    await step('lessons', async () => {
+      for (const lesson of made.lessons) {
+        await pack.writeLesson(lesson, renderLesson(lesson, options.language));
+      }
+    });
+    await step('questions', async () => {
+      await pack.writeQuestions(made.questions);
+      await balance(ctx);
+      if (made.skipped.length)
+        base.log(`left out ${made.skipped.length} question(s): ${made.skipped.join('; ')}`);
+    });
+    if (options.tts) await step('audio', () => audio(ctx));
+    await step('check', () => check(ctx));
+    const summary = await summarize(
+      pack,
+      manifest,
+      makeOptions,
+      made.skipped.length,
+      Date.now() - started,
+    );
+    return { ...summary, skipped: made.skipped };
+  } catch (error) {
+    await rm(options.dir, { recursive: true, force: true }).catch(() => {});
+    throw options.signal?.aborted ? new MakePackError('cancelled') : toMakePackError(error);
   }
 }
 
