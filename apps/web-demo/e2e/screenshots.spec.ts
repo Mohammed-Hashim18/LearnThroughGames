@@ -158,6 +158,12 @@ for (const lang of ['en', 'ar'] as const) {
     await page.waitForTimeout(400);
     await shot(page, `20-start-own-${lang}`);
     await page.getByTestId('own-open').click();
+    // The default: your own AI (no key).
+    await page.getByTestId('own-sample').click();
+    await page.locator('.own-mode').evaluate((mode) => mode.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    await shot(page, `21a-own-ai-${lang}`);
+    await page.getByTestId('own-mode-key').check();
     await page.getByTestId('own-sample').click();
     await page.getByTestId('own-key').fill('not-a-real-key');
     await page.waitForTimeout(300);

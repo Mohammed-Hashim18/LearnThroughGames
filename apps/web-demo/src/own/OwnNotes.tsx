@@ -1,10 +1,13 @@
 import type { Lang } from '@game-learning/locales';
+import { ownAiPrompt, readOwnAiAnswer } from '@game-learning/pipeline/own-ai';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Bot,
   Circle,
   CircleCheck,
+  ClipboardCopy,
   ExternalLink,
   KeyRound,
   LoaderCircle,
@@ -12,9 +15,10 @@ import {
   Play,
   WandSparkles,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RawPack } from '../packs.ts';
 import { demoText, isRtl } from '../text.ts';
+import { packFromOwnAnswer } from './from-answer.ts';
 import { type ErrorCode, OwnPackError } from './gemini.ts';
 import {
   type GenerateResult,
@@ -56,6 +60,32 @@ export function OwnNotesPanel(props: {
   const [error, setError] = useState<ErrorCode | undefined>();
   const [result, setResult] = useState<GenerateResult | undefined>();
   const abort = useRef<AbortController | undefined>(undefined);
+  // "Your own AI" (the default): no key, the visitor's own AI chat writes the pack.
+  const [mode, setMode] = useState<'own-ai' | 'key'>('own-ai');
+  const [copied, setCopied] = useState<'yes' | 'failed' | undefined>();
+  const [answer, setAnswer] = useState('');
+  const read = useMemo(
+    () => (answer.trim() ? readOwnAiAnswer(answer, notesLang) : undefined),
+    [answer, notesLang],
+  );
+  const enoughNotes = notes.trim().split(/\s+/).filter(Boolean).length >= 8;
+  const prompt = ownAiPrompt({ notes, language: notesLang });
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopied('yes');
+    } catch {
+      setCopied('failed');
+    }
+  };
+
+  const playOwn = () => {
+    if (!read?.ok) return;
+    const pack = packFromOwnAnswer(read.pack, notesLang);
+    savePack(pack);
+    props.onPlay(pack);
+  };
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -167,13 +197,38 @@ export function OwnNotesPanel(props: {
       data-testid="own-form"
       onSubmit={(e) => {
         e.preventDefault();
-        void generate();
+        if (mode === 'key') void generate();
       }}
     >
       <h2>
         <WandSparkles size="1em" aria-hidden className="icon" /> {text.title}
       </h2>
       <p className="own-intro">{text.intro}</p>
+
+      <fieldset className="own-mode">
+        {(['own-ai', 'key'] as const).map((m) => (
+          <label key={m} className={`own-mode-choice${mode === m ? ' active' : ''}`}>
+            <input
+              type="radio"
+              name="own-mode"
+              checked={mode === m}
+              onChange={() => setMode(m)}
+              data-testid={`own-mode-${m}`}
+            />
+            <span>
+              <b>
+                {m === 'own-ai' ? (
+                  <Bot size="1em" aria-hidden className="icon" />
+                ) : (
+                  <KeyRound size="1em" aria-hidden className="icon" />
+                )}{' '}
+                {m === 'own-ai' ? text.modeOwn : text.modeKey}
+              </b>
+              <small>{m === 'own-ai' ? text.modeOwnSub : text.modeKeySub}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
 
       <label className="own-field">
         <span className="own-label">
@@ -221,31 +276,111 @@ export function OwnNotesPanel(props: {
         </button>
       </div>
 
-      <label className="own-field">
-        <span className="own-label">
-          <KeyRound size="1em" aria-hidden className="icon" /> {text.key}
-          <a href={KEY_URL} target="_blank" rel="noreferrer" className="own-key-link">
-            {text.keyLink} <ExternalLink size="0.9em" aria-hidden />
-          </a>
-        </span>
-        <input
-          type="password"
-          value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)}
-          placeholder={text.keyPlaceholder}
-          autoComplete="off"
-          spellCheck={false}
-          dir="ltr"
-          data-testid="own-key"
-        />
-      </label>
+      {mode === 'own-ai' && (
+        <div className="own-ai-steps">
+          <span className="own-label">{text.step1}</span>
+          <div className="own-row">
+            <button
+              type="button"
+              className="secondary"
+              disabled={!enoughNotes}
+              onClick={() => void copyPrompt()}
+              data-testid="own-copy"
+            >
+              <ClipboardCopy size="1em" aria-hidden className="icon" /> {text.copyPrompt}
+            </button>
+            {copied === 'yes' && (
+              <small className="own-ok" role="status">
+                {text.copied}
+              </small>
+            )}
+          </div>
+          {!enoughNotes && notes.trim() && <small className="own-muted">{text.ownTooShort}</small>}
+          <details className="own-prompt" open={copied === 'failed'}>
+            <summary>{copied === 'failed' ? text.copyFailed : text.showPrompt}</summary>
+            <textarea readOnly rows={6} dir="ltr" value={prompt} data-testid="own-prompt" />
+          </details>
+          <label className="own-field">
+            <span className="own-label">{text.step2}</span>
+            <textarea
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              rows={5}
+              dir="ltr"
+              spellCheck={false}
+              placeholder={text.answerPlaceholder}
+              data-testid="own-answer"
+            />
+          </label>
+          {read?.ok && (
+            <p className="own-ok" role="status" data-testid="own-found">
+              <CircleCheck size="1em" aria-hidden className="icon" />{' '}
+              {fill(text.found, {
+                facts: read.pack.facts.length,
+                lessons: read.pack.lessons.length,
+                questions: read.pack.questions.length,
+              })}
+              {read.pack.skipped.length > 0 && (
+                <> {fill(text.leftOut, { n: read.pack.skipped.length })}</>
+              )}
+            </p>
+          )}
+          {read && !read.ok && read.problem !== 'empty' && (
+            <p className="own-error" role="alert" data-testid="own-answer-problem">
+              <AlertCircle size="1.1em" aria-hidden className="icon" />{' '}
+              {fill(text.problems[read.problem] ?? '', { detail: read.detail })}
+            </p>
+          )}
+          <p className="own-privacy">
+            <Lock size="1em" aria-hidden className="icon" />
+            <span>{text.ownPrivacy}</span>
+          </p>
+          <div className="own-actions">
+            <button type="button" className="link-button" onClick={props.onBack}>
+              <Back size="1em" aria-hidden className="icon" /> {text.back}
+            </button>
+            <button
+              type="button"
+              className="play"
+              disabled={!read?.ok || read.pack.questions.length < 3}
+              onClick={playOwn}
+              data-testid="own-play-answer"
+            >
+              <Play size="1em" aria-hidden className="icon" /> {text.makeOwn}
+            </button>
+          </div>
+        </div>
+      )}
 
-      <p className="own-privacy">
-        <Lock size="1em" aria-hidden className="icon" />
-        <span>
-          {text.privacy} <span className="own-muted">{text.keyKept}</span>
-        </span>
-      </p>
+      {mode === 'key' && (
+        <label className="own-field">
+          <span className="own-label">
+            <KeyRound size="1em" aria-hidden className="icon" /> {text.key}
+            <a href={KEY_URL} target="_blank" rel="noreferrer" className="own-key-link">
+              {text.keyLink} <ExternalLink size="0.9em" aria-hidden />
+            </a>
+          </span>
+          <input
+            type="password"
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            placeholder={text.keyPlaceholder}
+            autoComplete="off"
+            spellCheck={false}
+            dir="ltr"
+            data-testid="own-key"
+          />
+        </label>
+      )}
+
+      {mode === 'key' && (
+        <p className="own-privacy">
+          <Lock size="1em" aria-hidden className="icon" />
+          <span>
+            {text.privacy} <span className="own-muted">{text.keyKept}</span>
+          </span>
+        </p>
+      )}
 
       {error && (
         <p className="own-error" role="alert" data-testid="own-error" data-code={error}>
@@ -253,15 +388,17 @@ export function OwnNotesPanel(props: {
         </p>
       )}
 
-      <div className="own-actions">
-        <button type="button" className="link-button" onClick={props.onBack}>
-          <Back size="1em" aria-hidden className="icon" /> {text.back}
-        </button>
-        <button type="submit" className="play" data-testid="own-generate">
-          <WandSparkles size="1em" aria-hidden className="icon" />{' '}
-          {error ? text.retry : text.generate}
-        </button>
-      </div>
+      {mode === 'key' && (
+        <div className="own-actions">
+          <button type="button" className="link-button" onClick={props.onBack}>
+            <Back size="1em" aria-hidden className="icon" /> {text.back}
+          </button>
+          <button type="submit" className="play" data-testid="own-generate">
+            <WandSparkles size="1em" aria-hidden className="icon" />{' '}
+            {error ? text.retry : text.generate}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

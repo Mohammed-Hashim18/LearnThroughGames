@@ -38,6 +38,7 @@ for (const lang of ['en', 'ar'] as const) {
 
     await page.goto(`./?lang=${lang}`);
     await page.getByTestId('own-open').click();
+    await page.getByTestId('own-mode-key').check();
     await page.getByTestId('own-sample').click();
     await page.getByTestId('own-key').fill(apiKey);
     const started = Date.now();

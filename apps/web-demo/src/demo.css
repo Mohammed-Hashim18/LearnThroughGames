@@ -954,3 +954,57 @@ kbd {
     transition: none !important;
   }
 }
+
+/* "Use my own notes": which AI writes the pack. */
+.own-mode {
+  border: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.own-mode-choice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+}
+.own-mode-choice.active {
+  border-color: #8fb4ff;
+  background: rgba(143, 180, 255, 0.08);
+}
+.own-mode-choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.own-mode-choice small {
+  opacity: 0.75;
+}
+.own-ai-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.own-ok {
+  color: #5fd08e;
+}
+.own-prompt textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .own-mode {
+    grid-template-columns: 1fr;
+  }
+}
+.own-mode-choice input {
+  width: auto;
+  flex: none;
+  margin: 4px 0 0;
+}
