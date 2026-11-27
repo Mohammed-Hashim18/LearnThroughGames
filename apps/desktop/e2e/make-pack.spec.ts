@@ -278,7 +278,10 @@ test('"use your own AI" with photos: no typed notes, the AI reads the pages', as
   expect(prompt).toContain('photos attached to this message');
 
   const answer = {
-    notes: '## Water\nThe sun warms the water and it evaporates. Clouds are tiny drops of water.',
+    notes:
+      '## Water\nThe sun warms the water in the sea and it evaporates into vapour. ' +
+      'The vapour rises and cools high in the sky. Clouds are tiny drops of water. ' +
+      'When the drops get heavy, they fall as rain or snow.',
     title: 'Water',
     facts: [
       { lesson: 1, text: 'The sun warms the water and it evaporates.' },
