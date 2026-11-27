@@ -301,6 +301,9 @@
     "modeOwnNote": "Copy a prompt into the AI chat you already use (ChatGPT, Gemini, Claude…), then paste its answer here. Free, no key, no account.",
     "modeGemini": "A Gemini key (better quality)",
     "modeGeminiNote": "The app runs several AI steps that check each other. Needs a free key from Google.",
+    "photos": "My notes are photos (pages of a book or handwriting)",
+    "photosNote": "After copying the prompt, attach the photos (up to 10, clear and straight) in the AI chat together with it. The AI writes down their text first; the app keeps that text and checks the questions against it. Typing notes here is optional.",
+    "photosRead": "The AI read {words} words from the photos.",
     "ownStep1": "1. Copy the prompt and paste it into your AI chat",
     "copyPrompt": "Copy the prompt",
     "copied": "Copied! Paste it into your AI chat and wait for the full answer.",
@@ -311,8 +314,16 @@
     "answerProblems": {
       "no-json": "This does not look like the answer to the prompt. Paste the AI's whole answer, from { to }. If it stopped in the middle, ask it to \"continue\".",
       "bad-json": "The answer has a mistake in its format. Ask the AI: \"Your JSON is not valid, please send it again, complete.\"",
-      "wrong-shape": "The answer is missing a part ({detail}). Ask the AI to follow the format in the prompt exactly."
+      "wrong-shape": "The answer is missing a part ({detail}). Ask the AI to follow the format in the prompt exactly.",
+      "no-photos": "The AI says it got no photos. Attach the photos in the chat together with the prompt, then paste the new answer."
     },
+    "ownStep3": "3. Optional: a second opinion from another AI",
+    "ownStep3Note": "Copy a check prompt into a different AI chat (or a new chat). It looks for wrong answers and questions with two right answers; questions with a serious problem are taken out.",
+    "copyReviewPrompt": "Copy the check prompt",
+    "reviewLabel": "Paste the checking AI's answer here",
+    "reviewFound": "{high} serious problem(s) (those questions will be taken out) and {low} small note(s).",
+    "reviewClean": "The second opinion found no problems.",
+    "reviewRemoved": "{count} question(s) were taken out after the second opinion.",
     "ownPdf": "With your own AI, paste the text of your notes (a PDF works only with a Gemini key).",
     "ownTooLong": "These notes are too long for one prompt (up to about 3000 words). Make a pack from one part at a time.",
     "ownSent": "Your notes go only to the AI chat you paste them into, by you. The app sends nothing. Your name, progress and answers are never in the prompt.",

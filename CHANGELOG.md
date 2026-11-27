@@ -4,6 +4,12 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Added
+
+- **Make a pack from photos, with your own AI:** tick "My notes are photos", copy the prompt and attach photos of the book pages (or handwriting) in the AI chat. The chat writes down their text first; the app keeps it as the pack's source and checks against it. Typed notes are optional. With a real Gemini run on a photo of an Arabic page: 168 of 170 words read exactly, 17 facts and 39 questions.
+
+- **Make a pack with your own AI: a second opinion** (optional step 3): **Copy the check prompt** (the notes, the questions and their answer keys, and the pipeline's own review rules) into another AI chat, and paste its answer back. Questions with a serious problem (wrong answer key, two right answers, not answerable from the notes) are taken out; small notes are kept in the pack's checks. In tests with real Gemini it found both planted wrong answers in Arabic and in English, plus one real problem each time.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).

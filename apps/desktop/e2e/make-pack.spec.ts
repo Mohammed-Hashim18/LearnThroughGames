@@ -212,6 +212,7 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
     questions: [
       { type: 'true-false', facts: [1], prompt: 'The sun makes water evaporate.', answer: true },
       { type: 'true-false', facts: [2], prompt: 'Clouds are made of smoke.', answer: false },
+      { type: 'true-false', facts: [2], prompt: 'Clouds float in the sky.', answer: true },
       {
         type: 'typed',
         facts: [1],
@@ -233,6 +234,21 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
     '1 question(s) will be left out',
   );
   await dialog.screenshot({ path: join(shots, 'own-ai-en.png'), fullPage: true });
+
+  // Optional second opinion: the check prompt lists the questions with their answer keys.
+  await dialog.getByText('3. Optional: a second opinion from another AI').click();
+  await dialog.getByRole('button', { name: 'Copy the check prompt' }).click();
+  const check = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(check).toContain('u1-l1-q01');
+  expect(check).toContain('answer key: true');
+  await dialog.getByLabel("Paste the checking AI's answer here").fill(
+    JSON.stringify({
+      issues: [
+        { questionId: 'u1-l1-q01', kind: 'confusing', problem: 'Unclear.', severity: 'high' },
+      ],
+    }),
+  );
+  await expect(dialog.getByText(/1 serious problem\(s\)/)).toBeVisible();
   await make.click();
 
   await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
@@ -240,8 +256,59 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
   });
   await expect(dialog.getByText(/1 question\(s\) were left out/)).toBeVisible();
   await expect(dialog.getByText(/Made by your own AI in one step/)).toBeVisible();
+  await expect(
+    dialog.getByText(/1 question\(s\) were taken out after the second opinion/),
+  ).toBeVisible();
   await dialog.screenshot({ path: join(shots, 'own-ai-result-en.png') });
   await expect(main.locator('.my-packs').getByText('The water cycle')).toBeVisible();
+});
+
+test('"use your own AI" with photos: no typed notes, the AI reads the pages', async () => {
+  await launch();
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Make a pack from my notes/ }).click();
+  const dialog = await windowTitled('Game Learning: Make a pack');
+  await dialog.getByRole('button', { name: 'English' }).click();
+  await dialog.getByLabel(/My notes are photos/).check();
+  await expect(dialog.getByText(/attach the photos/)).toBeVisible();
+
+  // No typed notes needed: the prompt asks the chat to read the attached photos.
+  await dialog.getByRole('button', { name: 'Copy the prompt' }).click();
+  const prompt = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(prompt).toContain('photos attached to this message');
+
+  const answer = {
+    notes:
+      '## Water\nThe sun warms the water in the sea and it evaporates into vapour. ' +
+      'The vapour rises and cools high in the sky. Clouds are tiny drops of water. ' +
+      'When the drops get heavy, they fall as rain or snow.',
+    title: 'Water',
+    facts: [
+      { lesson: 1, text: 'The sun warms the water and it evaporates.' },
+      { lesson: 1, text: 'Clouds are tiny drops of water.' },
+    ],
+    lessons: [{ title: 'Water', sections: [{ kind: 'explain', body: 'The sun…', facts: [1, 2] }] }],
+    questions: [
+      { type: 'true-false', facts: [1], prompt: 'The sun makes water evaporate.', answer: true },
+      { type: 'true-false', facts: [2], prompt: 'Clouds are smoke.', answer: false },
+      { type: 'typed', facts: [2], prompt: 'Clouds are tiny …?', answers: ['drops'] },
+    ],
+  };
+  await dialog.getByLabel(/Paste the AI's whole answer/).fill(JSON.stringify(answer));
+  await expect(dialog.getByText(/The AI read 41 words from the photos/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Make it' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
+    timeout: 30_000,
+  });
+  const packs = readdirSync(join(home, 'packs'));
+  const notes = readFileSync(join(home, 'packs', packs[0] as string, 'notes.md'), 'utf8');
+  expect(notes).toContain('Clouds are tiny drops of water.');
+
+  // The chat got the prompt without photos: it says so, and the app explains.
+  await dialog.getByRole('button', { name: 'Make another pack' }).click();
+  await dialog.getByLabel(/My notes are photos/).check();
+  await dialog.getByLabel(/Paste the AI's whole answer/).fill('{"error": "no photos"}');
+  await expect(dialog.getByRole('alert')).toContainText('got no photos');
 });
 
 test('a parent PIN locks making packs', async () => {

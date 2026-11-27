@@ -166,6 +166,7 @@ export async function runMakePackJob(
           audience,
           notes: request.notes,
           answer: request.answer ?? '',
+          ...(request.review?.trim() ? { review: request.review } : {}),
           ...(tts ? { tts } : {}),
           signal,
           onEvent,
