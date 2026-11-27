@@ -5,11 +5,13 @@ import {
   ChartColumn,
   CircleArrowUp,
   FileText,
+  FolderOpen,
   Gamepad2,
   Languages,
   Lightbulb,
   Lock,
   Settings as SettingsIcon,
+  Share2,
   Smartphone,
   Star,
 } from 'lucide-react';
@@ -170,6 +172,13 @@ export function HomeApp() {
         <button type="button" disabled={status.locked} onClick={() => act('choosePack')}>
           <BookOpen size="1em" aria-hidden className="icon" /> {t.pack}
           {lock}
+        </button>
+        <button type="button" disabled={status.locked} onClick={() => act('openPackFile')}>
+          <FolderOpen size="1em" aria-hidden className="icon" /> {t.openPackFile}
+          {lock}
+        </button>
+        <button type="button" onClick={() => act('sharePack')}>
+          <Share2 size="1em" aria-hidden className="icon" /> {t.sharePack}
         </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}

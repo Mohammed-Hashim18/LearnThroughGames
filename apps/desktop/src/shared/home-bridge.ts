@@ -26,6 +26,8 @@ export type HomeAction =
   | 'weekly'
   | 'phone'
   | 'choosePack'
+  | 'sharePack'
+  | 'openPackFile'
   | 'openLog'
   | 'quit'
   | 'player'
