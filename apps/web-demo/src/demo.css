@@ -954,3 +954,17 @@ kbd {
     transition: none !important;
   }
 }
+
+/* "I'm sure": a toggle before answering, and the note after. */
+.later.sure.on {
+  color: var(--gold-soft);
+  border-color: var(--gold-soft);
+  background: rgb(255 215 106 / 12%);
+}
+.sure-note {
+  margin: 6px 0;
+  color: #ffcf8a;
+}
+.sure-note.good {
+  color: var(--gold-soft);
+}

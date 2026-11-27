@@ -446,3 +446,17 @@ body,
   vertical-align: -0.125em;
   flex-shrink: 0;
 }
+
+/* "I'm sure": a toggle before answering, and the note after. */
+.later.sure.on {
+  color: #ffd76a;
+  border-color: #ffd76a;
+  background: rgb(255 215 106 / 12%);
+}
+.sure-note {
+  margin: 6px 0;
+  color: #ffcf8a;
+}
+.sure-note.good {
+  color: #ffd76a;
+}

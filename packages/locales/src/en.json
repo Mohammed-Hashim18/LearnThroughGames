@@ -53,7 +53,11 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "sure": "I'm sure",
+    "sureHelp": "Sure and right: double reward. Sure and wrong: a good one to review.",
+    "sureRight": "Sure and right: double reward!",
+    "sureWrong": "You were sure, so this one is worth a second look."
   },
   "home": {
     "player": "Player",
@@ -201,6 +205,7 @@
     "today": "today",
     "daysInRow": "days in a row",
     "none": "Nothing weak yet. Keep playing!",
+    "sure": "When you said \"I'm sure\": {right} of {asked} right.",
     "status": {
       "strong": "Strong",
       "learning": "Learning",

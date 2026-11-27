@@ -12,6 +12,7 @@ import type {
   StudyBreakMessage,
 } from '@game-learning/protocol';
 import {
+  BadgeCheck,
   BookOpen,
   CalendarDays,
   CircleCheck,
@@ -217,11 +218,16 @@ export function App() {
     [card, studyBreak],
   );
 
+  // "I'm sure" (a button on the card), fresh for every question.
+  const [sure, setSure] = useState(false);
+  const challengeId = card?.kind === 'challenge' ? card.challenge.id : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the question changes
+  useEffect(() => setSure(false), [challengeId]);
   const answer = useCallback(
     (value: Answer) => {
-      if (card?.kind === 'challenge') bridge.answer(card.challenge.id, value);
+      if (card?.kind === 'challenge') bridge.answer(card.challenge.id, value, sure);
     },
-    [card],
+    [card, sure],
   );
 
   // Ordering and matching cards pick items with number keys; they register their handler here.
@@ -378,6 +384,8 @@ export function App() {
           }
           onHint={() => askHint(card)}
           onAnswer={answer}
+          sure={sure}
+          onSure={() => setSure((s) => !s)}
           pickWithKey={pickWithKey}
           onLater={() => {
             bridge.dismiss(card.challenge.id);
@@ -461,6 +469,8 @@ function ChallengeCard(props: {
   voice?: { hotkey: string; busy: boolean; onListen: () => void } | undefined;
   onHint: () => void;
   onAnswer: (answer: Answer) => void;
+  sure: boolean;
+  onSure: () => void;
   onLater: () => void;
   pickWithKey: { current: ((key: number) => void) | null };
 }) {
@@ -595,6 +605,16 @@ function ChallengeCard(props: {
             {props.voice.hotkey ? ` (${props.voice.hotkey})` : ''}
           </button>
         )}
+        <button
+          type="button"
+          className={`later sure${props.sure ? ' on' : ''}`}
+          aria-pressed={props.sure}
+          onClick={props.onSure}
+          title={t(lang, 'sureHelp')}
+          data-testid="sure"
+        >
+          <BadgeCheck size="1em" aria-hidden className="icon" /> {t(lang, 'sure')}
+        </button>
         <button type="button" className="later" onClick={props.onLater}>
           {t(lang, 'later')}
         </button>
@@ -638,6 +658,12 @@ function FeedbackCard(props: {
       {!feedback.correct && right && (
         <div className="right-answer">
           {t(lang, 'rightAnswer')}: <strong>{right}</strong>
+        </div>
+      )}
+      {feedback.sure && (
+        <div className={`sure-note${feedback.correct ? ' good' : ''}`}>
+          <BadgeCheck size="1em" aria-hidden className="icon" />{' '}
+          {t(lang, feedback.correct ? 'sureRight' : 'sureWrong')}
         </div>
       )}
       <div className="explanation">{feedback.explanation}</div>

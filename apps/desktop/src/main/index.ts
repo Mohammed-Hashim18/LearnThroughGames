@@ -847,8 +847,10 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
       if (game) gameSeen(game.integrationId, game.gameName);
     }
   });
-  ipcMain.on(IPC.answer, (_e, challengeId: string, answer: Answer) =>
-    socket.send(JSON.stringify({ type: 'answer', challengeId, answer })),
+  ipcMain.on(IPC.answer, (_e, challengeId: string, answer: Answer, sure?: boolean) =>
+    socket.send(
+      JSON.stringify({ type: 'answer', challengeId, answer, ...(sure === true ? { sure } : {}) }),
+    ),
   );
   ipcMain.on(IPC.dismiss, (_e, challengeId: string) =>
     socket.send(JSON.stringify({ type: 'dismiss', challengeId })),

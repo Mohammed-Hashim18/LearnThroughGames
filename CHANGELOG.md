@@ -4,6 +4,10 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Added
+
+- **"I'm sure"** on the question card (app and web demo; S in the demo): sure and right doubles the reward, sure and wrong says it is worth a second look, and "My progress" shows how often you are right when you are sure. Protocol: optional `sure` on `answer` and `feedback`. The Hollow Knight card does not have the button yet.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).

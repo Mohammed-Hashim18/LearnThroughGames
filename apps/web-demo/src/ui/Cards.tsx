@@ -6,7 +6,7 @@ import type {
   LessonMessage,
   RewardMessage,
 } from '@game-learning/protocol';
-import { BookOpen, CircleCheck, Gift, Lightbulb, Volume2 } from 'lucide-react';
+import { BadgeCheck, BookOpen, CircleCheck, Gift, Lightbulb, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isRtl, reasonText, t } from '../text.ts';
 import { Markdown } from './Markdown.tsx';
@@ -25,7 +25,8 @@ export type Card =
     };
 
 export interface CardActions {
-  answer(challengeId: string, answer: Answer): void;
+  /** `sure`: the player pressed "I'm sure" first (double reward when right). */
+  answer(challengeId: string, answer: Answer, sure?: boolean): void;
   hint(challengeId: string): void;
   lessonDone(lessonId: string): void;
   dismiss(challengeId: string): void;
@@ -42,11 +43,17 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
     if (left > 0) actions.hint(card.challenge.id);
   }, [card, actions]);
 
+  // "I'm sure", chosen before answering (S key or the button); fresh for every question.
+  const [sure, setSure] = useState(false);
+  const challengeId = card.kind === 'challenge' ? card.challenge.id : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the question changes
+  useEffect(() => setSure(false), [challengeId]);
+
   const answer = useCallback(
     (value: Answer) => {
-      if (card.kind === 'challenge') actions.answer(card.challenge.id, value);
+      if (card.kind === 'challenge') actions.answer(card.challenge.id, value, sure);
     },
-    [card, actions],
+    [card, actions, sure],
   );
 
   useEffect(() => {
@@ -69,6 +76,11 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
       if (e.key === 'h' || e.key === 'H') {
         e.preventDefault();
         askHint();
+        return;
+      }
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        setSure((s) => !s);
         return;
       }
       const key = Number(e.key);
@@ -124,6 +136,8 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
         hint={card.hint}
         onHint={askHint}
         onAnswer={answer}
+        sure={sure}
+        onSure={() => setSure((s) => !s)}
         pickWithKey={pickWithKey}
         onLater={() => {
           actions.dismiss(card.challenge.id);
@@ -163,6 +177,8 @@ function ChallengeCard(props: {
   hint: HintMessage | undefined;
   onHint: () => void;
   onAnswer: (answer: Answer) => void;
+  sure: boolean;
+  onSure: () => void;
   onLater: () => void;
   pickWithKey: { current: ((key: number) => void) | null };
 }) {
@@ -266,6 +282,16 @@ function ChallengeCard(props: {
               {hintsLeft}
             </button>
           )}
+          <button
+            type="button"
+            className={`later sure${props.sure ? ' on' : ''}`}
+            aria-pressed={props.sure}
+            onClick={props.onSure}
+            title={t(lang, 'sureHelp')}
+            data-testid="sure"
+          >
+            <BadgeCheck size="1em" aria-hidden className="icon" /> {t(lang, 'sure')} (S)
+          </button>
           <button type="button" className="later" onClick={props.onLater}>
             {t(lang, 'later')}
           </button>
@@ -309,6 +335,12 @@ function FeedbackCard(props: {
       {!feedback.correct && right && (
         <div className="right-answer">
           {t(lang, 'rightAnswer')}: <strong>{right}</strong>
+        </div>
+      )}
+      {feedback.sure && (
+        <div className={`sure-note${feedback.correct ? ' good' : ''}`} data-testid="sure-note">
+          <BadgeCheck size="1em" aria-hidden className="icon" />{' '}
+          {t(lang, feedback.correct ? 'sureRight' : 'sureWrong')}
         </div>
       )}
       <div className="explanation">{feedback.explanation}</div>

@@ -3,7 +3,8 @@ import type { Answer, HubToClient } from '@game-learning/protocol';
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
 export interface OverlayBridge {
   onMessage(listener: (message: HubToClient) => void): () => void;
-  answer(challengeId: string, answer: Answer): void;
+  /** `sure`: the player pressed "I'm sure" first. */
+  answer(challengeId: string, answer: Answer, sure?: boolean): void;
   dismiss(challengeId: string): void;
   /** The player finished reading a lesson (the hub then asks its question). */
   lessonDone(lessonId: string): void;

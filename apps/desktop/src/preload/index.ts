@@ -58,7 +58,8 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.voiceDownload, handler);
     return () => ipcRenderer.off(IPC.voiceDownload, handler);
   },
-  answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
+  answer: (challengeId, answer, sure) =>
+    ipcRenderer.send(IPC.answer, challengeId, answer, sure === true),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),
   skipBreak: (breakId) => ipcRenderer.send(IPC.skipBreak, breakId),

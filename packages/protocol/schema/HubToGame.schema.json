@@ -341,6 +341,9 @@
         "timedOut": {
           "type": "boolean"
         },
+        "sure": {
+          "type": "boolean"
+        },
         "learnMore": {
           "type": "object",
           "properties": {
