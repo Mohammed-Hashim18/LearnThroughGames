@@ -48,9 +48,7 @@ So we can prove nothing was lost (every fact is taught and tested), show "learn 
     {
       "id": "u1",
       "title": "Our Solar System",
-      "lessons": [
-        { "id": "u1-l1", "title": "The Sun and its planets", "pages": [1, 1] }
-      ]
+      "lessons": [{ "id": "u1-l1", "title": "The Sun and its planets", "pages": [1, 1] }]
     }
   ]
 }
