@@ -37,6 +37,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   answerSeconds?: number;
   /** Questions per day (0 = none). */
   dailyGoal?: number;
+  /** "Tomorrow's test": questions from this lesson only ('' or undefined: all). */
+  focusLesson?: string;
   /** Hints per question (0 = none). */
   hints?: number;
   /** Study breaks (off when everyMinutes is 0). */
@@ -112,6 +114,7 @@ function liveOptions(
   if (warmedUpRecently(store.lastAnsweredAt(), new Date())) triggers.warmUpQuestions = 0;
   return {
     dailyGoal: options.dailyGoal ?? 0,
+    focusLesson: options.focusLesson || undefined,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
     studyBreak:

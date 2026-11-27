@@ -57,6 +57,7 @@ const FIELD_GROUP: Record<string, string> = {
   npcFacts: 'screen',
   factsOnLoading: 'screen',
   packDir: 'pack',
+  focusLesson: 'pack',
   uiLanguage: 'screen',
   voiceAnswers: 'voice',
   voiceModel: 'voice',
