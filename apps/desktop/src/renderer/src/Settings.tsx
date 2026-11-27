@@ -21,6 +21,8 @@ type Lang = 'ar' | 'en';
 const FIELD_GROUP: Record<string, string> = {
   preset: 'play',
   dailyGoal: 'play',
+  quietFrom: 'when',
+  quietUntil: 'when',
   showWindowOnStart: 'play',
   autoUpdate: 'play',
   answerSeconds: 'play',

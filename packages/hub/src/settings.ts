@@ -110,6 +110,12 @@ export const Settings = z.object({
   hints: z.number().int().min(0).max(3).default(0),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
+  /**
+   * Quiet hours (whole hours, local time): no questions, lessons or facts from quietFrom until
+   * quietUntil, e.g. 21 → 7 for the night. The same hour in both: no quiet time.
+   */
+  quietFrom: z.number().int().min(0).max(24).default(0),
+  quietUntil: z.number().int().min(0).max(24).default(0),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
   npcFacts: z.enum(['off', 'sometimes', 'often']).default('sometimes'),
   /** Show a fact from your material while the game loads (games that support it). */

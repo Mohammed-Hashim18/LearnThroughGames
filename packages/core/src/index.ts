@@ -10,6 +10,7 @@ export {
 export {
   Engine,
   type EngineOptions,
+  inQuietHours,
   knowledgeMultiplier,
   type LiveEngineOptions,
   learnMoreFor,

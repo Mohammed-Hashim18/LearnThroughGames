@@ -1237,6 +1237,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
+    quietHours: { from: settings.quietFrom % 24, to: settings.quietUntil % 24 },
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     studyBreak: {
