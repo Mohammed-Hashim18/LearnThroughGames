@@ -73,6 +73,11 @@ export interface EngineOptions {
   answerSeconds?: number;
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
+  /**
+   * Exam countdown: the exam's day ("2026-12-10", local). In the last EXAM_DAYS days before it
+   * every question gets its turn (see QuestionScheduler.next's `cover`). Empty: off.
+   */
+  examDate?: string | undefined;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
@@ -117,7 +122,14 @@ interface ActiveChallenge {
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'examDate'
 >;
 
 export class Engine {
@@ -623,8 +635,11 @@ export class Engine {
 
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
-    return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
-      kinds ? kinds.has(q.type) : true,
+    return this.#scheduler.next(
+      now,
+      this.#lastQuestionId,
+      (q) => (kinds ? kinds.has(q.type) : true),
+      examSoon(now, this.#options.examDate),
     );
   }
 
@@ -741,4 +756,22 @@ export function learnMoreFor(
 
 function audioField(url: string | undefined): { audioUrl: string } | Record<string, never> {
   return url ? { audioUrl: url } : {};
+}
+
+/** Days before an exam in which every question gets its turn. */
+export const EXAM_DAYS = 14;
+
+/** Days from `now` (local) to the exam day "YYYY-MM-DD": 0 on the day, negative after. */
+export function daysToExam(now: Date, examDate: string | undefined): number | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(examDate ?? '');
+  if (!m) return undefined;
+  const exam = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((exam.getTime() - today.getTime()) / 86_400_000);
+}
+
+/** The exam is today or within EXAM_DAYS. */
+export function examSoon(now: Date, examDate: string | undefined): boolean {
+  const days = daysToExam(now, examDate);
+  return days !== undefined && days >= 0 && days <= EXAM_DAYS;
 }

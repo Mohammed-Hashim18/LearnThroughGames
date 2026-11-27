@@ -108,6 +108,14 @@ export const Settings = z.object({
    * letter, then the lesson part. A right answer after a hint earns half.
    */
   hints: z.number().int().min(0).max(3).default(0),
+  /**
+   * Exam countdown: the exam's day as YYYY-MM-DD (empty: none). In the last two weeks before it
+   * every question gets its turn, oldest reviews first, so everything is fresh on the day.
+   */
+  examDate: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/)
+    .default(''),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */

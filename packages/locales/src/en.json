@@ -113,6 +113,7 @@
     "fields": {
       "preset": "Preset",
       "dailyGoal": "Daily goal (questions, 0 = none)",
+      "examDate": "Exam day (YYYY-MM-DD; in the last 2 weeks every question gets its turn)",
       "showWindowOnStart": "Open the main window when the app starts",
       "answerSeconds": "Seconds to answer (0 = no limit)",
       "hints": "Hints per question (0 = none)",

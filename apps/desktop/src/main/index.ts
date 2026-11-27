@@ -1121,6 +1121,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
+    examDate: settings.examDate,
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     studyBreak: {

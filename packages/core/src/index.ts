@@ -1,6 +1,9 @@
 export {
+  daysToExam,
   Engine,
   type EngineOptions,
+  EXAM_DAYS,
+  examSoon,
   knowledgeMultiplier,
   type LiveEngineOptions,
   learnMoreFor,

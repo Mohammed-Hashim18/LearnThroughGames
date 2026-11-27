@@ -48,7 +48,16 @@ export class QuestionScheduler {
    * Questions asked recently this session are skipped while there are others to ask.
    * `exclude` is never picked when anything else is possible.
    */
-  next(now: Date, exclude?: string, allowed: (q: Question) => boolean = () => true): Question {
+  /**
+   * `cover`: exam countdown. Instead of waiting for reviews to fall due, every question gets its
+   * turn: never-asked ones first, then the ones reviewed longest ago.
+   */
+  next(
+    now: Date,
+    exclude?: string,
+    allowed: (q: Question) => boolean = () => true,
+    cover = false,
+  ): Question {
     const showable = this.#questions.filter(allowed);
     const usable = showable.length > 0 ? showable : this.#questions;
     const notLast = usable.filter((q) => q.id !== exclude);
@@ -63,6 +72,17 @@ export class QuestionScheduler {
     const recent = new Set(this.#recent.slice(-memory));
     const fresh = pool.filter((q) => !recent.has(q.id) && !this.#toRetry.has(q.id));
     const choices = fresh.length > 0 ? fresh : pool;
+
+    // Exam countdown: never asked first, then the oldest reviews (one of the three oldest).
+    if (cover) {
+      const last = (q: Question) => {
+        const card = this.#store.getCard(q.id);
+        return card?.last_review ? new Date(card.last_review).getTime() : card ? 0 : -1;
+      };
+      const oldest = [...choices].sort((a, b) => last(a) - last(b));
+      const unseen = oldest.filter((q) => !this.#store.getCard(q.id));
+      return this.#pick(unseen.length > 0 ? unseen.slice(0, NEW_WINDOW) : oldest.slice(0, 3));
+    }
 
     // 2. Due for review: one of the three most overdue.
     const due = choices

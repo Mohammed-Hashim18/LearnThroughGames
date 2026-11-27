@@ -21,6 +21,7 @@ type Lang = 'ar' | 'en';
 const FIELD_GROUP: Record<string, string> = {
   preset: 'play',
   dailyGoal: 'play',
+  examDate: 'play',
   showWindowOnStart: 'play',
   autoUpdate: 'play',
   answerSeconds: 'play',
