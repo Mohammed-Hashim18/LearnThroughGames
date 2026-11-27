@@ -4,6 +4,10 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Added
+
+- **Word check** in the pipeline's `check` step: words in lessons, questions and facts that look misspelt (not in the source, but one letter from a word that is), with where they are. It finds the typos that were fixed by hand in the Arabic tester packs and stays quiet on Arabic plurals and verb forms.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
