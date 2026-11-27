@@ -345,10 +345,19 @@ describe('answer time limit', () => {
 });
 
 describe('mistakes at the bench', () => {
+  const tf = (id: string, prompt: string): Question => ({
+    id,
+    type: 'true-false',
+    factIds: ['f1'],
+    prompt,
+    answer: true,
+    explanation: '',
+    difficulty: 1,
+  });
   const pair: Question[] = [
-    { ...(questions[0] as Question), id: 'q1' },
-    { ...(questions[0] as Question), id: 'q2', prompt: 'Teeth are soft.', answer: false },
-    { ...(questions[0] as Question), id: 'q3', prompt: 'Blood is red.' },
+    tf('q1', 'Bones are hard.'),
+    tf('q2', 'Teeth are soft.'),
+    tf('q3', 'Blood is red.'),
   ];
 
   it('a bench asks a question missed last time, even from an earlier session', () => {
