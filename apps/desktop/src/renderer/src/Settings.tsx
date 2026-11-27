@@ -23,6 +23,7 @@ const FIELD_GROUP: Record<string, string> = {
   dailyGoal: 'play',
   quietFrom: 'when',
   quietUntil: 'when',
+  examDate: 'play',
   showWindowOnStart: 'play',
   autoUpdate: 'play',
   answerSeconds: 'play',

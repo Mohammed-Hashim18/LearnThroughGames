@@ -42,6 +42,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   quietHours?: { from: number; to: number };
   /** "Tomorrow's test": questions from this lesson only ('' or undefined: all). */
   focusLesson?: string;
+  /** Exam countdown: the exam's day, "YYYY-MM-DD" ('' or undefined: none). */
+  examDate?: string;
   /** Hints per question (0 = none). */
   hints?: number;
   /** After a wrong answer, show the question's memory tip when it has one (default true). */
@@ -121,6 +123,7 @@ function liveOptions(
     dailyGoal: options.dailyGoal ?? 0,
     quietHours: options.quietHours,
     focusLesson: options.focusLesson || undefined,
+    examDate: options.examDate || undefined,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
     memoryTips: options.memoryTips ?? true,

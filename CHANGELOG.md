@@ -15,11 +15,12 @@ What changed in each release, for players and contributors. The format follows [
 - **Quiet hours** (settings `quietFrom`, `quietUntil`, whole hours): no questions, lessons, facts or study breaks in that time, e.g. 21 → 7 for the night. Applied at once.
 - **Certificates:** "My progress" shows a certificate for each lesson the player has mastered (80% of its facts strong), with the player's name, the lesson and the date; Ctrl+P prints only the certificates (or saves them as a PDF).
 - **Mistake notebook** in "My progress": the questions answered wrong last time, newest first, with the right answer and the explanation.
+- **Focus (tomorrow's test):** choose a lesson in the main window and every question comes from it, until "All lessons" is chosen again (setting `focusLesson`, applied at once).
+- **Exam countdown** (setting `examDate`): in the last two weeks before the exam every question gets its turn, never-asked and oldest reviews first, so everything is fresh on the day.
 
 ### Changed
 
 - **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
-- **Focus (tomorrow's test):** choose a lesson in the main window and every question comes from it, until "All lessons" is chosen again (setting `focusLesson`, applied at once).
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 

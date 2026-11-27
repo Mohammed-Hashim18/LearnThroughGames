@@ -84,6 +84,11 @@ export interface EngineOptions {
    * cleared. Unknown or empty lesson: every question.
    */
   focusLesson?: string | undefined;
+  /**
+   * Exam countdown: the exam's day ("2026-12-10", local). In the last EXAM_DAYS days before it
+   * every question gets its turn (see QuestionScheduler.next's `cover`). Empty: off.
+   */
+  examDate?: string | undefined;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
@@ -140,6 +145,7 @@ export type LiveEngineOptions = Pick<
   | 'quietHours'
   | 'memoryTips'
   | 'focusLesson'
+  | 'examDate'
 >;
 
 export class Engine {
@@ -682,6 +688,7 @@ export class Engine {
       now,
       this.#lastQuestionId,
       (q) => (kinds ? kinds.has(q.type) : true) && inFocus(q),
+      examSoon(now, this.#options.examDate),
     );
   }
 
@@ -815,4 +822,22 @@ export function inQuietHours(now: Date, hours: { from: number; to: number } | un
   if (!hours || hours.from === hours.to) return false;
   const h = now.getHours();
   return hours.from < hours.to ? h >= hours.from && h < hours.to : h >= hours.from || h < hours.to;
+}
+
+/** Days before an exam in which every question gets its turn. */
+export const EXAM_DAYS = 14;
+
+/** Days from `now` (local) to the exam day "YYYY-MM-DD": 0 on the day, negative after. */
+export function daysToExam(now: Date, examDate: string | undefined): number | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(examDate ?? '');
+  if (!m) return undefined;
+  const exam = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((exam.getTime() - today.getTime()) / 86_400_000);
+}
+
+/** The exam is today or within EXAM_DAYS. */
+export function examSoon(now: Date, examDate: string | undefined): boolean {
+  const days = daysToExam(now, examDate);
+  return days !== undefined && days >= 0 && days <= EXAM_DAYS;
 }

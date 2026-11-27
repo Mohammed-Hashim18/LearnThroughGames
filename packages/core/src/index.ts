@@ -8,8 +8,11 @@ export {
   summarizeChecks,
 } from './check.ts';
 export {
+  daysToExam,
   Engine,
   type EngineOptions,
+  EXAM_DAYS,
+  examSoon,
   inQuietHours,
   knowledgeMultiplier,
   type LiveEngineOptions,

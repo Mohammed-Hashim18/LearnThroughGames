@@ -1306,6 +1306,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     dailyGoal: settings.dailyGoal,
     quietHours: { from: settings.quietFrom % 24, to: settings.quietUntil % 24 },
     focusLesson: settings.focusLesson,
+    examDate: settings.examDate,
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     memoryTips: settings.memoryTips,
