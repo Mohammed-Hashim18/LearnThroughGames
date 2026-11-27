@@ -20,6 +20,7 @@ What changed in each release, for players and contributors. The format follows [
 - **"I'm sure"** on the question card (app and web demo; S in the demo): sure and right doubles the reward, sure and wrong says it is worth a second look, and "My progress" shows how often you are right when you are sure. Right 9 times in 10 over 20 "sure" answers earns the badge **"You know what you know!"**. Protocol: optional `sure` on `answer` and `feedback`. On the Hollow Knight card: **S** or Quick Cast before answering.
 - **Word check** in the pipeline's `check` step: words in lessons, questions and facts that look misspelt (not in the source, but one letter from a word that is), with where they are. It finds the typos that were fixed by hand in the Arabic tester packs and stays quiet on Arabic plurals and verb forms.
 - **Homework first** (setting `homeworkMinutes`, 0 = off; 10 in the "Serious study" template): the first minutes of play ask a question every 2 minutes, then this stops and play gets lighter. Only time in actual play counts.
+- **Mistakes at the bench:** resting at a bench asks a question you got wrong the last time you saw it (also from an earlier day) when there is one, so benches become a calm review of your mistakes. Other moments keep the usual spaced-repetition order.
 
 ### Changed
 
