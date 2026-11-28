@@ -61,10 +61,25 @@ const FIELD_GROUP: Record<string, string> = {
   voiceAnswers: 'voice',
   voiceModel: 'voice',
   voiceHotkey: 'voice',
+  raceName: 'race',
+  joinRacesAllowed: 'race',
+  raceGoal: 'race',
+  raceTimeLimitMinutes: 'race',
+  raceHandSize: 'race',
+  raceSabotages: 'race',
+  raceSabotageCooldownSeconds: 'race',
+  raceTargetCooldownSeconds: 'race',
+  raceDefend: 'race',
+  raceDefendSeconds: 'race',
+  raceCatchUp: 'race',
+  raceAskEverySeconds: 'race',
+  raceLanPort: 'race',
+  raceLanAllowAny: 'race',
+  raceRelayUrl: 'race',
 };
 
 // Voice answers are experimental (slow, strict about words): last, after everything else.
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more', 'voice'];
+const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'race', 'more', 'voice'];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
+import { RaceSection } from './Race.tsx';
 
 declare global {
   interface Window {
@@ -180,6 +181,8 @@ export function HomeApp() {
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
       </div>
+
+      <RaceSection race={status.race} lang={lang} act={act} />
 
       {status.myPacks.length > 0 && (
         <section className="my-packs" aria-labelledby="my-packs-title">

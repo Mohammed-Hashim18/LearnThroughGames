@@ -53,7 +53,9 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "raceQuestion": "Race question",
+    "raceDefend": "Defend! Answer right to block the sabotage"
   },
   "home": {
     "player": "Player",

@@ -27,6 +27,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   DisplaySettings,
   OverlayBridge,
+  RaceOverlay,
   VoiceConfig,
   VoiceDownload,
   XpBadgeMode,
@@ -34,6 +35,7 @@ import type {
 import { Companion } from './Companion.tsx';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
+import { RaceHud } from './RaceHud.tsx';
 import { playSound } from './sounds.ts';
 import { useCompanion } from './useCompanion.ts';
 import { useVoice, type VoiceState, type VoiceTarget } from './voice/useVoice.ts';
@@ -48,6 +50,8 @@ declare global {
       onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
       onVoiceHotkey(listener: () => void): () => void;
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+      onRace(listener: (race: RaceOverlay | null) => void): () => void;
+      onRaceKey(listener: (slot: number) => void): () => void;
     };
   }
 }
@@ -58,6 +62,9 @@ const onHubMessage = (listener: (message: HubToClient) => void) => bridge.onMess
 const onVoiceDownload = (listener: (download: VoiceDownload) => void) =>
   bridge.onVoiceDownload(listener);
 const sendAnswer = (challengeId: string, answer: Answer) => bridge.answer(challengeId, answer);
+const onRace = (listener: (race: RaceOverlay | null) => void) => bridge.onRace(listener);
+const onRaceKey = (listener: (slot: number) => void) => bridge.onRaceKey(listener);
+const racePlay = (card: string, target?: string) => bridge.racePlay(card, target);
 const FEEDBACK_SECONDS = 8;
 /** More time to read when a lesson snippet is shown. */
 const LEARN_MORE_SECONDS = 25;
@@ -212,9 +219,11 @@ export function App() {
   useEffect(() => bridge.onVoiceHotkey(() => void listen.current()), []);
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
+  // The Study race HUD needs clicks too while its target picker or end screen is open.
+  const [raceInteractive, setRaceInteractive] = useState(false);
   useEffect(
-    () => bridge.setInteractive(card !== undefined || studyBreak !== undefined),
-    [card, studyBreak],
+    () => bridge.setInteractive(card !== undefined || studyBreak !== undefined || raceInteractive),
+    [card, studyBreak, raceInteractive],
   );
 
   const answer = useCallback(
@@ -277,6 +286,13 @@ export function App() {
       dir={isRtl(language) ? 'rtl' : 'ltr'}
       lang={language}
     >
+      <RaceHud
+        onRace={onRace}
+        onRaceKey={onRaceKey}
+        play={racePlay}
+        setInteractive={setRaceInteractive}
+        cardOpen={card !== undefined}
+      />
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
           <Star size="1em" aria-hidden className="icon" /> {state.xp} {t(language, 'xp')}

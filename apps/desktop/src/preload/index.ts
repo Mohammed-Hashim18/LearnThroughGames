@@ -4,6 +4,7 @@ import {
   type DisplaySettings,
   IPC,
   type OverlayBridge,
+  type RaceOverlay,
   type VoiceConfig,
   type VoiceDownload,
   type XpBadgeMode,
@@ -17,6 +18,8 @@ const bridge: OverlayBridge & {
   onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
   onVoiceHotkey(listener: () => void): () => void;
   onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+  onRace(listener: (race: RaceOverlay | null) => void): () => void;
+  onRaceKey(listener: (slot: number) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -58,6 +61,17 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.voiceDownload, handler);
     return () => ipcRenderer.off(IPC.voiceDownload, handler);
   },
+  onRace(listener) {
+    const handler = (_: unknown, race: RaceOverlay | null) => listener(race);
+    ipcRenderer.on(IPC.race, handler);
+    return () => ipcRenderer.off(IPC.race, handler);
+  },
+  onRaceKey(listener) {
+    const handler = (_: unknown, slot: number) => listener(slot);
+    ipcRenderer.on(IPC.raceKey, handler);
+    return () => ipcRenderer.off(IPC.raceKey, handler);
+  },
+  racePlay: (card, target) => ipcRenderer.send(IPC.racePlay, card, target),
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),

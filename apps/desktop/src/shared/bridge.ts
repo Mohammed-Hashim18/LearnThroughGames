@@ -1,3 +1,4 @@
+import type { RaceView } from '@game-learning/hub';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -17,6 +18,15 @@ export interface OverlayBridge {
   setKeyboard(on: boolean): void;
   /** A question that can be answered by voice is waiting: the voice hotkey works while true. */
   setVoiceReady(ready: boolean): void;
+  /** Study race: play a card from the hand (target: a rival's id, sabotages only). */
+  racePlay(card: string, target?: string): void;
+}
+
+/** What the overlay shows of a Study race (null: not in a race). */
+export interface RaceOverlay {
+  view: RaceView;
+  /** The app's language. */
+  language: string;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
@@ -68,4 +78,7 @@ export const IPC = {
   voiceHotkey: 'gl:voice-hotkey',
   voiceReady: 'gl:voice-ready',
   voiceDownload: 'gl:voice-download',
+  race: 'gl:race',
+  raceKey: 'gl:race-key',
+  racePlay: 'gl:race-play',
 } as const;
