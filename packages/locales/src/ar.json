@@ -60,6 +60,7 @@
     "liveTalkHint": "اضغط {hotkey} لتتكلم",
     "liveError": "توقف الصوت المباشر: {reason}",
     "liveLeft": "بقي {n} من جلسات الصوت المجانية اليوم",
+    "liveOffline": "أجب بصوتك على هذا الجهاز: اضغط {hotkey}.",
     "liveMicError": "تعذّر فتح الميكروفون",
     "liveWakeHint": "قل «{wake}» أو اضغط {hotkey} لتتكلم"
   },

@@ -349,6 +349,46 @@ test('voice answers: what was heard is sent and graded; nothing is sent when unc
   game.close();
 });
 
+test('live voice cannot be reached: answers by voice still work, heard on this PC', {
+  tag: '@own-settings',
+}, async () => {
+  // The free-minutes server is unreachable; voice answers are off in the settings.
+  await launch(
+    {
+      questionScreen: 'overlay',
+      cooldownSeconds: 0,
+      liveVoice: 'hosted',
+      liveVoiceAgreed: true,
+      liveVoiceServer: 'https://127.0.0.1:9',
+    },
+    { GL_VOICE_TEST: '1' },
+  );
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  const card = overlay.locator('.card');
+  for (let n = 0; ; n++) {
+    expect(n).toBeLessThan(30);
+    game.send(died(`f${n}`));
+    await expect(card.locator('.prompt')).toBeVisible();
+    if ((await card.locator('.choice').count()) > 0) break;
+    await card.getByRole('button', { name: 'Later' }).click();
+    await expect(card).toHaveCount(0);
+  }
+  await expect(overlay.locator('.live-caption')).toContainText('Answer by voice on this PC', {
+    timeout: 15_000,
+  });
+  await expect(card.locator('.mic')).toBeVisible();
+  const said = await card
+    .locator('.choice')
+    .first()
+    .evaluate((button) => button.lastChild?.textContent ?? '');
+  await overlay.evaluate((words) => window.glVoiceTest?.say(words), said);
+  await card.locator('.mic').click();
+  await expect(card.locator('.verdict')).toBeVisible();
+  await expect(overlay.locator('.voice-badge')).toContainText('Heard');
+  game.close();
+});
+
 test('voice answers in game mode: the hotkey answers the question the game shows', {
   tag: '@own-settings',
 }, async () => {

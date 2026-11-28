@@ -60,6 +60,7 @@
     "liveTalkHint": "Press {hotkey} to talk",
     "liveError": "Live voice stopped: {reason}",
     "liveLeft": "{n} free voice sessions left today",
+    "liveOffline": "Answer by voice on this PC: press {hotkey}.",
     "liveMicError": "The microphone could not be opened",
     "liveWakeHint": "Say “{wake}” or press {hotkey} to talk"
   },

@@ -23,7 +23,7 @@ import {
   Timer,
   Volume2,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DisplaySettings,
   LiveConfig,
@@ -203,9 +203,16 @@ export function App() {
       : card === undefined
         ? gameQuestion
         : undefined;
-  const speech = useVoice(voiceConfig, voiceTarget, sendAnswer, onVoiceDownload);
   const playing = state?.games.some((g) => g.playing === true) ?? false;
   const live = useLiveVoice(liveConfig, bridge, playing);
+  // Live voice cannot be reached (no internet, the service is down, the free minutes are used
+  // up): answers by voice still work, heard on this PC, until a session works again.
+  const liveDown = liveConfig.enabled && live.view.phase === 'error';
+  const answerVoice = useMemo(
+    () => (liveDown && !voiceConfig.enabled ? { ...voiceConfig, enabled: true } : voiceConfig),
+    [liveDown, voiceConfig],
+  );
+  const speech = useVoice(answerVoice, voiceTarget, sendAnswer, onVoiceDownload);
   const buddy = useCompanion(onHubMessage, {
     enabled: display.companion,
     inGame: display.companionInGame,
@@ -214,14 +221,17 @@ export function App() {
     speaking: live.view.phase === 'talking',
   });
   const voiceReady =
-    (voiceConfig.enabled &&
+    (answerVoice.enabled &&
       voiceTarget.current !== undefined &&
       canAnswerByVoice(voiceTarget.current.challenge.view.kind)) ||
     // Live voice: the hotkey talks to the companion any time during play.
     (liveConfig.enabled && (playing || card !== undefined));
   useEffect(() => bridge.setVoiceReady(voiceReady), [voiceReady]);
   const listen = useRef(speech.listen);
-  listen.current = liveConfig.enabled ? async () => live.talk() : speech.listen;
+  listen.current =
+    liveConfig.enabled && !(liveDown && voiceTarget.current)
+      ? async () => live.talk()
+      : speech.listen;
   useEffect(() => bridge.onVoiceHotkey(() => void listen.current()), []);
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
@@ -388,9 +398,9 @@ export function App() {
           challenge={card.challenge}
           hint={card.hint}
           voice={
-            voiceConfig.enabled
+            answerVoice.enabled
               ? {
-                  hotkey: voiceConfig.hotkey,
+                  hotkey: answerVoice.hotkey,
                   busy: speech.state.phase === 'listening' || speech.state.phase === 'thinking',
                   onListen: () => void speech.listen(),
                 }
@@ -513,6 +523,10 @@ function LiveCaption(props: {
     tone = ' problem';
   } else if (live.phase === 'error') {
     text = t(language, 'liveError').replace('{reason}', live.error ?? '');
+    // Answers by voice still work, heard on this PC (the open question only).
+    if (props.questionOpen && config.hotkey) {
+      text += ` ${t(language, 'liveOffline').replace('{hotkey}', config.hotkey)}`;
+    }
     tone = ' problem';
   } else if (live.phase === 'connecting') {
     text = t(language, 'liveConnecting');

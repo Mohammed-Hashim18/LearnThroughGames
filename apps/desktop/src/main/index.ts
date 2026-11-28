@@ -1007,11 +1007,6 @@ let voiceSettings: Pick<
   liveVoiceAgreed: false,
   liveVoiceListen: 'when-asked',
 };
-/** The wake word is heard on the PC by the small speech model, which may be downloaded for it. */
-const wakeWordOn = () =>
-  voiceSettings.liveVoice !== 'off' &&
-  voiceSettings.liveVoiceAgreed &&
-  voiceSettings.liveVoiceListen === 'wake-word';
 /** Voice answers or live voice: either uses the microphone and the voice hotkey. */
 const micInUse = () =>
   voiceSettings.voiceAnswers ||
@@ -1219,7 +1214,8 @@ app.whenReady().then(async () => {
   limitMicrophone(overlay);
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
-    allowDownload: () => voiceSettings.voiceAnswers || wakeWordOn(),
+    // Live voice falls back to voice answers on this PC when it cannot be reached.
+    allowDownload: () => micInUse(),
     log,
     onProgress: (progress) => {
       if (!overlay.isDestroyed()) overlay.webContents.send(IPC.voiceDownload, progress);
