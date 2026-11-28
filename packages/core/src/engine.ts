@@ -149,6 +149,8 @@ export class Engine {
       }
     | undefined;
   #lastQuestionId: string | undefined;
+  /** "Practise this area": facts still to ask about first (each leaves once asked). */
+  #practice: Set<string> | undefined;
 
   constructor(options: EngineOptions) {
     this.#options = options;
@@ -528,6 +530,10 @@ export class Engine {
     const hinted = active.hintsUsed > 0;
     // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
     this.#scheduler.record(question.id, correct, now, hinted);
+    if (this.#practice) {
+      for (const id of question.factIds) this.#practice.delete(id);
+      if (this.#practice.size === 0) this.#practice = undefined;
+    }
     const store = this.#options.store;
     store.recordAnswer?.(question.id, correct, now);
     store.setStreak(correct ? store.streak + 1 : 0);
@@ -608,6 +614,23 @@ export class Engine {
     ];
   }
 
+  /**
+   * "Practise this area" (knowledge map): the next questions are about these facts, until each
+   * one was asked once. Answers that came back wrong still come first. An empty list stops.
+   * Facts without a question are skipped. Returns the facts that will be practised.
+   */
+  practise(factIds: readonly string[]): string[] {
+    const asked = new Set(this.#options.questions.flatMap((q) => q.factIds));
+    const facts = factIds.filter((id) => asked.has(id));
+    this.#practice = facts.length > 0 ? new Set(facts) : undefined;
+    return [...(this.#practice ?? [])];
+  }
+
+  /** Facts still waiting in "practise this area" (empty when not practising). */
+  practising(): string[] {
+    return [...(this.#practice ?? [])];
+  }
+
   /** Share of questions the player knows long-term (scheduler state "review"). */
   #bonus(): number {
     const questions = this.#options.questions;
@@ -623,8 +646,18 @@ export class Engine {
 
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
-    return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
-      kinds ? kinds.has(q.type) : true,
+    const allowed = (q: Question) => (kinds ? kinds.has(q.type) : true);
+    const practice = this.#practice;
+    const inPractice = (q: Question) => q.factIds.some((id) => practice?.has(id));
+    // Nothing left that this screen can show: practice is over.
+    if (practice && !this.#options.questions.some((q) => allowed(q) && inPractice(q))) {
+      this.#practice = undefined;
+    }
+    return this.#scheduler.next(
+      now,
+      this.#lastQuestionId,
+      allowed,
+      this.#practice ? inPractice : undefined,
     );
   }
 

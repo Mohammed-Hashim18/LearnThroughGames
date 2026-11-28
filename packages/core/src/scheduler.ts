@@ -47,16 +47,26 @@ export class QuestionScheduler {
    * 4. otherwise the one seen longest ago.
    * Questions asked recently this session are skipped while there are others to ask.
    * `exclude` is never picked when anything else is possible.
+   * `prefer` (e.g. "practise this area"): after step 1, only those questions are picked while
+   * any of them can be.
    */
-  next(now: Date, exclude?: string, allowed: (q: Question) => boolean = () => true): Question {
+  next(
+    now: Date,
+    exclude?: string,
+    allowed: (q: Question) => boolean = () => true,
+    prefer?: (q: Question) => boolean,
+  ): Question {
     const showable = this.#questions.filter(allowed);
     const usable = showable.length > 0 ? showable : this.#questions;
     const notLast = usable.filter((q) => q.id !== exclude);
-    const pool = notLast.length > 0 ? notLast : usable;
+    const all = notLast.length > 0 ? notLast : usable;
 
     // 1. Wrong answers come back after RETRY_AFTER other questions.
-    const retry = pool.find((q) => (this.#toRetry.get(q.id) ?? -1) >= RETRY_AFTER);
+    const retry = all.find((q) => (this.#toRetry.get(q.id) ?? -1) >= RETRY_AFTER);
     if (retry) return retry;
+
+    const preferred = prefer ? all.filter(prefer) : [];
+    const pool = preferred.length > 0 ? preferred : all;
 
     // Not recently asked (the last half of the pool, at most 20), when possible.
     const memory = Math.min(20, Math.floor(pool.length / 2));
