@@ -36,6 +36,15 @@ export const StandardEvents = {
    */
   playStarted: 'play.started',
   playStopped: 'play.stopped',
+  /**
+   * Calm-moment timing: the player can take a question now (alive, in control, not fighting),
+   * or not ("player.busy", e.g. just hit, in a boss fight, enemies close). Sent on change, and
+   * once after connecting. Games that declare "player.calm" get interrupting questions (every N
+   * minutes, a new area) only in calm moments; see docs/PROTOCOL.md. Optional data:
+   * { reason: string } on "player.busy" (e.g. "hurt", "boss", "enemy", "away").
+   */
+  playerCalm: 'player.calm',
+  playerBusy: 'player.busy',
 } as const;
 
 /** Effects the hub may ask a game to apply. Games declare which ones they support in "hello". */
@@ -339,6 +348,18 @@ export const FactMessage = z.object({
   reason: z.string().optional(),
 });
 
+/**
+ * Something the companion should say that is not about a question. Screens pick their own words
+ * for the kind (in their language). "back-off": the player put off several questions in a row,
+ * so the hub asks less often for a while ("I'll give you some space").
+ */
+export const NoticeMessage = z.object({
+  type: z.literal('notice'),
+  id: Id,
+  kind: z.enum(['back-off']),
+  language: z.string(),
+});
+
 export const RewardMessage = z.object({
   type: z.literal('reward'),
   challengeId: Id,
@@ -393,6 +414,7 @@ export const HubToGame = z.discriminatedUnion('type', [
   StudyBreakMessage,
   HintMessage,
   SettingsMessage,
+  NoticeMessage,
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
@@ -412,6 +434,7 @@ export const HubToClient = z.discriminatedUnion('type', [
   FactMessage,
   StudyBreakMessage,
   HintMessage,
+  NoticeMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -442,3 +465,4 @@ export type HintMessage = z.infer<typeof HintMessage>;
 export type HintRequestMessage = z.infer<typeof HintRequestMessage>;
 export type SettingsMessage = z.infer<typeof SettingsMessage>;
 export type SettingsSetMessage = z.infer<typeof SettingsSetMessage>;
+export type NoticeMessage = z.infer<typeof NoticeMessage>;
