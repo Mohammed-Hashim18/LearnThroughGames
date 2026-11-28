@@ -1,0 +1,170 @@
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { _electron as electron, expect, type Page, test } from '@playwright/test';
+import WebSocket from 'ws';
+
+/**
+ * Live voice end to end in the real app, against the real Gemini Live (not run in CI: it needs
+ * a Gemini key and the internet).
+ *
+ *   GL_LIVE_REAL=1 npx playwright test live-real
+ *
+ * The key comes from GEMINI_API_KEY* (the repo .env is read). Chromium's fake microphone plays
+ * a Windows-spoken answer after a pause (while the companion asks the question); the companion
+ * hands it to the game with submit_answer and the hub grades it.
+ */
+test.skip(process.env.GL_LIVE_REAL !== '1', 'set GL_LIVE_REAL=1 to talk to the real Gemini Live');
+
+const appDir = resolve(import.meta.dirname, '..');
+const examplePack = resolve(appDir, '../../content/examples/solar-system');
+
+function loadEnv() {
+  const file = resolve(appDir, '../../.env');
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m?.[1] && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+}
+
+/** Silence, then a sentence spoken by Windows, as a 16 kHz mono WAV. */
+function speakAfter(dir: string, seconds: number, sentence: string): string {
+  const spoken = join(dir, 'spoken.wav');
+  execFileSync('powershell.exe', [
+    '-NoProfile',
+    '-Command',
+    [
+      'Add-Type -AssemblyName System.Speech',
+      '$s = New-Object System.Speech.Synthesis.SpeechSynthesizer',
+      '$f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)',
+      `$s.SetOutputToWaveFile('${spoken}', $f)`,
+      `$s.Speak('${sentence.replace(/'/g, "''")}')`,
+      '$s.Dispose()',
+    ].join('; '),
+  ]);
+  const wav = readFileSync(spoken);
+  const dataAt = wav.indexOf('data') + 8;
+  const speech = wav.subarray(dataAt);
+  const silence = Buffer.alloc(16_000 * 2 * seconds);
+  // Two more seconds of silence at the end so the end of speech is noticed.
+  const pcm = Buffer.concat([silence, speech, Buffer.alloc(16_000 * 2 * 2)]);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(16_000, 24);
+  header.writeUInt32LE(32_000, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  const file = join(dir, 'answer.wav');
+  writeFileSync(file, Buffer.concat([header, pcm]));
+  return file;
+}
+
+test('talk to the companion: it asks, hears the answer, the game grades it', async () => {
+  test.setTimeout(3 * 60_000);
+  loadEnv();
+  const home = mkdtempSync(join(tmpdir(), 'gl-live-real-'));
+  // Only multiple-choice questions, so the spoken "first one" always fits.
+  const pack = join(home, 'pack');
+  cpSync(examplePack, pack, { recursive: true });
+  const questions = JSON.parse(readFileSync(join(pack, 'questions.json'), 'utf8')) as {
+    type: string;
+  }[];
+  writeFileSync(
+    join(pack, 'questions.json'),
+    JSON.stringify(questions.filter((q) => q.type === 'multiple-choice')),
+  );
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({
+      preset: 'gentle',
+      questionScreen: 'overlay',
+      cooldownSeconds: 0,
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+    }),
+  );
+  const wav = speakAfter(
+    home,
+    Number(process.env.GL_LIVE_PAUSE ?? 9),
+    'My answer is the first one.',
+  );
+  const app = await electron.launch({
+    args: [
+      appDir,
+      `--user-data-dir=${join(home, 'electron')}`,
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: pack },
+  });
+  try {
+    let overlay: Page | undefined;
+    for (let i = 0; i < 100 && !overlay; i++) {
+      for (const page of app.windows()) {
+        if ((await page.title().catch(() => '')) === 'Game Learning overlay') overlay = page;
+      }
+      if (!overlay) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!overlay) throw new Error('no overlay');
+    const logs: string[] = [];
+    overlay.on('console', (m) => logs.push(m.text()));
+    const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+      port: number;
+      token: string;
+    };
+    const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+    await new Promise((r) => game.once('open', r));
+    game.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: '1',
+        role: 'game',
+        token: discovery.token,
+        integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+        game: { id: 'e2e-sim', name: 'Test Game' },
+        capabilities: { events: ['player.died'], effects: [] },
+      }),
+    );
+    const started = Date.now();
+    game.send(
+      JSON.stringify({
+        type: 'event',
+        id: 'd1',
+        name: 'player.died',
+        at: new Date().toISOString(),
+      }),
+    );
+    const card = overlay.locator('.card');
+    await expect(card.locator('.prompt')).toBeVisible();
+    const caption = overlay.locator('.live-caption');
+    // The companion talks (its words show in the caption), then listens.
+    await expect(caption).toBeVisible({ timeout: 20_000 });
+    const captions: string[] = [];
+    const watch = setInterval(async () => {
+      const text = (await caption.textContent().catch(() => null)) ?? '';
+      if (text && captions.at(-1) !== text) captions.push(text);
+    }, 200);
+    await expect(card.locator('.verdict')).toBeVisible({ timeout: 60_000 });
+    clearInterval(watch);
+    console.log(`question → spoken answer graded in ${Date.now() - started} ms`);
+    console.log(`captions:\n  ${captions.join('\n  ')}`);
+    console.log(`overlay log:\n  ${logs.filter((l) => l.startsWith('live')).join('\n  ')}`);
+    expect(logs.some((l) => /live: answer 1\./.test(l))).toBe(true);
+    // It talks about the grade afterwards.
+    await new Promise((r) => setTimeout(r, 4000));
+    console.log(`after: ${(await caption.textContent().catch(() => '')) ?? ''}`);
+    game.close();
+  } finally {
+    await app.close();
+  }
+});

@@ -1,0 +1,152 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import type { Settings } from '@game-learning/hub';
+import { ChainBrain, type ChainInput, toolDeclarations } from '@game-learning/live';
+import { mintLiveToken } from '@game-learning/live/token';
+import type { LiveConfig, LiveTokenReply } from '../shared/bridge.ts';
+import { type KeyStore, redact } from './make-pack/key-store.ts';
+
+/**
+ * Live voice in the main process: the keys live here and never reach the overlay. For Gemini
+ * Live it mints a short-lived token per session (own key) or asks our server for one (hosted
+ * free minutes). For the chain engine it runs the Groq calls (docs/VOICE-LIVE.md).
+ */
+
+export function liveConfigOf(settings: Settings): LiveConfig {
+  return {
+    enabled: settings.liveVoice !== 'off' && settings.liveVoiceAgreed,
+    engine: settings.liveVoice === 'hosted' ? 'gemini' : settings.liveVoiceEngine,
+    mode: settings.liveVoiceMode,
+    headphones: settings.liveVoiceHeadphones,
+    teach: settings.liveVoiceTeach,
+    facts: settings.liveVoiceFacts,
+    model: settings.liveVoiceModel,
+    hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
+  };
+}
+
+/** Whether the game should draw questions: not in "keep playing" live mode (it would pause). */
+export function questionsInGame(settings: Settings): boolean {
+  const keepPlaying = liveConfigOf(settings).enabled && settings.liveVoiceMode === 'keep-playing';
+  return settings.questionScreen === 'game' && !keepPlaying;
+}
+
+/** A random id for this install, so the hosted server can share its free minutes fairly. */
+export function installId(file: string): string {
+  try {
+    if (existsSync(file)) {
+      const id = readFileSync(file, 'utf8').trim();
+      if (/^[\w-]{8,64}$/.test(id)) return id;
+    }
+  } catch {
+    // make a new one
+  }
+  const id = randomUUID();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, id);
+  return id;
+}
+
+export interface LiveDeps {
+  settings(): Settings;
+  geminiKeys: KeyStore;
+  groqKeys: KeyStore;
+  installId(): string;
+  log(message: string): void;
+  fetch?: typeof fetch;
+}
+
+export class LiveService {
+  readonly #d: LiveDeps;
+  readonly #chains = new Map<string, ChainBrain>();
+
+  constructor(deps: LiveDeps) {
+    this.#d = deps;
+  }
+
+  #check(): Settings {
+    const settings = this.#d.settings();
+    if (settings.liveVoice === 'off') throw new Error('Live voice is off.');
+    if (!settings.liveVoiceAgreed) throw new Error('Live voice was not agreed to in the settings.');
+    return settings;
+  }
+
+  /** A token for one Gemini Live session. */
+  async token(): Promise<LiveTokenReply> {
+    const settings = this.#check();
+    const model = settings.liveVoiceModel;
+    if (settings.liveVoice === 'hosted') return this.#hostedToken(settings, model);
+    const { key } = this.#d.geminiKeys.get();
+    if (!key) throw new Error('No Gemini key yet: add one in Settings → Live voice.');
+    try {
+      const token = await mintLiveToken({
+        apiKey: key,
+        model,
+        ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
+      });
+      return { token: token.token, model: token.model };
+    } catch (error) {
+      throw new Error(redact(error instanceof Error ? error.message : String(error), key));
+    }
+  }
+
+  async #hostedToken(settings: Settings, model: string): Promise<LiveTokenReply> {
+    const server = settings.liveVoiceServer.trim().replace(/\/+$/, '');
+    if (!/^https:\/\//.test(server)) {
+      throw new Error('No free-minutes server is set yet (Settings → Live voice).');
+    }
+    const doFetch = this.#d.fetch ?? fetch;
+    const response = await doFetch(`${server}/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ install: this.#d.installId(), model }),
+    });
+    const data = (await response.json().catch(() => ({}))) as {
+      token?: string;
+      model?: string;
+      error?: string;
+    };
+    if (!response.ok || !data.token) {
+      throw new Error(data.error ?? `The free-minutes server said ${response.status}.`);
+    }
+    return { token: data.token, model: data.model ?? model };
+  }
+
+  /** Starts a chain (Groq) conversation. */
+  chainStart(systemInstruction: string, language: string): string {
+    const settings = this.#check();
+    const { key } = this.#d.groqKeys.get();
+    if (!key) throw new Error('No Groq key yet: add one in Settings → Live voice.');
+    const id = randomUUID();
+    // One conversation at a time is plenty; drop old ones.
+    if (this.#chains.size > 2) this.#chains.clear();
+    this.#chains.set(
+      id,
+      new ChainBrain({
+        apiKey: key,
+        model: settings.liveVoiceGroqModel,
+        systemInstruction,
+        tools: toolDeclarations(),
+        language,
+        ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
+      }),
+    );
+    return id;
+  }
+
+  async chainStep(id: string, input: ChainInput) {
+    const brain = this.#chains.get(id);
+    if (!brain) throw new Error('This conversation has ended.');
+    try {
+      return await brain.step(input);
+    } catch (error) {
+      const { key } = this.#d.groqKeys.get();
+      throw new Error(redact(error instanceof Error ? error.message : String(error), key));
+    }
+  }
+
+  chainEnd(id: string): void {
+    this.#chains.delete(id);
+  }
+}

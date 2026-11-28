@@ -17,7 +17,7 @@ export function floatToPcm16(samples: Float32Array, fromRate: number, toRate = 1
 }
 
 /** 16-bit PCM → floats for Web Audio. */
-export function pcm16ToFloat(pcm: Int16Array): Float32Array {
+export function pcm16ToFloat(pcm: Int16Array): Float32Array<ArrayBuffer> {
   const out = new Float32Array(pcm.length);
   for (let i = 0; i < pcm.length; i++) out[i] = (pcm[i] ?? 0) / 0x8000;
   return out;

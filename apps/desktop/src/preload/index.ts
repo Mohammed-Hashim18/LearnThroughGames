@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   type DisplaySettings,
   IPC,
+  type LiveConfig,
   type OverlayBridge,
   type VoiceConfig,
   type VoiceDownload,
@@ -17,6 +18,7 @@ const bridge: OverlayBridge & {
   onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
   onVoiceHotkey(listener: () => void): () => void;
   onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+  onLiveConfig(listener: (config: LiveConfig) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -58,6 +60,16 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.voiceDownload, handler);
     return () => ipcRenderer.off(IPC.voiceDownload, handler);
   },
+  onLiveConfig(listener) {
+    const handler = (_: unknown, config: LiveConfig) => listener(config);
+    ipcRenderer.on(IPC.liveConfig, handler);
+    return () => ipcRenderer.off(IPC.liveConfig, handler);
+  },
+  liveToken: () => ipcRenderer.invoke(IPC.liveToken),
+  chainStart: (systemInstruction, language) =>
+    ipcRenderer.invoke(IPC.chainStart, systemInstruction, language),
+  chainStep: (id, input) => ipcRenderer.invoke(IPC.chainStep, id, input),
+  chainEnd: (id) => ipcRenderer.send(IPC.chainEnd, id),
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),

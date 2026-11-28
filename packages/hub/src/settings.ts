@@ -82,6 +82,42 @@ export const Settings = z.object({
   voiceModel: z.enum(['tiny', 'base', 'small']).default('base'),
   /** Hotkey to answer by voice, also while the game shows the question (empty = none). */
   voiceHotkey: z.string().max(40).default('CommandOrControl+Shift+V'),
+  /**
+   * Live voice: talk with the companion like a voice chat. It asks the question out loud, you
+   * answer in your own words, it replies in about a second and can teach lessons. Needs the
+   * internet: your voice and the question go to Google (Gemini Live) or Groq
+   * (docs/VOICE-LIVE.md). "own-key": your own free key; "hosted": our server's free minutes.
+   * Off by default; turning it on asks for agreement first (a parent's, for a child).
+   */
+  liveVoice: z.enum(['off', 'own-key', 'hosted']).default('off'),
+  /** Set when the player (or a parent) agreed to what live voice sends; asked again when off. */
+  liveVoiceAgreed: z.boolean().default(false),
+  /**
+   * Which service: "gemini" (Gemini Live, one voice stream both ways, fastest) or "groq" (fast
+   * speech-to-text and a fast open model on Groq, with the Windows voices; own key only).
+   */
+  liveVoiceEngine: z.enum(['gemini', 'groq']).default('gemini'),
+  /**
+   * "paused": the game shows the question and pauses; the microphone is open until it is
+   * answered. "keep-playing": the game keeps running; the companion asks out loud and you press
+   * the voice hotkey to talk (questions go to the overlay instead of the game).
+   */
+  liveVoiceMode: z.enum(['paused', 'keep-playing']).default('paused'),
+  /**
+   * With headphones the microphone can stay open while you play (no hotkey): the game sound
+   * does not reach it. Without headphones, keep this off.
+   */
+  liveVoiceHeadphones: z.boolean().default(false),
+  /** At a bench, the companion teaches the lesson out loud (you can ask "why?") before the question. */
+  liveVoiceTeach: z.boolean().default(true),
+  /** The companion also says "did you know" facts out loud while you talk. */
+  liveVoiceFacts: z.boolean().default(false),
+  /** Gemini Live model (docs/VOICE-LIVE.md has the speed test). */
+  liveVoiceModel: z.string().min(1).max(80).default('gemini-3.1-flash-live-preview'),
+  /** Groq text model for the "groq" engine. */
+  liveVoiceGroqModel: z.string().min(1).max(80).default('llama-3.3-70b-versatile'),
+  /** The free-minutes server for "hosted" (a Cloudflare Worker, see apps/live-worker). */
+  liveVoiceServer: z.string().max(200).default(''),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**

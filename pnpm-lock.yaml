@@ -44,6 +44,9 @@ importers:
       '@game-learning/hub':
         specifier: workspace:*
         version: link:../../packages/hub
+      '@game-learning/live':
+        specifier: workspace:*
+        version: link:../../packages/live
       '@game-learning/locales':
         specifier: workspace:*
         version: link:../../packages/locales

@@ -92,6 +92,8 @@ export class LiveConductor {
   readonly #answeredByVoice = new Set<string>();
   #state: LiveState = { phase: 'off', heard: '', said: '' };
   #lastTurnAt = 0;
+  /** The next words from the companion start a new caption. */
+  #freshTurn = true;
   #idleTimer: unknown;
   #failedAt = -Infinity;
   #disposed = false;
@@ -393,7 +395,7 @@ export class LiveConductor {
     const events: LinkEvents = {
       onReady: () => this.#setState({ phase: 'ready' }),
       onAudio: (data, rate) => {
-        if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking', said: '' });
+        if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking' });
         this.#o.media?.onAudio?.(data, rate);
       },
       onSpeak: (text) => {
@@ -405,14 +407,21 @@ export class LiveConductor {
         const heard = this.#state.phase === 'talking' ? text : this.#state.heard + text;
         this.#setState({ heard: heard.slice(-200) });
       },
-      onOutputText: (text) => this.#setState({ said: (this.#state.said + text).slice(-300) }),
+      onOutputText: (text) => {
+        // The words can arrive before the first audio: a new turn starts a new caption.
+        const said = this.#freshTurn ? text : this.#state.said + text;
+        this.#freshTurn = false;
+        this.#setState({ said: said.slice(-300) });
+      },
       onToolCall: (call) => this.#onToolCall(call),
       onInterrupted: () => {
         this.#o.media?.onInterrupted?.();
+        this.#freshTurn = true;
         this.#setState({ phase: 'ready' });
       },
       onTurnComplete: () => {
         this.#lastTurnAt = this.#t.now();
+        this.#freshTurn = true;
         this.#touch();
         this.#setState({ phase: 'ready', heard: '' });
       },

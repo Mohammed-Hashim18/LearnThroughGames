@@ -55,7 +55,15 @@ export interface SettingsBridge {
   exportTemplate(id: string): Promise<void>;
   /** Asks for a template file, imports it; returns the new id (undefined if cancelled). */
   importTemplate(): Promise<string | undefined>;
+  /** Where the live voice keys come from (they are never shown back). */
+  liveKeys(): Promise<Record<LiveKeyKind, LiveKeySource>>;
+  /** Saves a key encrypted; refused while locked. Throws when it does not look like a key. */
+  saveLiveKey(kind: LiveKeyKind, key: string): Promise<LiveKeySource>;
+  clearLiveKey(kind: LiveKeyKind): Promise<void>;
 }
+
+export type LiveKeyKind = 'gemini' | 'groq';
+export type LiveKeySource = 'saved' | 'session' | 'env' | 'none';
 
 export const SETTINGS_IPC = {
   status: 'gl:settings:status',
@@ -72,4 +80,7 @@ export const SETTINGS_IPC = {
   saveTemplate: 'gl:templates:save',
   exportTemplate: 'gl:templates:export',
   importTemplate: 'gl:templates:import',
+  liveKeys: 'gl:live-keys',
+  saveLiveKey: 'gl:live-keys:save',
+  clearLiveKey: 'gl:live-keys:clear',
 } as const;

@@ -53,7 +53,13 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "liveConnecting": "Connecting…",
+    "liveListening": "Listening… just talk",
+    "liveTalking": "Talking",
+    "liveTalkHint": "Press {hotkey} to talk",
+    "liveError": "Live voice stopped: {reason}",
+    "liveMicError": "The microphone could not be opened"
   },
   "home": {
     "player": "Player",
@@ -157,7 +163,17 @@
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
       "voiceModel": "Speech model",
-      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)"
+      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)",
+      "liveVoice": "Live voice: off, with your own free key, or with our free minutes (online: your voice goes to Google or Groq)",
+      "liveVoiceEngine": "Service (with your own key): Gemini Live (fastest) or Groq (open models, Windows voices)",
+      "liveVoiceMode": "While it talks: pause the game for questions, or keep playing (press the voice hotkey to talk)",
+      "liveVoiceHeadphones": "I wear headphones (the microphone stays open while I play, no hotkey)",
+      "liveVoiceTeach": "Teach the bench lesson out loud before its question (ask \"why?\" any time)",
+      "liveVoiceFacts": "Also say \"did you know\" facts out loud",
+      "liveVoiceModel": "Gemini Live model",
+      "liveVoiceGroqModel": "Groq text model",
+      "liveVoiceServer": "Free-minutes server address (for \"our free minutes\")",
+      "liveVoiceAgreed": "Agreed to what live voice sends"
     },
     "groups": {
       "play": "How to play",
@@ -167,7 +183,8 @@
       "screen": "Screen and sound",
       "pack": "What to study",
       "more": "More",
-      "voice": "Experimental: voice answers (not ready yet)"
+      "voice": "Experimental: voice answers (not ready yet)",
+      "live": "Live voice: talk with the companion (online, experimental)"
     },
     "options": {
       "gentle": "Gentle (default)",
@@ -193,7 +210,35 @@
       "small": "Small (about 250 MB, best for Arabic, about 4 times slower)",
       "follow": "Follows your character",
       "corner": "In a corner of the screen",
-      "hidden": "Hidden"
+      "hidden": "Hidden",
+      "own-key": "My own key",
+      "hosted": "Our free minutes",
+      "gemini": "Gemini Live",
+      "groq": "Groq",
+      "paused": "Pause the game",
+      "keep-playing": "Keep playing"
+    },
+    "live": {
+      "consentTitle": "Before you turn on live voice",
+      "consentIntro": "Live voice lets you talk with the companion like a voice chat. To do that it uses the internet:",
+      "consentSends": "What is sent: your voice while the microphone is on, the question and its choices, the lesson text and your answers.",
+      "consentTo": "Sent to: Google (Gemini Live) or Groq, depending on the service you choose. With \"our free minutes\", our small server only gives out a short-lived pass; your voice goes straight to Google.",
+      "consentMic": "The microphone is on only while a question or lesson is open, just after the companion talks, or while you hold the voice hotkey (or always while playing, if you say you wear headphones).",
+      "consentChild": "For a child: a parent must agree. A settings PIN keeps it from being changed.",
+      "consentOff": "Turn it off any time here. Everything else in the app keeps working offline.",
+      "agree": "I agree, turn it on",
+      "cancel": "Not now",
+      "keys": "Keys for \"my own key\"",
+      "keysNote": "Stored encrypted on this PC only, never in the settings file. A free Gemini key: aistudio.google.com/apikey. A free Groq key: console.groq.com/keys.",
+      "gemini": "Gemini key",
+      "groq": "Groq key",
+      "keySaved": "saved",
+      "keySession": "kept until the app closes",
+      "keyEnv": "from the environment",
+      "keyNone": "none yet",
+      "saveKey": "Save key",
+      "clearKey": "Remove",
+      "badKey": "That does not look like a key."
     }
   },
   "report": {

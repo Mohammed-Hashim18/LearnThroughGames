@@ -1,0 +1,163 @@
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Settings } from '@game-learning/hub';
+import { describe, expect, it } from 'vitest';
+import { installId, LiveService, liveConfigOf, questionsInGame } from './live.ts';
+import { KeyStore, type SafeStorageLike } from './make-pack/key-store.ts';
+
+const safe: SafeStorageLike = {
+  isEncryptionAvailable: () => true,
+  encryptString: (text) => Buffer.from(`enc:${text}`),
+  decryptString: (data) => data.toString().replace(/^enc:/, ''),
+};
+
+const GEMINI = 'AIzaFAKEFAKEFAKEFAKEFAKEFAKE12345';
+
+function service(values: Record<string, unknown>, fetchImpl?: typeof fetch) {
+  const dir = mkdtempSync(join(tmpdir(), 'gl-live-'));
+  const geminiKeys = new KeyStore(join(dir, 'g.bin'), safe, {});
+  const groqKeys = new KeyStore(join(dir, 'q.bin'), safe, {}, () => []);
+  const calls: { url: string; body: unknown }[] = [];
+  const live = new LiveService({
+    settings: () => Settings.parse(values),
+    geminiKeys,
+    groqKeys,
+    installId: () => 'install-1234',
+    log: () => {},
+    fetch:
+      fetchImpl ??
+      ((async (url: string, init: RequestInit) => {
+        calls.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ name: 'auth_tokens/abc', token: 'auth_tokens/srv' }));
+      }) as unknown as typeof fetch),
+  });
+  return { live, geminiKeys, groqKeys, calls };
+}
+
+describe('live voice settings', () => {
+  it('is on only after agreeing', () => {
+    expect(liveConfigOf(Settings.parse({ liveVoice: 'own-key' })).enabled).toBe(false);
+    expect(
+      liveConfigOf(Settings.parse({ liveVoice: 'own-key', liveVoiceAgreed: true })).enabled,
+    ).toBe(true);
+  });
+
+  it('uses Gemini for the free minutes even when Groq is chosen', () => {
+    const s = Settings.parse({
+      liveVoice: 'hosted',
+      liveVoiceAgreed: true,
+      liveVoiceEngine: 'groq',
+    });
+    expect(liveConfigOf(s).engine).toBe('gemini');
+  });
+
+  it('moves questions out of the game in "keep playing" mode', () => {
+    expect(questionsInGame(Settings.parse({}))).toBe(true);
+    expect(questionsInGame(Settings.parse({ liveVoice: 'own-key', liveVoiceAgreed: true }))).toBe(
+      true,
+    );
+    expect(
+      questionsInGame(
+        Settings.parse({
+          liveVoice: 'own-key',
+          liveVoiceAgreed: true,
+          liveVoiceMode: 'keep-playing',
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it('keeps one install id', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'gl-id-')), 'sub', 'id.txt');
+    const id = installId(file);
+    expect(id).toMatch(/^[\w-]{8,64}$/);
+    expect(installId(file)).toBe(id);
+    expect(readFileSync(file, 'utf8')).toBe(id);
+  });
+});
+
+describe('LiveService', () => {
+  it('refuses while off or not agreed', async () => {
+    await expect(service({}).live.token()).rejects.toThrow('off');
+    await expect(service({ liveVoice: 'own-key' }).live.token()).rejects.toThrow('not agreed');
+  });
+
+  it('asks for a key when there is none', async () => {
+    await expect(
+      service({ liveVoice: 'own-key', liveVoiceAgreed: true }).live.token(),
+    ).rejects.toThrow('No Gemini key');
+  });
+
+  it('mints a token with the own key, for the chosen model', async () => {
+    const { live, geminiKeys, calls } = service({
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceModel: 'gemini-x-live',
+    });
+    geminiKeys.save(GEMINI);
+    expect(await live.token()).toEqual({ token: 'auth_tokens/abc', model: 'gemini-x-live' });
+    expect(calls[0]?.url).toContain('/v1alpha/auth_tokens');
+  });
+
+  it('never shows the key in errors', async () => {
+    const { live, geminiKeys } = service(
+      { liveVoice: 'own-key', liveVoiceAgreed: true },
+      (async () =>
+        new Response(JSON.stringify({ error: { message: `bad key ${GEMINI}` } }), {
+          status: 400,
+        })) as unknown as typeof fetch,
+    );
+    geminiKeys.save(GEMINI);
+    const error = await live.token().catch((e: Error) => e);
+    expect(String(error)).not.toContain(GEMINI);
+    expect(String(error)).toContain('[key]');
+  });
+
+  it('gets the free-minutes token from the server with the install id', async () => {
+    const { live, calls } = service({
+      liveVoice: 'hosted',
+      liveVoiceAgreed: true,
+      liveVoiceServer: 'https://live.example.workers.dev/',
+    });
+    expect(await live.token()).toMatchObject({ token: 'auth_tokens/srv' });
+    expect(calls[0]).toEqual({
+      url: 'https://live.example.workers.dev/token',
+      body: { install: 'install-1234', model: 'gemini-3.1-flash-live-preview' },
+    });
+  });
+
+  it('passes on what the server says when the free minutes are used up', async () => {
+    const { live } = service(
+      { liveVoice: 'hosted', liveVoiceAgreed: true, liveVoiceServer: 'https://s.dev' },
+      (async () =>
+        new Response(JSON.stringify({ error: 'Today’s free minutes are used up.' }), {
+          status: 429,
+        })) as unknown as typeof fetch,
+    );
+    await expect(live.token()).rejects.toThrow('free minutes are used up');
+  });
+
+  it('needs a server address for the free minutes', async () => {
+    await expect(
+      service({ liveVoice: 'hosted', liveVoiceAgreed: true }).live.token(),
+    ).rejects.toThrow('No free-minutes server');
+  });
+
+  it('runs a Groq chain with the Groq key', async () => {
+    const replies = [{ choices: [{ message: { content: 'Hi!' } }] }];
+    const { live, groqKeys } = service(
+      { liveVoice: 'own-key', liveVoiceAgreed: true, liveVoiceEngine: 'groq' },
+      (async (url: string) => {
+        expect(url).toBe('https://api.groq.com/openai/v1/chat/completions');
+        return new Response(JSON.stringify(replies.shift()));
+      }) as unknown as typeof fetch,
+    );
+    expect(() => live.chainStart('sys', 'en')).toThrow('No Groq key');
+    groqKeys.save('gsk_FAKEFAKEFAKEFAKEFAKEFAKE');
+    const id = live.chainStart('sys', 'en');
+    expect(await live.chainStep(id, { kind: 'note', text: '[GAME] hi' })).toEqual({ say: 'Hi!' });
+    live.chainEnd(id);
+    await expect(live.chainStep(id, { kind: 'note', text: 'x' })).rejects.toThrow('ended');
+  });
+});

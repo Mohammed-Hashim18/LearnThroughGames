@@ -26,6 +26,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   DisplaySettings,
+  LiveConfig,
   OverlayBridge,
   VoiceConfig,
   VoiceDownload,
@@ -33,6 +34,7 @@ import type {
 } from '../../shared/bridge.ts';
 import { Companion } from './Companion.tsx';
 import { isRtl, reasonText, t } from './i18n.ts';
+import { type LiveView, useLiveVoice } from './live/useLiveVoice.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
 import { useCompanion } from './useCompanion.ts';
@@ -48,6 +50,7 @@ declare global {
       onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
       onVoiceHotkey(listener: () => void): () => void;
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+      onLiveConfig(listener: (config: LiveConfig) => void): () => void;
     };
   }
 }
@@ -106,6 +109,11 @@ export function App() {
   // the way and only reads the question aloud: the game cannot play the pack's audio.
   const gameShowsQuestions = useRef(false);
   const voice = useRef<HTMLAudioElement | null>(null);
+  // Live voice: the companion asks out loud itself, so the pack's recording is not played.
+  const [liveConfig, setLiveConfig] = useState<LiveConfig>(LIVE_OFF);
+  useEffect(() => bridge.onLiveConfig(setLiveConfig), []);
+  const liveOn = useRef(false);
+  liveOn.current = liveConfig.enabled;
   /** In game mode: the question the game shows, so the player can still answer by voice. */
   const [gameQuestion, setGameQuestion] = useState<VoiceTarget | undefined>();
 
@@ -120,7 +128,7 @@ export function App() {
         if (message.type === 'challenge' && gameShowsQuestions.current) {
           setGameQuestion({ challenge: message, removedChoices: [] });
           voice.current?.pause();
-          voice.current = message.audioUrl ? new Audio(message.audioUrl) : null;
+          voice.current = message.audioUrl && !liveOn.current ? new Audio(message.audioUrl) : null;
           voice.current?.play().catch(() => {});
           return;
         }
@@ -202,13 +210,17 @@ export function App() {
         ? gameQuestion
         : undefined;
   const speech = useVoice(voiceConfig, voiceTarget, sendAnswer, onVoiceDownload);
+  const playing = state?.games.some((g) => g.playing === true) ?? false;
+  const live = useLiveVoice(liveConfig, bridge, playing);
   const voiceReady =
-    voiceConfig.enabled &&
-    voiceTarget.current !== undefined &&
-    canAnswerByVoice(voiceTarget.current.challenge.view.kind);
+    (voiceConfig.enabled &&
+      voiceTarget.current !== undefined &&
+      canAnswerByVoice(voiceTarget.current.challenge.view.kind)) ||
+    // Live voice: the hotkey talks to the companion any time during play.
+    (liveConfig.enabled && (playing || card !== undefined));
   useEffect(() => bridge.setVoiceReady(voiceReady), [voiceReady]);
   const listen = useRef(speech.listen);
-  listen.current = speech.listen;
+  listen.current = liveConfig.enabled ? async () => live.talk() : speech.listen;
   useEffect(() => bridge.onVoiceHotkey(() => void listen.current()), []);
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
@@ -331,6 +343,12 @@ export function App() {
           rtl={isRtl(buddy.language)}
         />
       )}
+      <LiveCaption
+        live={live.view}
+        config={liveConfig}
+        questionOpen={voiceTarget.current !== undefined}
+        language={language}
+      />
       {/* The companion tells the fact in its bubble when it is on screen; else the banner. */}
       {fact && !card && !(buddy.visible && buddy.factId === fact.id) && (
         <div className="fact enter">
@@ -365,6 +383,7 @@ export function App() {
       )}
       {card?.kind === 'challenge' && (
         <ChallengeCard
+          autoRead={!liveConfig.enabled}
           challenge={card.challenge}
           hint={card.hint}
           voice={
@@ -454,8 +473,61 @@ function VoiceBadge(props: { state: VoiceState }) {
   );
 }
 
+const LIVE_OFF: LiveConfig = {
+  enabled: false,
+  engine: 'gemini',
+  mode: 'paused',
+  headphones: false,
+  teach: false,
+  facts: false,
+  model: '',
+  hotkey: '',
+};
+
+/** A small line at the bottom: listening, what the companion says, or why live voice stopped. */
+function LiveCaption(props: {
+  live: LiveView;
+  config: LiveConfig;
+  questionOpen: boolean;
+  language: string;
+}) {
+  const { live, config, language } = props;
+  if (!live.enabled) return null;
+  let text = '';
+  let tone = '';
+  if (live.micProblem) {
+    text = t(language, 'liveMicError');
+    tone = ' problem';
+  } else if (live.phase === 'error') {
+    text = t(language, 'liveError').replace('{reason}', live.error ?? '');
+    tone = ' problem';
+  } else if (live.phase === 'connecting') {
+    text = t(language, 'liveConnecting');
+  } else if (live.phase === 'talking' && live.said) {
+    text = live.said.length > 140 ? `…${live.said.slice(-140)}` : live.said;
+  } else if (live.micOn) {
+    text = live.heard ? `“${live.heard.slice(-100)}”` : t(language, 'liveListening');
+    tone = ' listening';
+  } else if (
+    config.mode === 'keep-playing' &&
+    !config.headphones &&
+    props.questionOpen &&
+    config.hotkey
+  ) {
+    text = t(language, 'liveTalkHint').replace('{hotkey}', config.hotkey);
+  }
+  if (!text) return null;
+  return (
+    <div className={`live-caption${tone}`} role="status" aria-live="polite">
+      <Mic size="1em" aria-hidden className={`icon${live.micOn ? ' on' : ''}`} /> {text}
+    </div>
+  );
+}
+
 function ChallengeCard(props: {
   challenge: ChallengeMessage;
+  /** Read the question aloud when it appears (off while live voice asks it itself). */
+  autoRead: boolean;
   hint: HintMessage | undefined;
   /** Voice answers are on. */
   voice?: { hotkey: string; busy: boolean; onListen: () => void } | undefined;
@@ -473,12 +545,12 @@ function ChallengeCard(props: {
     if (!challenge.audioUrl) return;
     const player = new Audio(challenge.audioUrl);
     audio.current = player;
-    player.play().catch(() => {});
+    if (props.autoRead) player.play().catch(() => {});
     return () => {
       player.pause();
       audio.current = null;
     };
-  }, [challenge.audioUrl]);
+  }, [challenge.audioUrl, props.autoRead]);
 
   // Countdown when the question has a time limit (the hub decides when time is up).
   const [left, setLeft] = useState(challenge.timeLimitSeconds);

@@ -1,3 +1,4 @@
+import type { ChainInput, ChainOutput } from '@game-learning/live';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -17,6 +18,32 @@ export interface OverlayBridge {
   setKeyboard(on: boolean): void;
   /** A question that can be answered by voice is waiting: the voice hotkey works while true. */
   setVoiceReady(ready: boolean): void;
+  /** Live voice (Gemini): a short-lived token for one session; the key stays in the main process. */
+  liveToken(): Promise<LiveTokenReply>;
+  /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
+  chainStart(systemInstruction: string, language: string): Promise<string>;
+  chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
+  chainEnd(id: string): void;
+}
+
+/** Live voice settings for the overlay (liveVoice*, voiceHotkey). */
+export interface LiveConfig {
+  enabled: boolean;
+  engine: 'gemini' | 'groq';
+  /** "paused": the game pauses for questions; "keep-playing": it keeps running. */
+  mode: 'paused' | 'keep-playing';
+  /** Microphone stays open while playing (no hotkey needed). */
+  headphones: boolean;
+  teach: boolean;
+  facts: boolean;
+  model: string;
+  /** As shown to the player, e.g. "Ctrl+Shift+V". */
+  hotkey: string;
+}
+
+export interface LiveTokenReply {
+  token: string;
+  model: string;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
@@ -68,4 +95,9 @@ export const IPC = {
   voiceHotkey: 'gl:voice-hotkey',
   voiceReady: 'gl:voice-ready',
   voiceDownload: 'gl:voice-download',
+  liveConfig: 'gl:live-config',
+  liveToken: 'gl:live-token',
+  chainStart: 'gl:live-chain-start',
+  chainStep: 'gl:live-chain-step',
+  chainEnd: 'gl:live-chain-end',
 } as const;

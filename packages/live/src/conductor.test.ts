@@ -352,3 +352,32 @@ describe('LiveConductor', () => {
     expect(links[0]?.audio).toEqual(['BBBB']);
   });
 });
+
+describe('LiveConductor captions', () => {
+  it('starts a new caption each turn, even when words come before the audio', async () => {
+    const timers = new FakeTimers();
+    let link: FakeLink | undefined;
+    const conductor = new LiveConductor({
+      connect: (_p, events) => {
+        link = new FakeLink(events);
+        return link;
+      },
+      answer: () => {},
+      hint: () => {},
+      lessonDone: () => {},
+      teachLessons: false,
+      speakFacts: false,
+      keepPlaying: false,
+      timers,
+    });
+    conductor.talk();
+    await flush();
+    link?.events.onOutputText?.('Oh no, ');
+    link?.events.onAudio?.('AA', 24000);
+    link?.events.onOutputText?.('tough break!');
+    expect(conductor.state.said).toBe('Oh no, tough break!');
+    link?.events.onTurnComplete?.();
+    link?.events.onOutputText?.('Right!');
+    expect(conductor.state.said).toBe('Right!');
+  });
+});
