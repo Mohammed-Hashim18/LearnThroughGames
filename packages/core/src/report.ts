@@ -109,9 +109,10 @@ export function buildReport(input: ReportInput): ProgressReport {
   return { xp: input.xp ?? 0, totals, lessons };
 }
 
-function factStatus(
-  questionIds: string[],
-  input: ReportInput,
+/** The status of one fact from the answers to its questions (also used by the knowledge map). */
+export function factStatus(
+  questionIds: readonly string[],
+  input: Pick<ReportInput, 'cards' | 'answers'>,
 ): { status: FactStatus; asked: number; right: number } {
   let asked = 0;
   let right = 0;

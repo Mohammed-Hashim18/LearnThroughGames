@@ -13,6 +13,16 @@ export {
 export { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './grading.ts';
 export { type HintStep, hintSteps } from './hints.ts';
 export {
+  buildKnowledgeMap,
+  type KnowledgeMap,
+  type KnowledgeMapInput,
+  type KnowledgeMapOptions,
+  type MapArea,
+  type MapCorridor,
+  type MapRoom,
+  type RoomState,
+} from './knowledge-map.ts';
+export {
   BenchLesson,
   DeathRecovery,
   type DeathRecoveryOptions,
@@ -36,6 +46,7 @@ export {
   dayStreak,
   type FactReport,
   type FactStatus,
+  factStatus,
   type LessonReport,
   lastDays,
   type ProgressReport,
