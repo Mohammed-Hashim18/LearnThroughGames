@@ -170,6 +170,55 @@ body,
   font-weight: 600;
 }
 
+/* Redemption: what the Shade holds after a wrong answer, and winning it back. */
+.held,
+.redeem-chance {
+  margin-block-start: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border-inline-start: 4px solid #b9a3ff;
+  background: rgba(185, 163, 255, 0.12);
+  color: #e4dcff;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.redeem-chance {
+  margin-block: 0 10px;
+  font-size: 15px;
+}
+
+.redeemed {
+  margin-block: 6px 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(230, 195, 92, 0.25), rgba(185, 163, 255, 0.18));
+  color: #ffe9a8;
+  font-size: 19px;
+  animation: redeem-glow 1.6s ease-out 1;
+}
+
+.redeemed strong {
+  font-size: 22px;
+}
+
+.rewards .won-back {
+  color: #ffe08a;
+}
+
+@keyframes redeem-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(230, 195, 92, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(230, 195, 92, 0);
+  }
+}
+
+.still .redeemed {
+  animation: none;
+}
+
 .learn-more {
   margin-block-start: 14px;
   padding: 12px 14px;
@@ -445,4 +494,12 @@ body,
 .icon {
   vertical-align: -0.125em;
   flex-shrink: 0;
+}
+
+.contrast .held,
+.contrast .redeem-chance,
+.contrast .redeemed {
+  background: #000;
+  color: #fff;
+  border: 2px solid #ffe600;
 }

@@ -174,7 +174,8 @@ export function useCompanion(
           break;
         case 'feedback':
           askingUntil.current = Date.now() + LINE_MS;
-          if (m.correct) say('happy', pick(text().correct));
+          if (m.redeemed) say('cheering', pick(text().redeemed));
+          else if (m.correct) say('happy', pick(text().correct));
           else say('sad', pick(m.timedOut ? text().timeUp : text().wrong));
           break;
         case 'fact':

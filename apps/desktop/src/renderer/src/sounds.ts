@@ -3,7 +3,7 @@
  * Interface Sounds (CC0, see sounds/README.md), so they work offline. The reward sparkle is made
  * with the Web Audio API: a few soft notes with a smooth start and end, so it never clicks.
  */
-export type SoundKind = 'correct' | 'wrong' | 'reward';
+export type SoundKind = 'correct' | 'wrong' | 'reward' | 'redeem';
 
 const CLIPS: Partial<Record<SoundKind, string>> = {
   correct: new URL('./sounds/confirmation_001.ogg?no-inline', import.meta.url).href,
@@ -21,6 +21,17 @@ const SOUNDS: Partial<
       [1046.5, 0, 0.07],
       [1318.51, 0.06, 0.07],
       [1567.98, 0.12, 0.14],
+    ],
+  },
+  // A held reward won back: a longer rising chime (G5 C6 E6 G6 C7).
+  redeem: {
+    wave: 'sine',
+    notes: [
+      [783.99, 0, 0.1],
+      [1046.5, 0.08, 0.1],
+      [1318.51, 0.16, 0.1],
+      [1567.98, 0.24, 0.12],
+      [2093.0, 0.34, 0.3],
     ],
   },
 };

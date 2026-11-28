@@ -16,6 +16,7 @@ import {
   CalendarDays,
   CircleCheck,
   Flame,
+  Ghost,
   Gift,
   Lightbulb,
   Mic,
@@ -165,6 +166,9 @@ export function App() {
           setGameQuestion((q) => (q?.challenge.id === message.challengeId ? undefined : q));
           playSound(message.correct ? 'correct' : 'wrong', soundVolume.current);
         }
+        if (message.type === 'feedback' && message.redeemed) {
+          playSound('redeem', soundVolume.current);
+        }
         if (message.type === 'reward' && message.status === 'applied') {
           playSound('reward', soundVolume.current);
         }
@@ -294,6 +298,12 @@ export function App() {
               {Math.min(state.today.answered, state.today.goal)}/{state.today.goal}
               {state.today.answered >= state.today.goal ? ' ✓' : ''}
             </>
+          )}
+          {(state.debts ?? 0) > 0 && (
+            <span className="debts" title={t(language, 'debtsTitle')}>
+              {' · '}
+              <Ghost size="1em" aria-hidden className="icon" /> {state.debts} {t(language, 'debts')}
+            </span>
           )}
         </div>
       )}
@@ -568,6 +578,12 @@ function ChallengeCard(props: {
           <Markdown text={props.hint.text} />
         </div>
       )}
+      {challenge.redeem && (
+        <div className="redeem-chance">
+          <Ghost size="1em" aria-hidden className="icon" />{' '}
+          {t(lang, 'redeemChance').replace('{times}', times(challenge.redeem.multiplier))}
+        </div>
+      )}
       <div className="footer">
         <span className="offer">
           <Gift size="1em" aria-hidden className="icon" />{' '}
@@ -640,7 +656,24 @@ function FeedbackCard(props: {
           {t(lang, 'rightAnswer')}: <strong>{right}</strong>
         </div>
       )}
+      {feedback.redeemed && (
+        <div className="redeemed">
+          <Ghost size="1em" aria-hidden className="icon" /> <strong>{t(lang, 'redeemed')}</strong>{' '}
+          {t(lang, 'redeemedLine').replace('{times}', times(feedback.redeemed.multiplier))}
+        </div>
+      )}
       <div className="explanation">{feedback.explanation}</div>
+      {feedback.held && (
+        <div className="held">
+          <Ghost size="1em" aria-hidden className="icon" />{' '}
+          {t(lang, feedback.held.multiplier === 2 ? 'heldDouble' : 'heldTimes')
+            .replace(
+              '{reward}',
+              feedback.held.rewards.map((r) => `+${r.amount} ${t(lang, r.name)}`).join(' · '),
+            )
+            .replace('{times}', times(feedback.held.multiplier))}
+        </div>
+      )}
       {feedback.learnMore && (
         <div className="learn-more">
           <div className="learn-more-title">
@@ -658,7 +691,7 @@ function FeedbackCard(props: {
             </span>
           ))}
           {props.rewards.map((r) => (
-            <span key={r.name}>
+            <span key={r.name} className={r.redeemed ? 'won-back' : undefined}>
               +{r.amount} {t(lang, r.name)} {t(lang, r.status)}
             </span>
           ))}
@@ -670,6 +703,9 @@ function FeedbackCard(props: {
     </div>
   );
 }
+
+/** "2" or "1.5" for "×{times}". */
+const times = (multiplier: number) => String(Math.round(multiplier * 10) / 10);
 
 function showXpBadge(mode: XpBadgeMode, hiddenByHotkey: boolean, questionOnScreen: boolean) {
   if (hiddenByHotkey) return false;
