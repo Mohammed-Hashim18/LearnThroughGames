@@ -217,7 +217,7 @@ async function overlayShot(overlay: Page, file: string) {
       'body { background: radial-gradient(circle at 40% 60%, #2d3a52, #0b0f18 75%) !important; }',
   });
   await overlay.screenshot({ path: join(shots, file) });
-  await style.evaluate((node) => node.remove());
+  await style.evaluate((node) => (node as Element).remove());
 }
 
 test('two apps race over the LAN host: card, darkness, defend, effect, end', async () => {
