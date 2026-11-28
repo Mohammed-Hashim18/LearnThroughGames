@@ -7,6 +7,7 @@ import {
   resolveRaceRulesFor,
   type Settings,
 } from '@game-learning/hub';
+import { CardKind } from '@game-learning/protocol/race';
 import { type BrowserWindow, clipboard, globalShortcut } from 'electron';
 import { IPC, type RaceOverlay } from '../shared/bridge.ts';
 import type { RaceAction, RaceHome } from '../shared/home-bridge.ts';
@@ -28,6 +29,15 @@ export interface RaceAppOptions {
 }
 
 const KEYS = ['1', '2', '3'].map((n) => `CommandOrControl+Alt+${n}`);
+
+/** Tests only (GL_RACE_CARDS=darkness,ward): which cards a hosted race deals. */
+function testDeck(): { cards?: CardKind[] } {
+  const cards = (process.env.GL_RACE_CARDS ?? '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c): c is CardKind => (CardKind.options as string[]).includes(c));
+  return cards.length ? { cards } : {};
+}
 
 export function setUpRace(options: RaceAppOptions) {
   let session: RaceSession | undefined;
@@ -85,7 +95,7 @@ export function setUpRace(options: RaceAppOptions) {
     return {
       hub: options.hub,
       name: settings.raceName.trim() || options.playerName(),
-      rules: raceRulesFromSettings(settings),
+      rules: { ...raceRulesFromSettings(settings), ...testDeck() },
       language: options.language,
       log: options.log,
       lanPort: settings.raceLanPort,

@@ -148,7 +148,7 @@
 }
 .home .race-join {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 8px 12px;
   align-items: end;
   margin-top: 6px;
@@ -165,11 +165,14 @@
   color: #a7adbb;
 }
 .home .race-join label.wide {
-  grid-column: 1 / 2 span;
+  grid-column: 1 / -1;
 }
 .home .race-join input {
   font-size: 16px;
   padding: 8px 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 .home .race-join button {
   grid-column: 1 / -1;

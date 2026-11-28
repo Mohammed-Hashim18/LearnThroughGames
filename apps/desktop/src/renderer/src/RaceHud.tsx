@@ -57,24 +57,23 @@ export function RaceHud(props: {
   const latest = useRef({ view, picking, rivals, showEnd });
   latest.current = { view, picking, rivals, showEnd };
 
-  useEffect(
-    () =>
-      onRaceKey((slot) => {
-        const { view: v, picking: pick, rivals: rs, showEnd: end } = latest.current;
-        if (!v) return;
-        if (end) return setEndClosed(true);
-        if (pick) {
-          const rival = rs[slot - 1];
-          if (rival) play(pick, rival.id);
-          return setPicking(undefined);
-        }
-        const card = v.hand[slot - 1];
-        if (!card || v.phase !== 'racing') return;
-        if (isSabotage(card.kind) && rs.length > 1) return setPicking(card.id);
-        play(card.id);
-      }),
-    [onRaceKey, play],
-  );
+  // A slot key (Ctrl+Alt+1..3) or a click on a card: play it, pick a rival, or close the end.
+  const slotAction = useRef((_slot: number) => {});
+  slotAction.current = (slot: number) => {
+    const { view: v, picking: pick, rivals: rs, showEnd: end } = latest.current;
+    if (!v) return;
+    if (end) return setEndClosed(true);
+    if (pick) {
+      const rival = rs[slot - 1];
+      if (rival) play(pick, rival.id);
+      return setPicking(undefined);
+    }
+    const card = v.hand[slot - 1];
+    if (!card || v.phase !== 'racing') return;
+    if (isSabotage(card.kind) && rs.length > 1) return setPicking(card.id);
+    play(card.id);
+  };
+  useEffect(() => onRaceKey((slot) => slotAction.current(slot)), [onRaceKey]);
 
   const interactive = picking !== undefined || showEnd;
   useEffect(() => setInteractive(interactive), [interactive, setInteractive]);
@@ -135,7 +134,15 @@ export function RaceHud(props: {
             })}
           </b>{' '}
           {CARD_ICON[view.defend.card]} <span>{t.defendNote}</span>
-          <span className="secs">{Math.max(0, Math.ceil((view.defend.endsAt - now) / 1000))}</span>
+          <span className="secs">
+            {Math.max(
+              0,
+              Math.min(
+                view.rules?.defendSeconds ?? 10,
+                Math.ceil((view.defend.endsAt - Date.now()) / 1000),
+              ),
+            )}
+          </span>
         </div>
       )}
 
@@ -163,8 +170,10 @@ export function RaceHud(props: {
           {view.hand.length === 0 && <div className="empty">{t.handEmpty}</div>}
           <div className="cards">
             {view.hand.map((c, i) => (
-              <div
+              <button
+                type="button"
                 key={c.id}
+                onClick={() => slotAction.current(i + 1)}
                 className={`race-card ${isSabotage(c.kind) ? 'sabotage' : 'boost'}${
                   isSabotage(c.kind) && cooldown > 0 ? ' cooling' : ''
                 }`}
@@ -175,7 +184,7 @@ export function RaceHud(props: {
                 <b>{cardName(c.kind)}</b>
                 <small>{lookup(t.cardHelp, c.kind)}</small>
                 <kbd dir="ltr">Ctrl+Alt+{i + 1}</kbd>
-              </div>
+              </button>
             ))}
           </div>
         </section>
