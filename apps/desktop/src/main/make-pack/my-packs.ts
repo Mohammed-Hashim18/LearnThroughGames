@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { PackManifest, Question, type ReviewBadge, reviewBadge } from '@game-learning/content';
+import { findReviewFile, readReview } from '@game-learning/hub';
 import type { MyPack } from '../../shared/make-pack-bridge.ts';
 
 /** Packs being made live in a dot-folder until they are finished, so a half pack is never listed. */
@@ -33,12 +35,29 @@ export function listMyPacks(root: string): MyPack[] {
         lessons: (manifest.units ?? []).reduce((n, u) => n + (u.lessons?.length ?? 0), 0),
         questions,
         made: statSync(join(dir, 'pack.json')).mtime.toISOString(),
+        ...badgeOf(dir),
       });
     } catch {
       // Not a pack, or a broken one.
     }
   }
   return packs.sort((a, b) => b.made.localeCompare(a.made));
+}
+
+/** The pack's "Checked by a teacher" badge, when it was reviewed at all. */
+function badgeOf(dir: string): { review?: ReviewBadge } {
+  try {
+    const manifest = PackManifest.parse(JSON.parse(readFileSync(join(dir, 'pack.json'), 'utf8')));
+    const questions = Question.array().parse(
+      JSON.parse(readFileSync(join(dir, 'questions.json'), 'utf8')),
+    );
+    const file = findReviewFile(dir, manifest.id);
+    const review = file ? readReview(file, manifest.id) : undefined;
+    const badge = reviewBadge(questions, review, manifest);
+    return badge.state === 'none' ? {} : { review: badge };
+  } catch {
+    return {};
+  }
 }
 
 /** True when `dir` is a folder inside `root` (not root itself, not outside via ".."). */

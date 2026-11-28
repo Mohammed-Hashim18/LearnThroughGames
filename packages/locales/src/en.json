@@ -430,8 +430,8 @@
     "choice": "Choice {n}",
     "isRight": "Right answer: choice {n}",
     "onePerLine": "one per line",
-    "left": "Left {n}",
-    "right": "Right {n}",
+    "left": "Term {n}",
+    "right": "Its match {n}",
     "true": "True",
     "false": "False",
     "status": {
