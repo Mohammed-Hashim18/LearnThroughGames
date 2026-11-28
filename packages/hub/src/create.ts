@@ -82,6 +82,13 @@ export async function createHub(options: CreateHubOptions) {
     reconfigure(changed: Omit<CreateHubOptions, 'port'>) {
       hub.reconfigure(liveOptions(changed, store, audioUrl));
     },
+    /**
+     * "Practise this area" (knowledge map): the next questions are about these facts, until each
+     * was asked once. An empty list stops. Returns the facts that will be practised.
+     */
+    practise: (factIds: readonly string[]) => engine.practise(factIds),
+    /** Facts still waiting in "practise this area". */
+    practising: () => engine.practising(),
     /** Saves progress now (before reading it for a report). */
     flushProgress: () => store.flush(),
     async stop() {

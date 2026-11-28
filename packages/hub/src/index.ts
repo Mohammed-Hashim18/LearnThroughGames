@@ -24,7 +24,7 @@ export {
   progressFile,
   readProgressFile,
 } from './progress-store.ts';
-export { formatReport, packReport, reportHtml } from './report.ts';
+export { formatReport, packKnowledgeMap, packReport, reportHtml } from './report.ts';
 export { Hub, type HubOptions, type SettingsMenu } from './server.ts';
 export {
   DEFAULT_SETTINGS,
