@@ -39,6 +39,7 @@
 | **App**       | Windows installer, auto-update, Arabic / English switch                              | ✅     |
 |               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
+|               | Question of the day and streak shields (phone and main window)                       | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                  | ✅     |
 |               | A free game anyone can try, more games                                               | 🗺️     |

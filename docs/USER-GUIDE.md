@@ -39,6 +39,14 @@ Once a week the app opens a short summary by itself (tray icon → **Weekly summ
 
 Tray icon → **Phone as answer pad → Connect a phone…** shows a QR code. Scan it with a phone on the same Wi-Fi: questions then also appear on the phone, and you can answer there (handy from the sofa, or when the game is in full screen). Each phone gets its own key; **Forget all phones** removes them. Details: [docs/PLATFORMS.md](PLATFORMS.md#lan-pairing-built-phone-as-an-answer-pad).
 
+## Question of the day and streak shields
+
+Every day there is one **question of the day** («سؤال اليوم»): the question you are most likely to forget, picked by spaced repetition. It stays the same all day, on every screen. Answer it in the main window (the card under your stats) or on the phone page when no game question is on screen. Right or wrong, it counts for today; a right answer gives XP (no game needs to run, so there are no Geo or powers for it).
+
+After it, a **quick review** of a few more questions (about 2 minutes). With **streak shields** on, a day with the review done keeps your daily-goal streak even if you did not play that day. In **My progress**, those days show a 🛡 in the calendar.
+
+Settings (group "Question of the day and streak"): `questionOfTheDay` (on), `questionOfTheDayXp` (20), `streakShields` (on), `reviewQuestions` (5 = the question of the day + 4 more) and `dailyReminder` (a time like `18:30` for one Windows notification a day while the question waits; empty = off). Days follow your PC's calendar: moving between time zones or a clock change does not break a streak.
+
 ## Progress report
 
 See what was learned, fact by fact: **strong** (remembered over time), **learning**, **weak** (last answer wrong or under 60% right) and **not seen**.

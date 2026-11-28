@@ -287,7 +287,7 @@ Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prot
 | **The Shade keeps your mistake** ✅ (branch)                         | Built: the question missed at a death comes back when you beat your Shade (`player.recovered`)                                     | 5     | 3      | Built |
 | **Learning check** ✅ (branch)                                       | Built: 5 questions before and after playing, the change, anonymous results to copy                                                 | 5     | 2      | Built |
 | **Mistake notebook** ✅ (branch: in "My progress")                   | Every question you missed, in one page with its explanation; "practise these 5" sends them to the next deaths                      | 4     | 2      | Built |
-| **Streak shield**                                                    | A day without play does not break the streak if you did a 2-minute review on the phone                                             | 3     | 2      | V2    |
+| **Streak shield** ✅ (branch)                                        | A day without play does not break the streak if you did a 2-minute review on the phone                                             | 3     | 2      | V2    |
 | **Quiet hours** ✅ (branch)                                          | Parents set hours with no questions (late at night: just play, or no game at all)                                                  | 3     | 1      | Built |
 | **Homework first** ✅ (branch)                                       | Optional: the first 10 minutes of play ask a little more, then it gets lighter                                                     | 3     | 2      | Built |
 | **Sibling duel**                                                     | Two players on one PC: the companion asks each in turn; the winner's companion gets a hat                                          | 3     | 3      | V3    |
@@ -316,7 +316,7 @@ From building "I'm sure" and from fixing the three Arabic tester packs by hand.
 | **Mistakes at the bench** ✅ (branch)          | Resting at a bench offers the top 3 questions from the mistake notebook as a quiet review, with no penalty                                                                            | 4     | 1      | Built |
 | **Lifeblood for streaks**                      | In Hollow Knight, 5 right in a row gives a blue Lifeblood mask (the game's own extra health)                                                                                          | 4     | 2      | V2    |
 | **Pack from a video lesson**                   | Paste a lesson video's transcript (or its link, when captions exist) and the pipeline makes a pack from it                                                                            | 4     | 2      | V2    |
-| **Question of the day**                        | One question a day on the phone page, so the streak can be kept on days without play                                                                                                  | 3     | 2      | V2    |
+| **Question of the day** ✅ (branch)            | One question a day on the phone page, so the streak can be kept on days without play                                                                                                  | 3     | 2      | V2    |
 
 ### More ideas (27 Nov, "use your own AI")
 
