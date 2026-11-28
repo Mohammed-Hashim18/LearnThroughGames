@@ -72,6 +72,12 @@ With number choices ("4", "8"), a bare number means the value ("eight" picks "8"
 
 **Speed:** on a typical PC the `base` model needs about 2 seconds to understand a short answer (`tiny`: about 1 second but less accurate, especially in Arabic; `small`: about 10 seconds, best for Arabic). The model loads in the background when the app starts.
 
+## Boss breather
+
+Stuck on a boss? After **3 deaths to the same boss**, the companion says _"Catch your breath"_ and asks **3 quick questions** in a row. Get most of them right and your **next try at that boss starts with a 10-second shield**. Beating the boss resets the count. Press **Later** on a question to end the break early (you keep the shield only if most answers so far were right).
+
+Settings (window → _When to ask_, or Options → Mods → Game Learning in Hollow Knight): `bossBreatherDeaths` (0 turns it off), `bossBreatherQuestions`, `bossBreatherShieldSeconds` (0 = the break without a shield). With _rewards in the game_ off there is no shield. Hollow Knight counts as a boss any enemy with 200+ health, the same rule as _before a boss_.
+
 ## Settings
 
 Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving applies the changes at once, while you play; only the content pack, the language, where questions appear and the readable font restart the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.

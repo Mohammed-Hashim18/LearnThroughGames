@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Boss breather:** dying again and again to the same boss is where players get stuck and annoyed. After 3 deaths to one boss (`bossBreatherDeaths`, 0 = off), the companion offers a short break: 3 quick questions in a row (`bossBreatherQuestions`). Most of them right, and your next try at that boss starts with a 10 s shield (`bossBreatherShieldSeconds`). Beating the boss clears its count; putting a question off ends the break with what was answered. The Child template brings it after 2 deaths; Hardcore gives the break without the shield. Also in the in-game settings menu. New mechanic hooks for every game: `onAnswer` (hear answers) and `grant` (apply an earned effect outside a question).
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
