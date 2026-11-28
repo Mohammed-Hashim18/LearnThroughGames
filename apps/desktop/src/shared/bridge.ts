@@ -31,11 +31,15 @@ export interface OverlayBridge {
 /** Live voice settings for the overlay (liveVoice*, voiceHotkey). */
 export interface LiveConfig {
   enabled: boolean;
+  /** The pack's language (the wake word is heard in it). */
+  language: string;
   engine: 'gemini' | 'groq';
   /** "paused": the game pauses for questions; "keep-playing": it keeps running. */
   mode: 'paused' | 'keep-playing';
-  /** Microphone stays open while playing (no hotkey needed). */
-  headphones: boolean;
+  /** Besides questions: right after it speaks / hotkey, also a wake word, or always. */
+  listen: 'when-asked' | 'wake-word' | 'always';
+  /** Wake phrases (wake-word mode). */
+  wakeWords: string[];
   teach: boolean;
   facts: boolean;
   model: string;

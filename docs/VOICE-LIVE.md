@@ -62,16 +62,30 @@ Safety nets found in real tests:
 - **Submit reminder:** `gemini-3.1-flash-live-preview` sometimes says "got it, sending that in" and forgets the tool call. When the player's words clearly name an answer (the offline matcher from voice answers) and the turn ends without `submit_answer`, the conductor reminds the model once. In every real run since, the answer reached the game.
 - **Silent tools:** without a rule, the model sometimes read the call aloud ("submit answer one!").
 
+## Listening: when asked, wake word, or always
+
+Streaming the microphone all the time costs: Gemini Live counts every second of audio sent, and with "our free minutes" it would use up the daily sessions. So there are three choices (`liveVoiceListen`):
+
+| Choice                 | What is sent                                                                                                                                                                                                                                                                                                                | Cost                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `when-asked` (default) | Only while a question or lesson is open, right after the companion speaks, and in the hotkey window                                                                                                                                                                                                                         | Least                                                        |
+| `wake-word`            | The same, plus after "hey buddy" / «يا رفيق». The wake word is heard on the PC (energy detection cuts speech into short bits, Whisper tiny transcribes each bit locally, then a fuzzy match; `packages/live/src/wake.ts`). Words said after the wake word are passed on, so "hey buddy, why…?" gets an answer straight away | Same as when-asked, plus local CPU only while someone speaks |
+| `always`               | Everything said during play (best with headphones)                                                                                                                                                                                                                                                                          | Most                                                         |
+
+Real test: "Hey buddy, which planet is the biggest?" → heard locally → session opened → "I know this! Jupiter". About 4-5 s from the end of the sentence to the answer: about 1-2 s for local Whisper tiny, then connecting and replying. To make it faster later: detect the wake word on the first second of speech while the rest streams.
+
 ## Real end-to-end tests
 
 `GL_LIVE_REAL=1 npx playwright test live-real` (in `apps/desktop`, after a build). These run the real app against the real Gemini Live. Chromium's fake microphone plays a sentence spoken by Windows. Results, 28 Nov:
 
-| Test                             | Result                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Paused mode, 3.1-flash-live (×4) | 4/4 graded; the companion asks, hears "my answer is the first one", says a filler ("Hmm… one sec…"), submits        |
-| Paused mode, 3.8-live (×2)       | 2/2 graded, submitted without a reminder                                                                            |
-| Keep playing (×3)                | 3/3 graded after the fix above (1 failure before it)                                                                |
-| Bench lesson                     | Teaches the lesson out loud, asks "questions at all?", and calls `lesson_done` on "I'm ready"; the question follows |
+| Test                             | Result                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Paused mode, 3.1-flash-live (×4) | 4/4 graded; the companion asks, hears "my answer is the first one", says a filler ("Hmm… one sec…"), submits                                |
+| Paused mode, 3.8-live (×2)       | 2/2 graded, submitted without a reminder                                                                                                    |
+| Keep playing (×3)                | 3/3 graded after the fix above (1 failure before it)                                                                                        |
+| Bench lesson                     | Teaches the lesson out loud, asks "questions at all?", and calls `lesson_done` on "I'm ready"; the question follows                         |
+| Wake word (×2)                   | 2/2 after the first-time model download (the first run timed out while downloading)                                                         |
+| Paused, repeated (×5)            | 4/5; the miss heard Windows' voice as "series of first one" and the companion asked again, which the one-shot fake microphone cannot answer |
 
 Without the app: `packages/live/bench/conductor-live.ts [en|ar|why]` (conductor + real Live) and `apps/live-worker/bench/real.ts` (a Worker token opens a session).
 
@@ -82,7 +96,7 @@ Without the app: `packages/live/bench/conductor-live.ts [en|ar|why]` (conductor 
 1. ✅ Speed test.
 2. ✅ Voice session layer + Gemini Live in the app (own key, paused mode).
 3. ✅ Free-minutes Worker + agreement screen. Needs a deploy (see `apps/live-worker/README.md`) and its address in `liveVoiceServer`.
-4. ✅ Keep-playing mode: voice hotkey, a short answer window after the companion asks, open mic with headphones.
+4. ✅ Keep-playing mode: voice hotkey, a short answer window after the companion asks, listening when asked, by wake word, or always.
 5. ✅ Teach along the way: spoken bench lessons; "why?" and hints during questions; the reason after a wrong answer.
 6. ✅ Groq chain (unit-tested; needs a real Groq run).
 

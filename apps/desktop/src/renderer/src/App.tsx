@@ -347,7 +347,7 @@ export function App() {
         live={live.view}
         config={liveConfig}
         questionOpen={voiceTarget.current !== undefined}
-        language={language}
+        language={card || fact || studyBreak ? language : liveConfig.language}
       />
       {/* The companion tells the fact in its bubble when it is on screen; else the banner. */}
       {fact && !card && !(buddy.visible && buddy.factId === fact.id) && (
@@ -477,12 +477,21 @@ const LIVE_OFF: LiveConfig = {
   enabled: false,
   engine: 'gemini',
   mode: 'paused',
-  headphones: false,
+  language: 'en',
+  listen: 'when-asked',
+  wakeWords: [],
   teach: false,
   facts: false,
   model: '',
   hotkey: '',
 };
+
+/** The wake phrase to show: one in the screen's script when there is one ("يا رفيق" in Arabic). */
+function wakeFor(phrases: string[], language: string): string {
+  const arabic = (p: string) => /[؀-ۿ]/.test(p);
+  const wantArabic = language.startsWith('ar');
+  return phrases.find((p) => arabic(p) === wantArabic) ?? phrases[0] ?? '';
+}
 
 /** A small line at the bottom: listening, what the companion says, or why live voice stopped. */
 function LiveCaption(props: {
@@ -510,11 +519,16 @@ function LiveCaption(props: {
     tone = ' listening';
   } else if (
     config.mode === 'keep-playing' &&
-    !config.headphones &&
+    config.listen !== 'always' &&
     props.questionOpen &&
     config.hotkey
   ) {
-    text = t(language, 'liveTalkHint').replace('{hotkey}', config.hotkey);
+    text =
+      config.listen === 'wake-word' && config.wakeWords[0]
+        ? t(language, 'liveWakeHint')
+            .replace('{wake}', wakeFor(config.wakeWords, language))
+            .replace('{hotkey}', config.hotkey)
+        : t(language, 'liveTalkHint').replace('{hotkey}', config.hotkey);
   }
   if (!text) return null;
   return (

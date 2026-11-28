@@ -1,18 +1,18 @@
-import { floatToPcm16, pcm16ToBase64 } from '@game-learning/live';
+import { floatToPcm16 } from '@game-learning/live';
 
 /**
  * The microphone for live voice: 16 kHz 16-bit chunks of about 40 ms, with the browser's echo
  * cancelling (so the companion's own voice is not heard back), noise suppression and gain.
- * `active` gates sending without closing the device, so opening again is instant.
+ * Every chunk goes to `onChunk`; the caller decides where it goes (live session, wake word, or
+ * nowhere), so switching is instant.
  */
 export class Microphone {
-  active = true;
   /** Loudness of the last chunk (0-1), to notice the player starting to talk. */
   level = 0;
   readonly #stream: MediaStream;
   readonly #context: AudioContext;
 
-  private constructor(stream: MediaStream, onChunk: (pcm16Base64: string) => void) {
+  private constructor(stream: MediaStream, onChunk: (pcm: Int16Array) => void) {
     this.#stream = stream;
     this.#context = new AudioContext();
     const source = this.#context.createMediaStreamSource(stream);
@@ -26,15 +26,14 @@ export class Microphone {
       let sum = 0;
       for (const v of samples) sum += v * v;
       this.level = Math.sqrt(sum / samples.length);
-      if (!this.active) return;
-      onChunk(pcm16ToBase64(floatToPcm16(samples, this.#context.sampleRate)));
+      onChunk(floatToPcm16(samples, this.#context.sampleRate));
     };
     source.connect(processor);
     processor.connect(mute);
     mute.connect(this.#context.destination);
   }
 
-  static async open(onChunk: (pcm16Base64: string) => void): Promise<Microphone> {
+  static async open(onChunk: (pcm: Int16Array) => void): Promise<Microphone> {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         channelCount: 1,

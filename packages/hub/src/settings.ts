@@ -104,10 +104,17 @@ export const Settings = z.object({
    */
   liveVoiceMode: z.enum(['paused', 'keep-playing']).default('paused'),
   /**
-   * With headphones the microphone can stay open while you play (no hotkey): the game sound
-   * does not reach it. Without headphones, keep this off.
+   * When the companion listens, besides questions and lessons:
+   * "when-asked": right after it speaks, and when you press the voice hotkey.
+   * "wake-word": also when you call it ("hey buddy", "يا رفيق"). The microphone listens on this
+   * PC only (a small Whisper model, downloaded once); nothing goes online until it hears the
+   * wake word.
+   * "always": everything you say during play goes to the companion (online; best with
+   * headphones, and it uses more of the free minutes).
    */
-  liveVoiceHeadphones: z.boolean().default(false),
+  liveVoiceListen: z.enum(['when-asked', 'wake-word', 'always']).default('when-asked'),
+  /** Your own wake phrases, comma separated (empty: "hey buddy", "يا رفيق" and similar). */
+  liveVoiceWakeWords: z.string().max(200).default(''),
   /** At a bench, the companion teaches the lesson out loud (you can ask "why?") before the question. */
   liveVoiceTeach: z.boolean().default(true),
   /** The companion also says "did you know" facts out loud while you talk. */

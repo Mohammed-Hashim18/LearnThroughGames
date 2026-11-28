@@ -136,6 +136,21 @@ export class LiveConductor {
     this.#touch();
   }
 
+  /**
+   * The player called the companion with the wake word (heard on the PC). `rest` is what they
+   * said after it, if anything; it is passed on so the first words are not lost.
+   */
+  called(rest: string): void {
+    if (this.#disposed) return;
+    const words = rest.trim();
+    this.#say(
+      words
+        ? `[GAME] The player called you by name and said (heard on the PC, may have small mistakes): "${words.slice(0, 300)}". Answer them.`
+        : '[GAME] The player called you by name. Answer with a very short, warm "yes?" (one or two words) and listen.',
+      true,
+    );
+  }
+
   /** Audio from the microphone (16 kHz PCM16, base64). */
   sendAudio(pcm16Base64: string): void {
     this.#link?.sendAudio(pcm16Base64);

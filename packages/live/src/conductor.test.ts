@@ -412,3 +412,15 @@ describe('LiveConductor reminders', () => {
     expect(link.texts.some((t) => t.includes('call submit_answer now'))).toBe(false);
   });
 });
+
+describe('LiveConductor wake word', () => {
+  it('opens a session when called and passes on what came after the wake word', async () => {
+    const { conductor, links } = setup();
+    conductor.called('why is the sky blue');
+    await flush();
+    expect(links).toHaveLength(1);
+    expect(links[0]?.texts[0]).toContain('"why is the sky blue"');
+    conductor.called('');
+    expect(links[0]?.texts[1]).toContain('"yes?"');
+  });
+});

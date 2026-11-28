@@ -4,12 +4,17 @@ import {
   LiveConductor,
   type LiveLink,
   type LiveState,
+  matchWake,
+  pcm16ToBase64,
+  pcm16ToFloat,
   systemPrompt,
   toolDeclarations,
+  UtteranceDetector,
 } from '@game-learning/live';
 import type { HubToClient } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LiveConfig, OverlayBridge } from '../../../shared/bridge.ts';
+import { Recognizer } from '../voice/recognizer.ts';
 import { Microphone } from './mic.ts';
 import { VoicePlayer } from './player.ts';
 
@@ -19,6 +24,8 @@ export interface LiveView extends LiveState {
   micOn: boolean;
   /** The microphone could not be opened (no device, permission). */
   micProblem: boolean;
+  /** Listening on this PC for the wake word only (nothing is sent). */
+  wakeListening: boolean;
 }
 
 /** How long the hotkey keeps the microphone open ("keep playing" without headphones). */
@@ -31,8 +38,10 @@ const TAP_MS = 8_000;
 const ANSWER_WINDOW_MS = 6_000;
 /** Close the microphone device after it has not been needed for this long. */
 const MIC_IDLE_MS = 4_000;
-/** Loudness that counts as the player starting to talk (headphones mode, no session yet). */
+/** Loudness that counts as the player starting to talk ("always" mode, no session yet). */
 const SPEECH_LEVEL = 0.04;
+/** Wake word: short bits of speech, cut at a short pause (a call is a few words). */
+const WAKE_VAD = { silenceMs: 450, minSpeechMs: 250, maxMs: 5_000 };
 
 /**
  * Live voice in the overlay: one conductor (packages/live) fed by the hub's messages, the
@@ -52,7 +61,7 @@ export function useLiveVoice(
     | 'chainStep'
     | 'chainEnd'
   >,
-  /** A game is connected and in play (for headphones mode). */
+  /** A game is connected and in play ("always" and wake-word modes listen only then). */
   playing: boolean,
 ) {
   const [view, setView] = useState<LiveView>({
@@ -62,6 +71,7 @@ export function useLiveVoice(
     said: '',
     micOn: false,
     micProblem: false,
+    wakeListening: false,
   });
   const conductor = useRef<LiveConductor | undefined>(undefined);
   const tapUntil = useRef(0);
@@ -70,7 +80,7 @@ export function useLiveVoice(
 
   useEffect(() => {
     if (!config.enabled) {
-      setView((v) => ({ ...v, enabled: false, phase: 'off', micOn: false }));
+      setView((v) => ({ ...v, enabled: false, phase: 'off', micOn: false, wakeListening: false }));
       return;
     }
     const player = new VoicePlayer();
@@ -120,33 +130,70 @@ export function useLiveVoice(
         if ((state.phase === 'talking' || state.heard) && now < tapUntil.current) {
           tapUntil.current = Math.max(tapUntil.current, now + 1_500);
         }
-        setView((v) => ({ enabled: true, micOn: v.micOn, micProblem: v.micProblem, ...state }));
+        setView((v) => ({ ...v, ...state, enabled: true, error: state.error }) as LiveView);
       },
       log: (message) => console.info(message),
     });
     conductor.current = live;
-    setView((v) => ({ enabled: true, micOn: v.micOn, micProblem: v.micProblem, ...live.state }));
+    setView((v) => ({ ...v, ...live.state, enabled: true, error: live.state.error }) as LiveView);
     const unsubscribe = bridge.onMessage((message: HubToClient) => live.hub(message));
 
-    // The microphone: opened when the conductor wants to listen, closed after a quiet while.
+    // Wake word: speech is cut into short bits and heard on this PC (Whisper tiny); only a bit
+    // that starts with the wake phrase opens a session. Nothing is sent before that.
+    const wakeMode = config.listen === 'wake-word';
+    const recognizer = wakeMode ? new Recognizer('tiny') : undefined;
+    recognizer
+      ?.warm()
+      .catch((error: unknown) => console.warn('live voice: wake word model', error));
+    let hearing = false;
+    const wake = new UtteranceDetector((pcm) => {
+      if (!recognizer || hearing) return;
+      hearing = true;
+      recognizer
+        .transcribe(pcm16ToFloat(pcm), config.language)
+        .then(({ text }) => {
+          const call = matchWake(text, config.wakeWords);
+          if (!call.matched) return;
+          console.info(`live: wake word heard ("${text}")`);
+          tapUntil.current = Date.now() + TAP_MS;
+          live.called(call.rest);
+        })
+        .catch((error: unknown) => console.warn('live voice: wake word', error))
+        .finally(() => {
+          hearing = false;
+        });
+    }, WAKE_VAD);
+
+    // The microphone: open while it should listen (to the session, or for the wake word) and
+    // closed after a quiet while. Each chunk goes to one place.
     let mic: Microphone | undefined;
     let opening = false;
     let unwantedSince = 0;
     let micProblem = false;
+    let route: 'live' | 'wake' | 'none' = 'none';
+    const onChunk = (pcm: Int16Array) => {
+      if (route === 'live') live.sendAudio(pcm16ToBase64(pcm));
+      else if (route === 'wake') wake.push(pcm);
+    };
     const tick = () => {
       const now = Date.now();
       const sessionUp = live.state.phase === 'ready' || live.state.phase === 'talking';
-      let want: boolean;
-      if (!keepPlaying) want = live.wantsMic();
-      else if (config.headphones) want = playingRef.current || live.wantsMic();
-      else
-        want =
-          now < tapUntil.current || (live.busy && sessionUp && now - spokeAt < ANSWER_WINDOW_MS);
+      const tapped = now < tapUntil.current;
+      // Paused: while a question or lesson is open, and just after the companion speaks.
+      // Keep playing: the game's sound may reach the microphone, so only right after the
+      // companion asks, and while the hotkey (or wake word) window is open.
+      let wantLive = keepPlaying
+        ? tapped || (live.busy && sessionUp && now - spokeAt < ANSWER_WINDOW_MS)
+        : tapped || live.wantsMic();
+      if (config.listen === 'always' && playingRef.current) wantLive = true;
+      const wantWake = wakeMode && !wantLive && playingRef.current && !micProblem;
       // The chain engine speaks with system voices, which echo cancelling cannot remove.
-      const send = want && !(config.engine === 'groq' && player.speaking);
+      const muted = config.engine === 'groq' && player.speaking;
+      route = wantLive && !muted ? 'live' : wantWake ? 'wake' : 'none';
+      const want = wantLive || wantWake;
       if (want && !mic && !opening && !micProblem) {
         opening = true;
-        Microphone.open((chunk) => live.sendAudio(chunk)).then(
+        Microphone.open(onChunk).then(
           (opened) => {
             opening = false;
             mic = opened;
@@ -160,10 +207,10 @@ export function useLiveVoice(
         );
       }
       if (mic) {
-        mic.active = send;
-        // Headphones mode: the player starts talking with no session open: open one.
+        // "Always": the player starts talking with no session open: open one.
         if (
-          config.headphones &&
+          config.listen === 'always' &&
+          route === 'live' &&
           !sessionUp &&
           live.state.phase !== 'connecting' &&
           mic.level > SPEECH_LEVEL
@@ -177,8 +224,10 @@ export function useLiveVoice(
           mic = undefined;
         }
       }
+      const micOn = Boolean(mic) && route === 'live';
+      const wakeListening = Boolean(mic) && route === 'wake';
       setView((v) =>
-        v.micOn === Boolean(mic && send) ? v : { ...v, micOn: Boolean(mic && send) },
+        v.micOn === micOn && v.wakeListening === wakeListening ? v : { ...v, micOn, wakeListening },
       );
     };
     const timer = setInterval(tick, 100);
@@ -188,6 +237,7 @@ export function useLiveVoice(
       unsubscribe();
       live.dispose();
       mic?.close();
+      recognizer?.dispose();
       player.close();
       if (conductor.current === live) conductor.current = undefined;
     };

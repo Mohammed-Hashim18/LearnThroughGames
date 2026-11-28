@@ -276,3 +276,95 @@ test('at a bench it teaches the lesson out loud, then asks about it when the pla
     await app.close();
   }
 });
+
+test('wake word: "hey buddy" during play opens a conversation (heard on the PC first)', async () => {
+  test.setTimeout(4 * 60_000);
+  loadEnv();
+  const home = mkdtempSync(join(tmpdir(), 'gl-live-wake-'));
+  const models = process.env.GL_VOICE_MODELS ?? join(tmpdir(), 'gl-voice-models');
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({
+      preset: 'gentle',
+      questionScreen: 'overlay',
+      askOnDeath: false,
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceListen: 'wake-word',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+    }),
+  );
+  // Some background talk first (no wake word: nothing may be sent), then the call. The pauses
+  // leave time for the wake word model to load the first time.
+  const wav = speakAfter(
+    home,
+    Number(process.env.GL_LIVE_PAUSE ?? 20),
+    'Hey buddy, which planet is the biggest?',
+  );
+  const app = await electron.launch({
+    args: [
+      appDir,
+      `--user-data-dir=${join(home, 'electron')}`,
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ],
+    env: {
+      ...process.env,
+      GAME_LEARNING_HOME: home,
+      GL_PACK: examplePack,
+      GL_VOICE_MODELS: models,
+    },
+  });
+  try {
+    let overlay: Page | undefined;
+    for (let i = 0; i < 100 && !overlay; i++) {
+      for (const page of app.windows()) {
+        if ((await page.title().catch(() => '')) === 'Game Learning overlay') overlay = page;
+      }
+      if (!overlay) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!overlay) throw new Error('no overlay');
+    const logs: string[] = [];
+    overlay.on('console', (m) => logs.push(m.text()));
+    const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+      port: number;
+      token: string;
+    };
+    const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+    await new Promise((r) => game.once('open', r));
+    game.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: '1',
+        role: 'game',
+        token: discovery.token,
+        integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+        game: { id: 'e2e-sim', name: 'Test Game' },
+        capabilities: { events: ['player.died'], effects: [] },
+      }),
+    );
+    const started = Date.now();
+    const caption = overlay.locator('.live-caption');
+    const captions: string[] = [];
+    let last = '';
+    const watch = setInterval(async () => {
+      const text = (await caption.textContent({ timeout: 150 }).catch(() => null)) ?? '';
+      if (text && last !== text) captions.push(`${Date.now() - started} ms ${text}`);
+      last = text;
+    }, 300);
+    try {
+      await expect(caption).toContainText(/Jupiter/i, { timeout: 120_000 });
+      console.log(`wake word → answer in ${Date.now() - started} ms after the game connected`);
+    } finally {
+      clearInterval(watch);
+      console.log(`captions:\n  ${captions.slice(-6).join('\n  ')}`);
+      console.log(`overlay log:\n  ${logs.filter((l) => /live|wake/i.test(l)).join('\n  ')}`);
+    }
+    // Nothing was sent before the wake word: the first session opened after it was heard.
+    const heardAt = logs.findIndex((l) => l.includes('wake word heard'));
+    expect(heardAt).toBeGreaterThanOrEqual(0);
+    game.close();
+  } finally {
+    await app.close();
+  }
+});

@@ -963,14 +963,25 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
 
 let voiceSettings: Pick<
   Settings,
-  'voiceAnswers' | 'voiceModel' | 'voiceHotkey' | 'liveVoice' | 'liveVoiceAgreed'
+  | 'voiceAnswers'
+  | 'voiceModel'
+  | 'voiceHotkey'
+  | 'liveVoice'
+  | 'liveVoiceAgreed'
+  | 'liveVoiceListen'
 > = {
   voiceAnswers: false,
   voiceModel: 'base',
   voiceHotkey: '',
   liveVoice: 'off',
   liveVoiceAgreed: false,
+  liveVoiceListen: 'when-asked',
 };
+/** The wake word is heard on the PC by the small speech model, which may be downloaded for it. */
+const wakeWordOn = () =>
+  voiceSettings.liveVoice !== 'off' &&
+  voiceSettings.liveVoiceAgreed &&
+  voiceSettings.liveVoiceListen === 'wake-word';
 /** Voice answers or live voice: either uses the microphone and the voice hotkey. */
 const micInUse = () =>
   voiceSettings.voiceAnswers ||
@@ -1158,7 +1169,7 @@ app.whenReady().then(async () => {
   limitMicrophone(overlay);
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
-    allowDownload: () => voiceSettings.voiceAnswers,
+    allowDownload: () => voiceSettings.voiceAnswers || wakeWordOn(),
     log,
     onProgress: (progress) => {
       if (!overlay.isDestroyed()) overlay.webContents.send(IPC.voiceDownload, progress);
@@ -1171,7 +1182,7 @@ app.whenReady().then(async () => {
   });
   overlay.webContents.once('did-finish-load', () => {
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(settings));
-    overlay.webContents.send(IPC.liveConfig, liveConfigOf(settings));
+    overlay.webContents.send(IPC.liveConfig, liveConfigOf(settings, running.manifest.language));
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
     if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);
@@ -1200,7 +1211,7 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.display, displayOf(next));
     voiceSettings = next;
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(next));
-    overlay.webContents.send(IPC.liveConfig, liveConfigOf(next));
+    overlay.webContents.send(IPC.liveConfig, liveConfigOf(next, running.manifest.language));
     updateVoiceHotkey(overlay);
     createTray(running.manifest.title, next.preset, uiLanguage);
     if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };

@@ -81,8 +81,12 @@ Turn it on in **Settings → Live voice**:
 1. **Live voice:** choose **My own key** (a free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey), entered once below and saved encrypted) or **Our free minutes** (no key; a few sessions a day, when the server is set up). A screen explains what is sent before it turns on. For a child, a parent agrees, and a settings PIN keeps it that way.
 2. **While it talks:**
    - **Pause the game:** the game shows the question and waits while you talk. The microphone is open only while the question or lesson is open, and for a few seconds after the companion speaks.
-   - **Keep playing:** the game never pauses. The companion asks out loud and the question appears on the overlay. Answer right after it asks, or press **Ctrl+Shift+V** to talk. With **I wear headphones**, the microphone stays open while you play, so no hotkey is needed (without headphones, game sound would reach it).
-3. **Service:** **Gemini Live** is the fastest. **Groq** uses open models and the Windows voices; it is slower and needs a free Groq key.
+   - **Keep playing:** the game never pauses. The companion asks out loud and the question appears on the overlay. Answer right after it asks, or press **Ctrl+Shift+V** to talk.
+3. **When it listens** (besides questions):
+   - **When it asks, or with the hotkey** (the default).
+   - **Also when I call it:** say **"hey buddy"** or **«يا رفيق»** any time during play, like "hey Siri", for example "hey buddy, why do planets go round the Sun?". The wake word is heard **on this PC only** by a small speech model (about 40 MB, downloaded once). Nothing goes online until it hears the wake word. You can set your own wake words.
+   - **Always:** everything you say during play goes to the companion. This is online the whole time and uses more of the free minutes. Use it with headphones, or the game's sound will reach the microphone.
+4. **Service:** **Gemini Live** is the fastest. **Groq** uses open models and the Windows voices; it is slower and needs a free Groq key.
 
 A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.
 

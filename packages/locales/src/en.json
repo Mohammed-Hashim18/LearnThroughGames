@@ -59,7 +59,8 @@
     "liveTalking": "Talking",
     "liveTalkHint": "Press {hotkey} to talk",
     "liveError": "Live voice stopped: {reason}",
-    "liveMicError": "The microphone could not be opened"
+    "liveMicError": "The microphone could not be opened",
+    "liveWakeHint": "Say “{wake}” or press {hotkey} to talk"
   },
   "home": {
     "player": "Player",
@@ -167,13 +168,14 @@
       "liveVoice": "Live voice: off, with your own free key, or with our free minutes (online: your voice goes to Google or Groq)",
       "liveVoiceEngine": "Service (with your own key): Gemini Live (fastest) or Groq (open models, Windows voices)",
       "liveVoiceMode": "While it talks: pause the game for questions, or keep playing (press the voice hotkey to talk)",
-      "liveVoiceHeadphones": "I wear headphones (the microphone stays open while I play, no hotkey)",
       "liveVoiceTeach": "Teach the bench lesson out loud before its question (ask \"why?\" any time)",
       "liveVoiceFacts": "Also say \"did you know\" facts out loud",
       "liveVoiceModel": "Gemini Live model",
       "liveVoiceGroqModel": "Groq text model",
       "liveVoiceServer": "Free-minutes server address (for \"our free minutes\")",
-      "liveVoiceAgreed": "Agreed to what live voice sends"
+      "liveVoiceAgreed": "Agreed to what live voice sends",
+      "liveVoiceListen": "When it listens (besides questions)",
+      "liveVoiceWakeWords": "My own wake words, comma separated (empty: \"hey buddy\", \"يا رفيق\")"
     },
     "groups": {
       "play": "How to play",
@@ -193,7 +195,7 @@
       "hardcore": "Hardcore",
       "game": "Inside the game",
       "overlay": "App window",
-      "always": "Always",
+      "always": "Always (online; best with headphones)",
       "with-questions": "Only with questions",
       "never": "Hidden",
       "right-answers": "Right answers",
@@ -216,14 +218,16 @@
       "gemini": "Gemini Live",
       "groq": "Groq",
       "paused": "Pause the game",
-      "keep-playing": "Keep playing"
+      "keep-playing": "Keep playing",
+      "when-asked": "When it asks, or with the hotkey",
+      "wake-word": "Also when I call it (\"hey buddy\")"
     },
     "live": {
       "consentTitle": "Before you turn on live voice",
       "consentIntro": "Live voice lets you talk with the companion like a voice chat. To do that it uses the internet:",
       "consentSends": "What is sent: your voice while the microphone is on, the question and its choices, the lesson text and your answers.",
       "consentTo": "Sent to: Google (Gemini Live) or Groq, depending on the service you choose. With \"our free minutes\", our small server only gives out a short-lived pass; your voice goes straight to Google.",
-      "consentMic": "The microphone is on only while a question or lesson is open, just after the companion talks, or while you hold the voice hotkey (or always while playing, if you say you wear headphones).",
+      "consentMic": "The microphone sends sound only while a question or lesson is open, just after the companion talks, while you hold the voice hotkey, or after you call it by its wake word (\"hey buddy\"; the wake word is heard on this PC only). With \"always\", everything you say during play is sent.",
       "consentChild": "For a child: a parent must agree. A settings PIN keeps it from being changed.",
       "consentOff": "Turn it off any time here. Everything else in the app keeps working offline.",
       "agree": "I agree, turn it on",

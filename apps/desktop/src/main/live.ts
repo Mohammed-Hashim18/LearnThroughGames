@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Settings } from '@game-learning/hub';
-import { ChainBrain, type ChainInput, toolDeclarations } from '@game-learning/live';
+import { ChainBrain, type ChainInput, toolDeclarations, wakePhrases } from '@game-learning/live';
 import { mintLiveToken } from '@game-learning/live/token';
 import type { LiveConfig, LiveTokenReply } from '../shared/bridge.ts';
 import { type KeyStore, redact } from './make-pack/key-store.ts';
@@ -13,12 +13,14 @@ import { type KeyStore, redact } from './make-pack/key-store.ts';
  * free minutes). For the chain engine it runs the Groq calls (docs/VOICE-LIVE.md).
  */
 
-export function liveConfigOf(settings: Settings): LiveConfig {
+export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfig {
   return {
+    language: packLanguage,
     enabled: settings.liveVoice !== 'off' && settings.liveVoiceAgreed,
     engine: settings.liveVoice === 'hosted' ? 'gemini' : settings.liveVoiceEngine,
     mode: settings.liveVoiceMode,
-    headphones: settings.liveVoiceHeadphones,
+    listen: settings.liveVoiceListen,
+    wakeWords: wakePhrases(settings.liveVoiceWakeWords),
     teach: settings.liveVoiceTeach,
     facts: settings.liveVoiceFacts,
     model: settings.liveVoiceModel,
