@@ -1,4 +1,16 @@
 export {
+  type AskHit,
+  type AskIndex,
+  type AskOptions,
+  type AskResult,
+  type AskSource,
+  type AskTopic,
+  askNotes,
+  askOwnAiPrompt,
+  buildAskIndex,
+  type Highlight,
+} from './ask.ts';
+export {
   Engine,
   type EngineOptions,
   knowledgeMultiplier,
