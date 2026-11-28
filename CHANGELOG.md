@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Rewards that fit the moment** (Hollow Knight): a right answer after a death brings you back on your feet with full soul (given after the respawn, so it is not lost); before a boss, a shield for the start of the fight and soul; at a bench, XP and a little Geo (resting already heals); every 5 right answers in a row, a blue Lifeblood mask. Other moments keep Geo, soul and a short shield; each moment keeps half the Geo. The companion and the question card say what you got ("A shield for the fight!"), only after the game confirmed it. New settings `rewardOnDeath`, `rewardBeforeBoss`, `rewardAtBench`, `rewardStreakLifeblood`, `lifebloodMasks` (also in the game's menu). Protocol: new effect `hollow-knight:lifeblood` `{ masks }`, optional `line` on `offer` items and `reward`. Core: `momentRewardTable()`. Simulator: Hollow Knight rewards, `o` = boss, `a` = new area.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)

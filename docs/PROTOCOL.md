@@ -93,6 +93,32 @@ Apply it **on the game's main thread**, then answer:
 | `health.restore` | `amount`           | Restore health                            |
 | `message.show`   | `text`, `language` | Show a short message in the game          |
 
+Game-specific effects use the game's prefix. The Hollow Knight mod declares:
+
+| Name                       | params           | Meaning                                                                              |
+| -------------------------- | ---------------- | ------------------------------------------------------------------------------------ |
+| `hollow-knight:soul.grant` | `amount`         | Soul (33 = one spell, 99 = full; the game caps it at the vessel)                     |
+| `hollow-knight:shield`     | `amount`         | Seconds where enemies cannot hurt the Knight (at most 10)                            |
+| `hollow-knight:lifeblood`  | `masks` (1 to 3) | Blue Lifeblood masks, the game's own temporary extra health (gone at the next bench) |
+
+**Apply rewards when they make sense.** An effect may wait before it is applied, and `effect.result` comes when it really was. The Hollow Knight mod holds every reward that arrives while the Knight is dead or respawning until the Knight is back in control (a respawn would wipe the soul), and Lifeblood until the game runs again (not while a question card pauses it).
+
+### Rewards that fit the moment
+
+What a right answer earns depends on the question's `reason` (hub settings `rewardOnDeath`, `rewardBeforeBoss`, `rewardAtBench`, `rewardStreakLifeblood`, `lifebloodMasks`; core `momentRewardTable()`):
+
+| Moment (`reason`)        | Reward (default; Geo = `currencyReward`)           | `line`    |
+| ------------------------ | -------------------------------------------------- | --------- |
+| `player.died`            | half the Geo + full soul (99)                      | `respawn` |
+| `boss.started`           | half the Geo + 8 s shield + 33 soul                | `boss`    |
+| `player.rested`          | half the Geo (resting already heals); XP as always | —         |
+| anything else            | the Geo + 33 soul + 5 s shield                     | —         |
+| every 5th right in a row | + 1 Lifeblood mask, on top of the moment's reward  | `streak`  |
+
+Soul, shield and Lifeblood are the companion's powers: with `companionPowers` off, every moment gives Geo only (death and boss the full Geo). With `rewardsInGame` off, only XP. A hinted right answer earns half of each. Effects a game did not declare are skipped.
+
+The challenge's `offer` items and the `reward` message carry the optional `line`. Screens say that line when the reward is `applied` (locale `companion.rewardLines`: "Back on your feet with full soul!", "A shield for the fight!", "Lifeblood for your streak!"), and the usual "Here you go" for unknown lines.
+
 ## 5. Screens (clients)
 
 Screens say hello with `"role": "client"` and a `client` object instead of `integration`/`game`. They receive `state`, `challenge`, `feedback` and `reward` messages, and send `answer` and `dismiss`. The answer to a question never reaches a screen before the player answers.
