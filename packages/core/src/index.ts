@@ -14,6 +14,8 @@ export { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './
 export { type HintStep, hintSteps } from './hints.ts';
 export {
   BenchLesson,
+  BossBreather,
+  type BossBreatherOptions,
   DeathRecovery,
   type DeathRecoveryOptions,
   EventQuestions,

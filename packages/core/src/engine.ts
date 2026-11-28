@@ -279,6 +279,17 @@ export class Engine {
       showFact: (reason) => {
         if (!busy()) out.push(...this.#fact(reason));
       },
+      grant: (name, amount) => {
+        if (!integrationId || !game?.effects.has(name)) return false;
+        const effectId = this.#newId();
+        this.#pendingEffects.set(effectId, { challengeId: `grant-${effectId}`, name, amount });
+        out.push({
+          to: 'game',
+          integrationId,
+          message: { type: 'effect', id: effectId, name, params: { amount } },
+        });
+        return true;
+      },
     };
   }
 
@@ -581,6 +592,11 @@ export class Engine {
     });
     out.push({ to: 'clients', message: this.state() });
     out.push(...this.#studyBreakAnswer(correct));
+    const game = active.integrationId ? this.#games.get(active.integrationId) : undefined;
+    const ctx = this.#context(now, active.integrationId, game, out);
+    for (const mechanic of this.#options.mechanics) {
+      mechanic.onAnswer?.(active.message.reason, correct, ctx);
+    }
     return out;
   }
 

@@ -9,6 +9,8 @@ export interface Mechanic {
   onEvent(event: GameEvent, ctx: MechanicContext): void;
   /** Called every few seconds (see Engine.tick), for time-based modes. */
   onTick?(ctx: MechanicContext): void;
+  /** Called after the player answers a question (any mechanic's), with the question's reason. */
+  onAnswer?(reason: string, correct: boolean, ctx: MechanicContext): void;
 }
 
 export interface MechanicContext {
@@ -25,6 +27,11 @@ export interface MechanicContext {
   teach(reason: string): void;
   /** Show one fact without stopping play (e.g. while loading). */
   showFact(reason: string): void;
+  /**
+   * Ask the game to apply an effect outside a question (e.g. a shield earned earlier). Returns
+   * false when the game cannot apply it; screens hear the result like any reward.
+   */
+  grant(name: string, amount: number): boolean;
 }
 
 export interface DeathRecoveryOptions {
@@ -198,4 +205,138 @@ export class NpcFacts implements Mechanic {
     this.#lastShown = ctx.now.getTime();
     ctx.showFact(event.name);
   }
+}
+
+export interface BossBreatherOptions {
+  /** Deaths to the same boss that bring the breather (default 3). */
+  deaths?: number;
+  /** Quick questions in the breather (default 3). */
+  questions?: number;
+  /** Shield seconds at the start of the next try, if most breather answers were right (0 = none). */
+  shieldSeconds?: number;
+  /** The game effect for that shield (default Hollow Knight's). */
+  shieldEffect?: string;
+  /** A death this long after the boss appeared still counts as a death to that boss (default 5 min). */
+  windowMs?: number;
+  /** Pause between breather questions, so the answer can be read (default 4 s). */
+  gapMs?: number;
+}
+
+/**
+ * Boss breather: dying again and again to the same boss is when players get frustrated. After
+ * `deaths` deaths to one boss, the companion offers a short break: a few quick questions in a row.
+ * If most of them are right, the next try at that boss starts with a shield. Beating the boss
+ * (boss.ended) clears its count.
+ */
+export class BossBreather implements Mechanic {
+  readonly id = 'boss-breather';
+  static readonly reason = 'boss-breather';
+  readonly #deaths: number;
+  readonly #questions: number;
+  readonly #shieldSeconds: number;
+  readonly #shieldEffect: string;
+  readonly #windowMs: number;
+  readonly #gapMs: number;
+  /** The boss on screen now (or most recently), and when it appeared. */
+  #boss: { name: string; at: number } | undefined;
+  readonly #deathCount = new Map<string, number>();
+  /** The breather under way: questions still to ask, answers to wait for, right answers so far. */
+  #breather: { boss: string; toAsk: number; toAnswer: number; right: number } | undefined;
+  #lastBusy = Number.NEGATIVE_INFINITY;
+  /** Bosses whose next try starts with a shield. */
+  readonly #shieldReady = new Set<string>();
+
+  constructor(options: BossBreatherOptions = {}) {
+    this.#deaths = Math.max(1, options.deaths ?? 3);
+    this.#questions = Math.max(1, options.questions ?? 3);
+    this.#shieldSeconds = Math.max(0, options.shieldSeconds ?? 10);
+    this.#shieldEffect = options.shieldEffect ?? 'hollow-knight:shield';
+    this.#windowMs = options.windowMs ?? 5 * 60_000;
+    this.#gapMs = options.gapMs ?? 4_000;
+  }
+
+  /** For screens and tests: deaths counted against a boss. */
+  deathsTo(boss: string): number {
+    return this.#deathCount.get(boss) ?? 0;
+  }
+
+  /** For screens and tests: the next try at this boss starts with a shield. */
+  shieldReadyFor(boss: string): boolean {
+    return this.#shieldReady.has(boss);
+  }
+
+  onEvent(event: GameEvent, ctx: MechanicContext): void {
+    const now = ctx.now.getTime();
+    if (event.name === 'boss.started') {
+      const name = bossName(event);
+      this.#boss = { name, at: now };
+      if (this.#shieldReady.delete(name) && this.#shieldSeconds > 0) {
+        ctx.grant(this.#shieldEffect, this.#shieldSeconds);
+      }
+      return;
+    }
+    if (event.name === 'boss.ended') {
+      const name =
+        event.data && typeof event.data.enemy === 'string' ? event.data.enemy : this.#boss?.name;
+      if (name) {
+        this.#deathCount.delete(name);
+        this.#shieldReady.delete(name);
+      }
+      this.#boss = undefined;
+      return;
+    }
+    if (event.name !== 'player.died' || !this.#boss) return;
+    if (now - this.#boss.at > this.#windowMs) return;
+    const name = this.#boss.name;
+    // One fall at a time: the boss has to appear again before the next death counts.
+    this.#boss = undefined;
+    const count = (this.#deathCount.get(name) ?? 0) + 1;
+    if (count < this.#deaths || this.#breather) {
+      this.#deathCount.set(name, count);
+      return;
+    }
+    this.#deathCount.set(name, 0);
+    this.#breather = { boss: name, toAsk: this.#questions, toAnswer: this.#questions, right: 0 };
+    // Let the death's own question (if any) and its feedback go first.
+    this.#lastBusy = now;
+  }
+
+  onTick(ctx: MechanicContext): void {
+    const breather = this.#breather;
+    if (!breather) return;
+    const now = ctx.now.getTime();
+    if (ctx.challengeActive) {
+      this.#lastBusy = now;
+      return;
+    }
+    if (now - this.#lastBusy < this.#gapMs) return;
+    if (breather.toAsk <= 0) {
+      // A question was put off ("Later") or dropped: end the breather with what was answered.
+      this.#finish(breather);
+      return;
+    }
+    breather.toAsk--;
+    this.#lastBusy = now;
+    ctx.ask(BossBreather.reason);
+  }
+
+  onAnswer(reason: string, correct: boolean, ctx: MechanicContext): void {
+    const breather = this.#breather;
+    if (reason !== BossBreather.reason || !breather) return;
+    this.#lastBusy = ctx.now.getTime();
+    breather.toAnswer--;
+    if (correct) breather.right++;
+    if (breather.toAnswer > 0) return;
+    this.#finish(breather);
+  }
+
+  #finish(breather: { boss: string; right: number }): void {
+    this.#breather = undefined;
+    if (breather.right * 2 > this.#questions) this.#shieldReady.add(breather.boss);
+  }
+}
+
+function bossName(event: GameEvent): string {
+  const enemy = event.data?.enemy;
+  return typeof enemy === 'string' && enemy.length > 0 ? enemy : 'boss';
 }
