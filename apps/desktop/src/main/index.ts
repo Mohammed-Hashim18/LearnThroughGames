@@ -1055,6 +1055,10 @@ function setUpLiveIpc(overlay: BrowserWindow) {
       throw error;
     }
   });
+  ipcMain.on(IPC.livePrewarm, (event) => {
+    fromOverlay(event);
+    live.prewarm();
+  });
   ipcMain.handle(IPC.chainStart, (event, systemInstruction: string, language: string) => {
     fromOverlay(event);
     return live.chainStart(String(systemInstruction).slice(0, 20_000), String(language));

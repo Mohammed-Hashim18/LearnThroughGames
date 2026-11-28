@@ -57,9 +57,15 @@ export interface LiveDeps {
   fetch?: typeof fetch;
 }
 
+/** A spare token may wait this long before its session starts. */
+const SPARE_SECONDS = 5 * 60;
+
 export class LiveService {
   readonly #d: LiveDeps;
   readonly #chains = new Map<string, ChainBrain>();
+  /** One token minted ahead (own key only), so a session opens about a second sooner. */
+  #spare: { token: LiveTokenReply; startBy: number; key: string } | undefined;
+  #filling: Promise<void> | undefined;
 
   constructor(deps: LiveDeps) {
     this.#d = deps;
@@ -79,13 +85,60 @@ export class LiveService {
     if (settings.liveVoice === 'hosted') return this.#hostedToken(settings, model);
     const { key } = this.#d.geminiKeys.get();
     if (!key) throw new Error('No Gemini key yet: add one in Settings → Live voice.');
+    const spare = this.#spare;
+    this.#spare = undefined;
+    if (
+      spare &&
+      spare.key === key &&
+      spare.token.model === model &&
+      spare.startBy - Date.now() > 15_000
+    ) {
+      this.prewarm();
+      return spare.token;
+    }
+    const token = await this.#mint(key, model);
+    this.prewarm();
+    return token.token;
+  }
+
+  /**
+   * Mints a spare token in the background (own key only: the free minutes count every token).
+   * Called when a game starts and after each session starts.
+   */
+  prewarm(): void {
+    if (this.#filling || this.#spare) return;
+    let settings: Settings;
+    try {
+      settings = this.#check();
+    } catch {
+      return;
+    }
+    if (settings.liveVoice !== 'own-key' || settings.liveVoiceEngine !== 'gemini') return;
+    const { key } = this.#d.geminiKeys.get();
+    if (!key) return;
+    this.#filling = this.#mint(key, settings.liveVoiceModel, SPARE_SECONDS)
+      .then((spare) => {
+        this.#spare = spare;
+      })
+      .catch((error: unknown) => this.#d.log(`live voice: spare token failed: ${String(error)}`))
+      .finally(() => {
+        this.#filling = undefined;
+      });
+  }
+
+  async #mint(key: string, model: string, startWithinSeconds?: number) {
     try {
       const token = await mintLiveToken({
         apiKey: key,
         model,
+        ...(startWithinSeconds ? { startWithinSeconds } : {}),
         ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
       });
-      return { token: token.token, model: token.model };
+      return {
+        token: { token: token.token, model: token.model },
+        startBy: Date.parse(token.startBy),
+        key,
+      };
     } catch (error) {
       throw new Error(redact(error instanceof Error ? error.message : String(error), key));
     }

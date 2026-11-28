@@ -91,6 +91,9 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
       liveVoice: 'own-key',
       liveVoiceAgreed: true,
       liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+      // GL_LIVE_MODE=keep-playing: the game is not paused; the microphone opens just after the
+      // companion asks (use a short GL_LIVE_PAUSE then, e.g. 1).
+      liveVoiceMode: process.env.GL_LIVE_MODE ?? 'paused',
     }),
   );
   const wav = speakAfter(
@@ -150,15 +153,20 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
     // The companion talks (its words show in the caption), then listens.
     await expect(caption).toBeVisible({ timeout: 20_000 });
     const captions: string[] = [];
+    let last = '';
     const watch = setInterval(async () => {
-      const text = (await caption.textContent().catch(() => null)) ?? '';
-      if (text && captions.at(-1) !== text) captions.push(text);
+      const text = (await caption.textContent({ timeout: 150 }).catch(() => null)) ?? '';
+      if (text && last !== text) captions.push(`${Date.now() - started} ms ${text}`);
+      last = text;
     }, 200);
-    await expect(card.locator('.verdict')).toBeVisible({ timeout: 60_000 });
-    clearInterval(watch);
-    console.log(`question → spoken answer graded in ${Date.now() - started} ms`);
-    console.log(`captions:\n  ${captions.join('\n  ')}`);
-    console.log(`overlay log:\n  ${logs.filter((l) => l.startsWith('live')).join('\n  ')}`);
+    try {
+      await expect(card.locator('.verdict')).toBeVisible({ timeout: 45_000 });
+      console.log(`question → spoken answer graded in ${Date.now() - started} ms`);
+    } finally {
+      clearInterval(watch);
+      console.log(`captions:\n  ${captions.join('\n  ')}`);
+      console.log(`overlay log:\n  ${logs.filter((l) => /live/i.test(l)).join('\n  ')}`);
+    }
     expect(logs.some((l) => /live: answer 1\./.test(l))).toBe(true);
     // It talks about the grade afterwards.
     await new Promise((r) => setTimeout(r, 4000));

@@ -100,6 +100,31 @@ describe('LiveService', () => {
     expect(calls[0]?.url).toContain('/v1alpha/auth_tokens');
   });
 
+  it('keeps a spare token ready, so the next session opens sooner', async () => {
+    const { live, geminiKeys, calls } = service({ liveVoice: 'own-key', liveVoiceAgreed: true });
+    geminiKeys.save(GEMINI);
+    live.prewarm();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(1);
+    // The spare may wait 5 minutes before its session starts.
+    const body = calls[0]?.body as { newSessionExpireTime: string };
+    expect(Date.parse(body.newSessionExpireTime) - Date.now()).toBeGreaterThan(4 * 60_000);
+    await live.token(); // uses the spare, and mints the next one in the background
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(2);
+  });
+
+  it('does not keep spares for the free minutes', async () => {
+    const { live, calls } = service({
+      liveVoice: 'hosted',
+      liveVoiceAgreed: true,
+      liveVoiceServer: 'https://s.dev',
+    });
+    live.prewarm();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toHaveLength(0);
+  });
+
   it('never shows the key in errors', async () => {
     const { live, geminiKeys } = service(
       { liveVoice: 'own-key', liveVoiceAgreed: true },

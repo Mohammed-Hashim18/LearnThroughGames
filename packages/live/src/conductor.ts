@@ -1,4 +1,4 @@
-import { canAnswerByVoice } from '@game-learning/core/voice';
+import { canAnswerByVoice, matchSpokenAnswer } from '@game-learning/core/voice';
 import type {
   Answer,
   ChallengeMessage,
@@ -94,6 +94,10 @@ export class LiveConductor {
   #lastTurnAt = 0;
   /** The next words from the companion start a new caption. */
   #freshTurn = true;
+  /** What the player said since the companion's last turn ended. */
+  #heardSinceTurn = '';
+  /** Questions the model was already reminded to submit (once each). */
+  readonly #reminded = new Set<string>();
   #idleTimer: unknown;
   #failedAt = -Infinity;
   #disposed = false;
@@ -371,6 +375,30 @@ export class LiveConductor {
 
   // ─── Session ────────────────────────────────────────────────────────────────
 
+  /**
+   * Models sometimes say "got it, submitting…" and forget the tool call. When the player's words
+   * clearly name an answer and the turn ended without submit_answer, remind the model once. The
+   * model still decides (the player may have been asking, not answering).
+   */
+  #remindToSubmit() {
+    const heard = this.#heardSinceTurn.trim();
+    this.#heardSinceTurn = '';
+    const question = this.#question;
+    if (!heard || !question || this.#grading || !this.#link) return;
+    const id = question.challenge.id;
+    if (this.#answeredByVoice.has(id) || this.#reminded.has(id)) return;
+    if (!canAnswerByVoice(question.challenge.view.kind)) return;
+    const match = matchSpokenAnswer(heard, question.challenge.view, {
+      removedChoices: question.removed,
+    });
+    if (!match.ok) return;
+    this.#reminded.add(id);
+    this.#o.log?.('live: reminding the model to submit');
+    this.#link.sendText(
+      `[GAME] The player said: "${heard.slice(0, 200)}". If that was their answer, call submit_answer now without saying anything first. If it was not an answer, carry on.`,
+    );
+  }
+
   /** Sends a note to the model, opening a session when `open` (or one is already open). */
   #say(text: string, open = false) {
     this.#touch();
@@ -404,6 +432,7 @@ export class LiveConductor {
       },
       onInputText: (text) => {
         this.#touch();
+        this.#heardSinceTurn += text;
         const heard = this.#state.phase === 'talking' ? text : this.#state.heard + text;
         this.#setState({ heard: heard.slice(-200) });
       },
@@ -423,6 +452,7 @@ export class LiveConductor {
         this.#lastTurnAt = this.#t.now();
         this.#freshTurn = true;
         this.#touch();
+        this.#remindToSubmit();
         this.#setState({ phase: 'ready', heard: '' });
       },
       onClose: (reason, error) => {

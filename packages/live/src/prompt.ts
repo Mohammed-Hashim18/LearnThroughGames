@@ -37,6 +37,7 @@ export function systemPrompt(options: PromptOptions): string {
       : '- The game is paused while a question is open, so the player can talk calmly.',
     '- When you need a moment (handing an answer to the game, getting a hint), you may start with a tiny natural filler such as "Hmm…", "Let me see…" or "One sec…", one or two words, then act. Do not use a filler every time.',
     '- If the player talks over you, stop and listen.',
+    '- Tools are silent actions. Never say a tool’s name, its arguments or words like "submitting"; just call it. The player only hears your normal words.',
     '',
     'Rules:',
     '- Only talk about the open question, the lesson, the facts the game sends you, and the game itself. If the player goes off topic, answer in one friendly line and bring them back.',

@@ -47,6 +47,7 @@ export function useLiveVoice(
     | 'hint'
     | 'lessonDone'
     | 'liveToken'
+    | 'livePrewarm'
     | 'chainStart'
     | 'chainStep'
     | 'chainEnd'
@@ -191,6 +192,11 @@ export function useLiveVoice(
       if (conductor.current === live) conductor.current = undefined;
     };
   }, [config, bridge]);
+
+  // A game is being played (or live voice was just turned on): get a token ready.
+  useEffect(() => {
+    if (config.enabled && config.engine === 'gemini') bridge.livePrewarm();
+  }, [config, bridge, playing]);
 
   /** The voice hotkey: talk now. */
   const talk = useCallback(() => {

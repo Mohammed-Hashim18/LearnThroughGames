@@ -381,3 +381,34 @@ describe('LiveConductor captions', () => {
     expect(conductor.state.said).toBe('Right!');
   });
 });
+
+describe('LiveConductor reminders', () => {
+  it('reminds the model once when the player named an answer and nothing was submitted', async () => {
+    const { conductor, links, answers } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onInputText?.('My answer is the first one.');
+    link.events.onOutputText?.('Right, submitting Lungs now.');
+    link.events.onTurnComplete?.();
+    expect(link.texts.at(-1)).toContain('call submit_answer now');
+    expect(answers).toHaveLength(0);
+    // Not again for the same question.
+    link.events.onInputText?.('the first one');
+    link.events.onTurnComplete?.();
+    expect(link.texts.filter((t) => t.includes('call submit_answer now'))).toHaveLength(1);
+  });
+
+  it('does not remind when the answer was submitted or the player only asked something', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onInputText?.('why does it matter?');
+    link.events.onTurnComplete?.();
+    link.events.onInputText?.('the heart');
+    link.events.onToolCall?.({ id: 'c', name: 'submit_answer', args: { choice: 2 } });
+    link.events.onTurnComplete?.();
+    expect(link.texts.some((t) => t.includes('call submit_answer now'))).toBe(false);
+  });
+});

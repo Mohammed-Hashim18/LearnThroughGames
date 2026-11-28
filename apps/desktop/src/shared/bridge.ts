@@ -20,6 +20,8 @@ export interface OverlayBridge {
   setVoiceReady(ready: boolean): void;
   /** Live voice (Gemini): a short-lived token for one session; the key stays in the main process. */
   liveToken(): Promise<LiveTokenReply>;
+  /** A game started: get a token ready so the first session opens sooner. */
+  livePrewarm(): void;
   /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
   chainStart(systemInstruction: string, language: string): Promise<string>;
   chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
@@ -97,6 +99,7 @@ export const IPC = {
   voiceDownload: 'gl:voice-download',
   liveConfig: 'gl:live-config',
   liveToken: 'gl:live-token',
+  livePrewarm: 'gl:live-prewarm',
   chainStart: 'gl:live-chain-start',
   chainStep: 'gl:live-chain-step',
   chainEnd: 'gl:live-chain-end',
