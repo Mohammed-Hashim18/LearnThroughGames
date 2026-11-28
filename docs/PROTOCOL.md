@@ -97,12 +97,12 @@ Apply it **on the game's main thread**, then answer:
 
 Game-specific, declared only by games that can do them (see [STUDY-RACE.md](STUDY-RACE.md)). Out-of-range numbers are clamped; a missing or non-number param is `rejected`. A game rejects a sabotage in a menu, cutscene, transition or dream, or when the player cannot move, so the room can fall back to a message. A second hit extends a running one (never past 15 s left) instead of stacking.
 
-| Name                        | params                                                  | Meaning                                                                     |
-| --------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `hollow-knight:darkness`    | `seconds` (1–15)                                        | Dark vignette around the Knight (never fully black), game time              |
-| `hollow-knight:soul.drain`  | `amount` (1–99)                                         | Remove soul, never below 0; rejected when there is none                     |
-| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7)         | Run speed only (not dash, jumps or gravity), game time                      |
-| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?`  | Small race bar in a corner; an empty `players` or `visible: false` hides it |
+| Name                        | params                                                 | Meaning                                                                     |
+| --------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `hollow-knight:darkness`    | `seconds` (1–15)                                       | Dark vignette around the Knight (never fully black), game time              |
+| `hollow-knight:soul.drain`  | `amount` (1–99)                                        | Remove soul, never below 0; rejected when there is none                     |
+| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7)        | Run speed only (not dash, jumps or gravity), game time                      |
+| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?` | Small race bar in a corner; an empty `players` or `visible: false` hides it |
 
 ## 5. Screens (clients)
 

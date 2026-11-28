@@ -11,13 +11,13 @@ A [Hollow Knight Modding API](https://github.com/hk-modding/api) mod. It connect
 
 For the [study race](../../docs/STUDY-RACE.md). The hub sends them as normal `effect` messages; the mod answers `effect.result` honestly.
 
-| Effect                      | params                                   | What happens                                                                                                                                                                                 |
-| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hollow-knight:darkness`    | `seconds` (1–15)                         | A dark vignette around the Knight: clear near him, at most 90% dark further out (never black). Fades in and out. Ends early on a room change or death.                                       |
-| `hollow-knight:soul.drain`  | `amount` (1–99)                          | Takes soul from the soul orb, never below 0 (health is untouched). Rejected when there is no soul to take.                                                                                    |
-| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7) | Run speed times `factor`. Only walking/running (the input `HeroController.Move` gets); dash, jumps and gravity are untouched. Ends on death or at the menu.                    |
-| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?` | A small score panel in the top-right corner (leader first, your row in gold). Hidden until the first one; an empty list or `visible: false` hides it again.                    |
-| `message.show`              | `text`, `language?`                      | A gold banner near the top ("Sara sent Darkness!"), Arabic shaped and in the card's Arabic font. One that comes during a question waits for it to close.                                    |
+| Effect                      | params                                                 | What happens                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hollow-knight:darkness`    | `seconds` (1–15)                                       | A dark vignette around the Knight: clear near him, at most 90% dark further out (never black). Fades in and out. Ends early on a room change or death.      |
+| `hollow-knight:soul.drain`  | `amount` (1–99)                                        | Takes soul from the soul orb, never below 0 (health is untouched). Rejected when there is no soul to take.                                                  |
+| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7)        | Run speed times `factor`. Only walking/running (the input `HeroController.Move` gets); dash, jumps and gravity are untouched. Ends on death or at the menu. |
+| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?` | A small score panel in the top-right corner (leader first, your row in gold). Hidden until the first one; an empty list or `visible: false` hides it again. |
+| `message.show`              | `text`, `language?`                                    | A gold banner near the top ("Sara sent Darkness!"), Arabic shaped and in the card's Arabic font. One that comes during a question waits for it to close.    |
 
 - **Out of bounds params are clamped**; missing or non-number ones are `rejected` with the reason.
 - **Game time:** the clocks stop while the game is paused (its menu or our question card).
@@ -97,17 +97,17 @@ pnpm mod:zip       # build integrations/hollow-knight/bin/GameLearning-HollowKni
 If the game is not in the default Steam folder, add
 `-p:HollowKnightManaged="D:\Games\Hollow Knight\hollow_knight_Data\Managed"`.
 
-| File                     | What it does                                         |
-| ------------------------ | ---------------------------------------------------- |
-| `src/GameLearningMod.cs` | Mod entry: hooks death and bench, sends events       |
-| `src/HubConnection.cs`   | WebSocket client, discovery file, pairing, reconnect |
-| `src/QuestionCard.cs`    | The question card: drawing, input, pausing the game  |
-| `src/ArabicText.cs`      | Joins Arabic letters and lays them out right to left |
-| `src/CardLayout.cs`      | The card's sizes and layout math (unit-tested)       |
-| `src/CardStyle.cs`       | The card's fonts, frame, fleurs and pointer          |
-| `fonts/`                 | Amiri (Arabic font) and its license (OFL 1.1)        |
-| `src/Effects.cs`         | Applies effects and reports `effect.result`          |
+| File                     | What it does                                            |
+| ------------------------ | ------------------------------------------------------- |
+| `src/GameLearningMod.cs` | Mod entry: hooks death and bench, sends events          |
+| `src/HubConnection.cs`   | WebSocket client, discovery file, pairing, reconnect    |
+| `src/QuestionCard.cs`    | The question card: drawing, input, pausing the game     |
+| `src/ArabicText.cs`      | Joins Arabic letters and lays them out right to left    |
+| `src/CardLayout.cs`      | The card's sizes and layout math (unit-tested)          |
+| `src/CardStyle.cs`       | The card's fonts, frame, fleurs and pointer             |
+| `fonts/`                 | Amiri (Arabic font) and its license (OFL 1.1)           |
+| `src/Effects.cs`         | Applies effects and reports `effect.result`             |
 | `src/RaceEffects.cs`     | Race effects' params, clocks and refusals (unit-tested) |
-| `src/Sabotage.cs`        | Darkness vignette, soul drain, heavy feet            |
-| `src/RaceBar.cs`         | The race's score panel (top-right corner)            |
-| `src/MainThreadPump.cs`  | Runs work on Unity's main thread                     |
+| `src/Sabotage.cs`        | Darkness vignette, soul drain, heavy feet               |
+| `src/RaceBar.cs`         | The race's score panel (top-right corner)               |
+| `src/MainThreadPump.cs`  | Runs work on Unity's main thread                        |
