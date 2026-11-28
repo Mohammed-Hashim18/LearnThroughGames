@@ -114,6 +114,9 @@ internal sealed class CompanionBrain
 
     public void Lesson(float now) => Say(CompanionMood.Talking, CompanionLines.Pick("lesson", Language, _random), now, LineSeconds);
 
+    /// <summary>"Later" pressed again and again: the hub asks less for a while ("I'll give you some space").</summary>
+    public void BackOff(float now) => Say(CompanionMood.Talking, CompanionLines.Pick("backOff", Language, _random), now, LineSeconds);
+
     public void BreakStarted(float now) => Say(CompanionMood.Talking, CompanionLines.Pick("breakStart", Language, _random), now, LineSeconds);
 
     /// <summary>
@@ -201,6 +204,7 @@ internal static class CompanionLines
             new[] { "استراحة دراسة! سأنتظرك هنا.", "وقت الدراسة قليلاً، أنت قادر!" },
             new[] { "Study break! I'll wait right here.", "Time to study a little. You can do it!" }),
         ["factIntro"] = (new[] { "هل تعلم؟" }, new[] { "Did you know?" }),
+        ["backOff"] = (new[] { "سأترك لك بعض المساحة." }, new[] { "I'll give you some space." }),
         ["reward"] = (new[] { "تفضّل: {amount} {name}!" }, new[] { "Here you go: {amount} {name}!" }),
     };
 

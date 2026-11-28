@@ -198,6 +198,9 @@ internal sealed class Companion : MonoBehaviour
             case "break" when (string?)message["state"] == "started":
                 _brain.BreakStarted(now);
                 break;
+            case "notice" when (string?)message["kind"] == "back-off":
+                _brain.BackOff(now);
+                break;
         }
     }
 
