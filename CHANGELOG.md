@@ -6,6 +6,8 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Review this pack** (desktop app, «مراجعة الحزمة»): a teacher or parent sees every question on one page, grouped by lesson, with its answer, wrong choices, explanation and the fact it comes from, and can **Keep**, **Edit** (question, choices, which is right, explanation) or **Remove** it. Filters: not reviewed yet, flagged by the pipeline's checks, removed. A progress bar ("34 of 60 reviewed") and keys K / E / R / U and ↑ ↓ make it fast. The pack's own files never change: decisions go to a small review file (`review.json` next to the pack, or `<config>/reviews/<id>.json` for built-in packs) that is applied when the pack loads, so removed questions are never asked and edited ones are used. Edits are checked with the pack's own schemas. **Export a reviewed copy…** writes a folder to share. Asks for the parent PIN when one is set.
+- **"Checked by a teacher" badge:** when every question is reviewed, the main window and the progress report show it with the reviewer's name and the date; an exported copy carries it in `pack.json` (`review`). If the pack gets new questions later, it says "3 new questions not reviewed".
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
