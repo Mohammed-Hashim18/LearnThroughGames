@@ -786,6 +786,7 @@ internal sealed class QuestionCard : MonoBehaviour
         "player.rested" => "title.bench",
         "area.entered" => "title.area",
         "boss.started" => "title.boss",
+        "boss-breather" => "title.breather",
         _ => "title.question",
     };
 
@@ -816,6 +817,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["title.bench"] = ("عند المقعد", "At the bench"),
         ["title.area"] = ("أرض جديدة", "A new land"),
         ["title.boss"] = ("قبل المعركة", "Before the battle"),
+        ["title.breather"] = ("التقط أنفاسك", "Catch your breath"),
         ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 
