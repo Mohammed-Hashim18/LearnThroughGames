@@ -9,11 +9,21 @@ import type {
   HubToClient,
   StateMessage,
 } from '@game-learning/protocol';
+import type { CardInput } from 'ts-fsrs';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
 import { type AnswerStats, addAnswer, addDay, type DayStats, dayKey } from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
+import {
+  buildWhy,
+  lessonKey,
+  shouldAskWhy,
+  WHY_DELAY_MS,
+  type WhyOptions,
+  type WhyStep,
+  whyBonus,
+} from './why.ts';
 
 /** Player progress. The hub provides a persistent implementation; tests use the in-memory one. */
 export interface ProgressStore extends CardStore {
@@ -77,6 +87,8 @@ export interface EngineOptions {
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
   hints?: number;
+  /** "Why?" after a right answer: how often, and the bonus. Off when absent. */
+  why?: WhyOptions | undefined;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
 }
@@ -112,12 +124,35 @@ interface ActiveChallenge {
   /** Hints this question can still give, and the ones already given. */
   hints: HintStep[];
   hintsUsed: number;
+  /** Set on a "why" step: the question it follows, and its card before that answer. */
+  followUp?: WhyFollowUp;
+}
+
+/** A "why" step after a right answer. */
+interface WhyFollowUp {
+  question: Question;
+  step: WhyStep;
+  integrationId: string | undefined;
+  /** The card before the right answer (to grade that review again as "easy"). */
+  cardBefore: CardInput | undefined;
+  answeredAt: Date;
+  /** The bonus for a right "why". */
+  offer: ChallengeMessage['offer'];
+  /** When to ask it (after the answer's feedback had time to be read). */
+  readyAt: number;
 }
 
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'why'
 >;
 
 export class Engine {
@@ -149,6 +184,11 @@ export class Engine {
       }
     | undefined;
   #lastQuestionId: string | undefined;
+  /** A "why" step waiting for the answer's feedback to be read. */
+  #pendingWhy: WhyFollowUp | undefined;
+  /** The last right answer had a "why" (never twice in a row). */
+  #lastHadWhy = false;
+  readonly #lessonOf: (q: Question) => string;
 
   constructor(options: EngineOptions) {
     this.#options = options;
@@ -157,6 +197,7 @@ export class Engine {
     });
     this.#clock = options.clock ?? (() => new Date());
     this.#newId = options.newId ?? (() => crypto.randomUUID());
+    this.#lessonOf = lessonKey(options.facts);
   }
 
   /**
@@ -264,7 +305,10 @@ export class Engine {
     out: Outbound[],
   ): MechanicContext {
     const busy = () =>
-      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined;
+      this.#active !== undefined ||
+      this.#pendingLesson !== undefined ||
+      this.#pendingWhy !== undefined ||
+      this.#break !== undefined;
     return {
       now,
       challengeActive: busy(),
@@ -306,7 +350,10 @@ export class Engine {
     if (!current) {
       if (!this.#playing()) return [];
       this.#playMs += delta;
-      const busy = this.#active !== undefined || this.#pendingLesson !== undefined;
+      const busy =
+        this.#active !== undefined ||
+        this.#pendingLesson !== undefined ||
+        this.#pendingWhy !== undefined;
       if (this.#playMs < options.everyMs || busy) return [];
       this.#playMs = 0;
       this.#break = {
@@ -442,6 +489,7 @@ export class Engine {
     const now = this.#clock();
     const out: Outbound[] = this.#timeOut(now);
     this.#dropStale(now);
+    out.push(...this.#askWhy(now));
     // Questions from the clock go to the first connected game, so its rewards still apply.
     const integrationId = this.#games.keys().next().value;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
@@ -473,6 +521,10 @@ export class Engine {
     );
     if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
       this.#active = undefined;
+    }
+    // A "why" nobody got to (the player left) is dropped too.
+    if (this.#pendingWhy && now.getTime() - this.#pendingWhy.readyAt >= staleMs) {
+      this.#pendingWhy = undefined;
     }
     // A lesson nobody continued from (window hidden, player away) is dropped too.
     if (this.#pendingLesson && now.getTime() - this.#pendingLesson.at >= 2 * staleMs) {
@@ -508,7 +560,118 @@ export class Engine {
   handleAnswer(message: AnswerMessage): Outbound[] {
     const active = this.#active;
     if (!active || active.message.id !== message.challengeId) return [];
-    return this.#resolve(active, isCorrect(active.question, message.answer), false);
+    const correct = isCorrect(active.question, message.answer);
+    return active.followUp
+      ? this.#resolveWhy(active, active.followUp, correct, false)
+      : this.#resolve(active, correct, false);
+  }
+
+  /** The "why" step, once the answer's feedback had time to be read. */
+  #askWhy(now: Date): Outbound[] {
+    const why = this.#pendingWhy;
+    if (!why || now.getTime() < why.readyAt || this.#active || this.#pendingLesson) return [];
+    this.#pendingWhy = undefined;
+    const { step, question } = why;
+    const message: ChallengeMessage = {
+      type: 'challenge',
+      id: this.#newId(),
+      reason: 'why',
+      followUp: 'why',
+      language: this.#options.pack.language,
+      view: { kind: 'multiple-choice', prompt: step.prompt, choices: step.choices },
+      ...((this.#options.answerSeconds ?? 0) > 0
+        ? { timeLimitSeconds: this.#options.answerSeconds }
+        : {}),
+      offer: why.offer,
+    };
+    this.#active = {
+      message,
+      // Graded like a multiple-choice question whose explanation is the real reason.
+      question: {
+        id: question.id,
+        type: 'multiple-choice',
+        factIds: question.factIds,
+        prompt: step.prompt,
+        choices: step.choices,
+        answerIndex: step.answerIndex,
+        explanation: step.reason,
+        difficulty: question.difficulty,
+      },
+      integrationId: why.integrationId,
+      askedAt: now.getTime(),
+      hints: [],
+      hintsUsed: 0,
+      followUp: why,
+    };
+    return [{ to: 'clients', message }];
+  }
+
+  /**
+   * The answer to a "why" step. Right: the bonus, and the question's review counts as "easy".
+   * Wrong: nothing is taken away (the question itself was answered right); the reason is shown.
+   * It does not count as another answer for the streak, the daily goal or reports.
+   */
+  #resolveWhy(
+    active: ActiveChallenge,
+    why: WhyFollowUp,
+    correct: boolean,
+    timedOut: boolean,
+  ): Outbound[] {
+    this.#active = undefined;
+    if (correct) this.#scheduler.regradeEasy(why.question.id, why.cardBefore, why.answeredAt);
+    const out: Outbound[] = [];
+    const rewards = correct ? this.#grant(active, active.message.offer, out) : [];
+    out.unshift({
+      to: 'clients',
+      message: {
+        type: 'feedback',
+        challengeId: active.message.id,
+        correct,
+        correctAnswer: correctAnswer(active.question),
+        explanation: why.step.reason,
+        rewards,
+        ...(timedOut ? { timedOut: true } : {}),
+        ...(correct ? {} : learnMoreFor(why.question, this.#options.lessons ?? [])),
+      },
+    });
+    out.push({ to: 'clients', message: this.state() });
+    return out;
+  }
+
+  /** Gives XP now and asks the game for the effects it supports (confirmed later). */
+  #grant(
+    active: ActiveChallenge,
+    offers: ChallengeMessage['offer'],
+    out: Outbound[],
+  ): { kind: 'xp' | 'effect'; name: string; amount: number }[] {
+    const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
+    for (const offer of offers) {
+      if (offer.kind === 'xp') {
+        this.#options.store.addXp(offer.amount);
+        rewards.push(offer);
+      } else if (
+        active.integrationId &&
+        this.#games.get(active.integrationId)?.effects.has(offer.name)
+      ) {
+        const effectId = this.#newId();
+        this.#pendingEffects.set(effectId, {
+          challengeId: active.message.id,
+          name: offer.name,
+          amount: offer.amount,
+        });
+        out.push({
+          to: 'game',
+          integrationId: active.integrationId,
+          message: {
+            type: 'effect',
+            id: effectId,
+            name: offer.name,
+            params: { amount: offer.amount },
+          },
+        });
+      }
+    }
+    return rewards;
   }
 
   /** Time ran out: counts as a wrong answer (only with a time limit). */
@@ -518,7 +681,9 @@ export class Engine {
     if (!active || limit <= 0) return [];
     // One second of grace for the network and the screen's own countdown.
     if (now.getTime() - active.askedAt < (limit + 1) * 1000) return [];
-    return this.#resolve(active, false, true);
+    return active.followUp
+      ? this.#resolveWhy(active, active.followUp, false, true)
+      : this.#resolve(active, false, true);
   }
 
   #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean): Outbound[] {
@@ -526,6 +691,7 @@ export class Engine {
     const { question } = active;
     const now = this.#clock();
     const hinted = active.hintsUsed > 0;
+    const cardBefore = this.#options.store.getCard(question.id);
     // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
     this.#scheduler.record(question.id, correct, now, hinted);
     const store = this.#options.store;
@@ -533,38 +699,10 @@ export class Engine {
     store.setStreak(correct ? store.streak + 1 : 0);
 
     const out: Outbound[] = [];
-    const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
-    if (correct) {
-      const offers = active.message.offer.map((o) =>
-        hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
-      );
-      for (const offer of offers) {
-        if (offer.kind === 'xp') {
-          store.addXp(offer.amount);
-          rewards.push(offer);
-        } else if (
-          active.integrationId &&
-          this.#games.get(active.integrationId)?.effects.has(offer.name)
-        ) {
-          const effectId = this.#newId();
-          this.#pendingEffects.set(effectId, {
-            challengeId: active.message.id,
-            name: offer.name,
-            amount: offer.amount,
-          });
-          out.push({
-            to: 'game',
-            integrationId: active.integrationId,
-            message: {
-              type: 'effect',
-              id: effectId,
-              name: offer.name,
-              params: { amount: offer.amount },
-            },
-          });
-        }
-      }
-    }
+    const offers = active.message.offer.map((o) =>
+      hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
+    );
+    const rewards = correct ? this.#grant(active, offers, out) : [];
 
     out.unshift({
       to: 'clients',
@@ -581,7 +719,52 @@ export class Engine {
     });
     out.push({ to: 'clients', message: this.state() });
     out.push(...this.#studyBreakAnswer(correct));
+    this.#planWhy(active, { correct, hinted, timedOut, cardBefore, at: now });
     return out;
+  }
+
+  /** After a right answer, sometimes a "why" step (asked on a later tick). */
+  #planWhy(
+    active: ActiveChallenge,
+    answer: {
+      correct: boolean;
+      hinted: boolean;
+      timedOut: boolean;
+      cardBefore: CardInput | undefined;
+      at: Date;
+    },
+  ) {
+    const options = this.#options.why;
+    if (!answer.correct || !options) return;
+    const kinds = this.#questionKinds();
+    const random = this.#options.random ?? Math.random;
+    const ask =
+      (!kinds || kinds.has('multiple-choice')) &&
+      shouldAskWhy(
+        { ...answer, lastHadWhy: this.#lastHadWhy, inBreak: this.#break !== undefined },
+        options.chance,
+        random,
+      );
+    const step = ask
+      ? buildWhy(
+          active.question,
+          this.#options.questions,
+          this.#lessonOf,
+          this.#options.pack.language,
+          random,
+        )
+      : undefined;
+    this.#lastHadWhy = step !== undefined;
+    if (!step) return;
+    this.#pendingWhy = {
+      question: active.question,
+      step,
+      integrationId: active.integrationId,
+      cardBefore: answer.cardBefore,
+      answeredAt: answer.at,
+      offer: whyBonus(active.message.offer, options.bonusPercent),
+      readyAt: answer.at.getTime() + WHY_DELAY_MS,
+    };
   }
 
   handleDismiss(challengeId: string): Outbound[] {

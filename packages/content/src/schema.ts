@@ -155,6 +155,18 @@ const QuestionBase = z.object({
   prompt: z.string(),
   explanation: z.string().describe('Short, kind explanation shown after answering'),
   difficulty: z.number().int().min(1).max(3),
+  /**
+   * Optional "Why?" follow-up after a right answer: the real reason and 2 believable wrong ones.
+   * Without it, the app builds one from explanations when it safely can.
+   */
+  why: z
+    .object({
+      /** The question to ask; default "… Why?". */
+      prompt: z.string().min(1).optional(),
+      reason: z.string().min(1),
+      wrong: z.array(z.string().min(1)).min(2).max(3),
+    })
+    .optional(),
 });
 
 export const Question = z.discriminatedUnion('type', [

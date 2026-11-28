@@ -53,7 +53,11 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "why": "Why is that?",
+    "whyRight": "You really get it!",
+    "whyWrong": "Good try. Here is the reason",
+    "whyBonus": "Bonus for knowing why"
   },
   "home": {
     "player": "Player",
@@ -121,6 +125,8 @@
       "showWindowOnStart": "Open the main window when the app starts",
       "answerSeconds": "Seconds to answer (0 = no limit)",
       "hints": "Hints per question (0 = none)",
+      "whyChance": "\"Why?\" after a right answer: chance in % (0 = never)",
+      "whyBonus": "Bonus for knowing why, in % of the reward",
       "askOnDeath": "After a death",
       "askAtBench": "At a bench",
       "askOnNewArea": "On entering a new area",
@@ -399,5 +405,9 @@
       "failed": "Something went wrong while making the pack. Please try again.",
       "bad-answer": "This answer could not be used. Go back, check the answer, or ask your AI again."
     }
+  },
+  "why": {
+    "prompt": "{question} {answer}. Why is that?",
+    "promptNoAnswer": "{question} Why is that?"
   }
 }
