@@ -907,6 +907,11 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.hint, (_e, challengeId: string) =>
     socket.send(JSON.stringify({ type: 'hint.request', challengeId })),
   );
+  ipcMain.on(IPC.request, (_e, what: unknown) => {
+    if (what === 'question' || what === 'lesson') {
+      socket.send(JSON.stringify({ type: 'request', what }));
+    }
+  });
   return socket;
 }
 
@@ -1039,6 +1044,8 @@ function limitMicrophone(overlay: BrowserWindow) {
 // Talking with the companion over the internet (opt-in); see main/live.ts, docs/VOICE-LIVE.md.
 
 /** The player's Gemini key: the same encrypted file "Make a pack" uses. */
+/** The pack in use (the companion looks things up in it). */
+let studiedPackDir: string | undefined;
 const geminiKeys = new KeyStore(join(configDir(), 'gemini-key.bin'), safeStorage);
 const groqKeys = new KeyStore(join(configDir(), 'groq-key.bin'), safeStorage, process.env, (env) =>
   env.GROQ_API_KEY ? [env.GROQ_API_KEY] : [],
@@ -1048,6 +1055,7 @@ const live = new LiveService({
   geminiKeys,
   groqKeys,
   installId: () => installId(join(configDir(), 'install-id.txt')),
+  packDir: () => studiedPackDir,
   log,
 });
 
@@ -1065,6 +1073,10 @@ function setUpLiveIpc(overlay: BrowserWindow) {
       log(`live voice: ${String(error)}`);
       throw error;
     }
+  });
+  ipcMain.handle(IPC.liveLookUp, (event, topic: unknown) => {
+    fromOverlay(event);
+    return live.lookUp(String(topic));
   });
   ipcMain.on(IPC.livePrewarm, (event) => {
     fromOverlay(event);
@@ -1111,6 +1123,7 @@ app.whenReady().then(async () => {
     );
     running = await startHub({ ...hubOptions, packDir: bundledPack() });
   }
+  studiedPackDir = running.packDir;
   openReport = () =>
     void showReport(running).catch((error) => {
       log(`report failed: ${String(error)}`);

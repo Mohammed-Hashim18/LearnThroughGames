@@ -1,4 +1,4 @@
-import type { ChainInput, ChainOutput } from '@game-learning/live';
+import type { ChainInput, ChainOutput, Snippet } from '@game-learning/live';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -22,6 +22,10 @@ export interface OverlayBridge {
   liveToken(): Promise<LiveTokenReply>;
   /** A game started: get a token ready so the first session opens sooner. */
   livePrewarm(): void;
+  /** Search the studied pack (the companion's look_up tool). */
+  liveLookUp(topic: string): Promise<Snippet[]>;
+  /** Ask the hub for a question or a lesson now ("quiz me", "teach me something"). */
+  request(what: 'question' | 'lesson'): void;
   /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
   chainStart(systemInstruction: string, language: string): Promise<string>;
   chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
@@ -104,6 +108,8 @@ export const IPC = {
   liveConfig: 'gl:live-config',
   liveToken: 'gl:live-token',
   livePrewarm: 'gl:live-prewarm',
+  liveLookUp: 'gl:live-look-up',
+  request: 'gl:request',
   chainStart: 'gl:live-chain-start',
   chainStep: 'gl:live-chain-step',
   chainEnd: 'gl:live-chain-end',

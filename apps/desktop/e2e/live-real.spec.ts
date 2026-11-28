@@ -94,7 +94,7 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
       cooldownSeconds: 0,
       liveVoice: 'own-key',
       liveVoiceAgreed: true,
-      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.8-live',
       // GL_LIVE_MODE=keep-playing: the game is not paused; the microphone opens just after the
       // companion asks (use a short GL_LIVE_PAUSE then, e.g. 1).
       liveVoiceMode: process.env.GL_LIVE_MODE ?? 'paused',
@@ -195,7 +195,7 @@ test('at a bench it teaches the lesson out loud, then asks about it when the pla
       liveVoice: 'own-key',
       liveVoiceAgreed: true,
       liveVoiceTeach: true,
-      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.8-live',
     }),
   );
   // The lesson takes about 20 seconds; the player answers after it.
@@ -293,7 +293,7 @@ test('wake word: "hey buddy" during play opens a conversation (heard on the PC f
       liveVoice: 'own-key',
       liveVoiceAgreed: true,
       liveVoiceListen: 'wake-word',
-      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.8-live',
     }),
   );
   // Some background talk first (no wake word: nothing may be sent), then the call. The pauses
@@ -423,7 +423,7 @@ test('Arabic: the companion asks in Arabic, hears an Arabic answer, the game gra
       cooldownSeconds: 0,
       liveVoice: 'own-key',
       liveVoiceAgreed: true,
-      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.8-live',
     }),
   );
   // "I think the answer is the first one", spoken by Gemini (Windows has no Arabic voice here).
@@ -515,7 +515,7 @@ test('Arabic wake word: «يا رفيق» during play opens a conversation', asy
       liveVoice: 'own-key',
       liveVoiceAgreed: true,
       liveVoiceListen: 'wake-word',
-      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.8-live',
     }),
   );
   const tts = new GeminiProvider({ apiKeys: geminiKeysFromEnv(), model: 'gemini-3.5-flash' });
@@ -584,6 +584,142 @@ test('Arabic wake word: «يا رفيق» during play opens a conversation', asy
           .locator('.live-caption')
           .textContent()
           .catch(() => '')}`,
+      );
+    }
+    game.close();
+  } finally {
+    await app.close();
+  }
+});
+
+/** Several sentences spoken by Windows, each after its pause, as one 16 kHz mono WAV. */
+function speakParts(dir: string, parts: [number, string][]): string {
+  const pcm: Buffer[] = [];
+  parts.forEach(([pause, sentence], i) => {
+    const spoken = join(dir, `part-${i}.wav`);
+    execFileSync('powershell.exe', [
+      '-NoProfile',
+      '-Command',
+      [
+        'Add-Type -AssemblyName System.Speech',
+        '$s = New-Object System.Speech.Synthesis.SpeechSynthesizer',
+        '$f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)',
+        `$s.SetOutputToWaveFile('${spoken}', $f)`,
+        `$s.Speak('${sentence.replace(/'/g, "''")}')`,
+        '$s.Dispose()',
+      ].join('; '),
+    ]);
+    const wav = readFileSync(spoken);
+    pcm.push(Buffer.alloc(16_000 * 2 * pause), wav.subarray(wav.indexOf('data') + 8));
+  });
+  pcm.push(Buffer.alloc(16_000 * 2 * 2));
+  const all = Buffer.concat(pcm);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + all.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(16_000, 24);
+  header.writeUInt32LE(32_000, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(all.length, 40);
+  const file = join(dir, 'parts.wav');
+  writeFileSync(file, Buffer.concat([header, all]));
+  return file;
+}
+
+test('voice menu: look up the notes, how am I doing, quiz me', async () => {
+  test.setTimeout(5 * 60_000);
+  loadEnv();
+  const home = mkdtempSync(join(tmpdir(), 'gl-live-menu-'));
+  const models = process.env.GL_VOICE_MODELS ?? join(tmpdir(), 'gl-voice-models');
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({
+      preset: 'gentle',
+      questionScreen: 'overlay',
+      askOnDeath: false,
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceListen: 'wake-word',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.8-live',
+    }),
+  );
+  const wav = speakParts(home, [
+    [15, 'Hey buddy, what do my notes say about rain?'],
+    [22, 'Hey buddy, how am I doing today?'],
+    [18, 'Hey buddy, quiz me.'],
+  ]);
+  const app = await electron.launch({
+    args: [
+      appDir,
+      `--user-data-dir=${join(home, 'electron')}`,
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: lessonPack, GL_VOICE_MODELS: models },
+  });
+  try {
+    let overlay: Page | undefined;
+    for (let i = 0; i < 100 && !overlay; i++) {
+      for (const page of app.windows()) {
+        if ((await page.title().catch(() => '')) === 'Game Learning overlay') overlay = page;
+      }
+      if (!overlay) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!overlay) throw new Error('no overlay');
+    const logs: string[] = [];
+    overlay.on('console', (m) => logs.push(m.text()));
+    const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+      port: number;
+      token: string;
+    };
+    const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+    await new Promise((r) => game.once('open', r));
+    game.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: '1',
+        role: 'game',
+        token: discovery.token,
+        integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+        game: { id: 'e2e-sim', name: 'Test Game' },
+        capabilities: { events: ['player.died'], effects: [] },
+      }),
+    );
+    const started = Date.now();
+    const caption = overlay.locator('.live-caption');
+    const captions: string[] = [];
+    let last = '';
+    const watch = setInterval(async () => {
+      const text = (await caption.textContent({ timeout: 150 }).catch(() => null)) ?? '';
+      if (text && last !== text && !/Connecting|Listening/.test(text)) {
+        captions.push(`${Date.now() - started} ms ${text}`);
+      }
+      last = text;
+    }, 400);
+    try {
+      const tool = (name: string) => () => logs.some((l) => l.includes(`live: tool ${name}`));
+      await expect.poll(tool('look_up'), { timeout: 60_000 }).toBe(true);
+      await expect.poll(tool('my_progress'), { timeout: 60_000 }).toBe(true);
+      await expect.poll(tool('quiz_me'), { timeout: 60_000 }).toBe(true);
+      // The game opened a question because the player asked for it.
+      await expect(overlay.locator('.card .prompt')).toBeVisible({ timeout: 20_000 });
+      console.log(`voice menu done in ${Date.now() - started} ms`);
+    } finally {
+      clearInterval(watch);
+      // The last words of each thing the companion said.
+      const ends = captions.filter((c, i) => {
+        const next = captions[i + 1];
+        return !next || !next.split(' ms ')[1]?.startsWith((c.split(' ms ')[1] ?? '').slice(0, 20));
+      });
+      console.log(`companion said:\n  ${ends.join('\n  ')}`);
+      console.log(
+        `overlay log:\n  ${logs.filter((l) => /live: (tool|wake)/.test(l)).join('\n  ')}`,
       );
     }
     game.close();

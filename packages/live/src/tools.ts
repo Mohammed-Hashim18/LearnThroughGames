@@ -9,6 +9,11 @@ export const TOOL = {
   submitAnswer: 'submit_answer',
   getHint: 'get_hint',
   lessonDone: 'lesson_done',
+  lookUp: 'look_up',
+  quizMe: 'quiz_me',
+  teachMe: 'teach_me',
+  myProgress: 'my_progress',
+  myMistakes: 'my_mistakes',
 } as const;
 
 export function toolDeclarations(): FunctionDeclaration[] {
@@ -37,6 +42,46 @@ export function toolDeclarations(): FunctionDeclaration[] {
       name: TOOL.getHint,
       description:
         'Ask the game for a hint on the open question (only when the player asks for help, and only if hints are left). A right answer after a hint earns half the reward.',
+    },
+    {
+      name: TOOL.lookUp,
+      description:
+        'Search the player\'s own study material (lessons, facts, key words) for a topic. Use it when the player asks about something they study and you want their material\'s words. Before calling, say a short filler like "let me check my notes"; keep talking naturally while it works, then answer from what it finds. Never say you checked the notes without calling this.',
+      parameters: {
+        type: 'OBJECT',
+        properties: { topic: { type: 'STRING', description: 'What to look for, in a few words.' } },
+        required: ['topic'],
+      },
+      behavior: 'NON_BLOCKING',
+    },
+    {
+      name: TOOL.quizMe,
+      description:
+        'The player asks for a question now ("quiz me", "ask me something"). The game opens one; then ask it as usual.',
+    },
+    {
+      name: TOOL.teachMe,
+      description:
+        'The player asks to be taught ("teach me something", "explain the last lesson again"). Gives the last lesson to re-teach, or opens a new one.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          again: {
+            type: 'BOOLEAN',
+            description: 'True to explain the last lesson again; false for something new.',
+          },
+        },
+      },
+    },
+    {
+      name: TOOL.myProgress,
+      description:
+        'How the player is doing ("how am I doing?"): XP, streak, today’s goal, and right and wrong answers in this session.',
+    },
+    {
+      name: TOOL.myMistakes,
+      description:
+        'The questions the player got wrong in this session, with the right answers ("what did I get wrong?"). Go over them one at a time, kindly and briefly; offer quiz_me to try another.',
     },
     {
       name: TOOL.lessonDone,

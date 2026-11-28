@@ -287,6 +287,23 @@ export class Engine {
     return [...this.#games.values()].some((g) => g.playing);
   }
 
+  /**
+   * The player asked for a question or a lesson now (by voice: "quiz me", "teach me
+   * something"). Nothing happens while something is already open.
+   */
+  handleRequest(what: 'question' | 'lesson'): Outbound[] {
+    const now = this.#clock();
+    this.#dropStale(now);
+    // The game in play shows it (if it draws questions); otherwise the screens do.
+    const [integrationId, game] =
+      [...this.#games.entries()].find(([, g]) => g.playing) ?? [...this.#games.entries()][0] ?? [];
+    const out: Outbound[] = [];
+    const ctx = this.#context(now, integrationId, game, out);
+    if (what === 'lesson') ctx.teach('player.asked');
+    else ctx.ask('player.asked');
+    return out;
+  }
+
   /** The player ends a study break early (when allowed). */
   handleBreakSkip(breakId: string): Outbound[] {
     const options = this.#options.studyBreak;

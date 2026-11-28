@@ -457,3 +457,113 @@ describe('LiveConductor voice call', () => {
     expect(links[0]?.audio[3]).toBe('MORE');
   });
 });
+
+describe('LiveConductor voice menu', () => {
+  it('looks things up in the background and gives the result when idle', async () => {
+    const topics: string[] = [];
+    const { conductor, links } = setup({
+      lookUp: async (topic) => {
+        topics.push(topic);
+        return [{ source: 'Water cycle', text: 'Rain falls when drops join.' }];
+      },
+    });
+    conductor.talk();
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'l1', name: 'look_up', args: { topic: 'rain' } });
+    await flush();
+    expect(topics).toEqual(['rain']);
+    expect(links[0]?.results[0]).toEqual({
+      id: 'l1',
+      name: 'look_up',
+      response: { found: ['Water cycle: Rain falls when drops join.'] },
+      scheduling: 'WHEN_IDLE',
+    });
+  });
+
+  it('says plainly when the notes have nothing', async () => {
+    const { conductor, links } = setup({ lookUp: async () => [] });
+    conductor.talk();
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'l1', name: 'look_up', args: { topic: 'football' } });
+    await flush();
+    expect(links[0]?.results[0]?.response).toMatchObject({
+      found: [],
+      note: expect.stringContaining('Nothing'),
+    });
+  });
+
+  it('asks the hub for a question on "quiz me", not while one is open', async () => {
+    const asked: string[] = [];
+    const { conductor, links } = setup({ request: (what) => asked.push(what) });
+    conductor.talk();
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'q1', name: 'quiz_me', args: {} });
+    expect(asked).toEqual(['question']);
+    conductor.hub(challenge());
+    links[0]?.events.onToolCall?.({ id: 'q2', name: 'quiz_me', args: {} });
+    expect(asked).toEqual(['question']);
+    expect(links[0]?.results[1]?.response).toMatchObject({
+      error: expect.stringContaining('already open'),
+    });
+  });
+
+  it('re-teaches the last lesson, or asks for a new one and teaches it even with bench lessons off', async () => {
+    const asked: string[] = [];
+    const { conductor, links } = setup({
+      teachLessons: false,
+      request: (what) => asked.push(what),
+    });
+    conductor.talk();
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 't1', name: 'teach_me', args: {} });
+    expect(asked).toEqual(['lesson']);
+    conductor.hub({
+      type: 'lesson',
+      id: 'L1',
+      reason: 'player.asked',
+      language: 'en',
+      title: 'The heart',
+      body: 'It pumps blood.',
+    });
+    expect(link.texts.at(-1)).toContain('Teach this short lesson');
+    link.events.onToolCall?.({ id: 't2', name: 'teach_me', args: { again: true } });
+    expect(link.results.at(-1)?.response).toMatchObject({
+      lesson: expect.stringContaining('It pumps blood.'),
+    });
+  });
+
+  it('tells progress and goes over this session’s mistakes', async () => {
+    const { conductor, links } = setup();
+    conductor.hub({
+      type: 'state',
+      games: [],
+      xp: 120,
+      streak: 3,
+      today: { answered: 4, goal: 10 },
+    });
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(false));
+    conductor.hub(challenge({ id: 'q2' }));
+    conductor.hub(feedback(true, 'q2'));
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'p', name: 'my_progress', args: {} });
+    expect(link.results.at(-1)?.response).toMatchObject({
+      xp: 120,
+      streak: 3,
+      today: '4 of 10 questions',
+      thisSession: { answered: 2, right: 1, wrong: 1 },
+    });
+    link.events.onToolCall?.({ id: 'm', name: 'my_mistakes', args: {} });
+    expect(link.results.at(-1)?.response).toEqual({
+      mistakes: [
+        {
+          question: 'Which organ pumps blood?',
+          rightAnswer: '2. Heart',
+          explanation: 'The heart is a muscle that pumps blood.',
+        },
+      ],
+    });
+  });
+});

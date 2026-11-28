@@ -120,7 +120,7 @@ export const Settings = z.object({
   /** The companion also says "did you know" facts out loud while you talk. */
   liveVoiceFacts: z.boolean().default(false),
   /** Gemini Live model (docs/VOICE-LIVE.md has the speed test). */
-  liveVoiceModel: z.string().min(1).max(80).default('gemini-3.1-flash-live-preview'),
+  liveVoiceModel: z.string().min(1).max(80).default('gemini-3.8-live'),
   /** Groq text model for the "groq" engine. */
   liveVoiceGroqModel: z.string().min(1).max(80).default('llama-3.3-70b-versatile'),
   /** The free-minutes server for "hosted" (a Cloudflare Worker, see apps/live-worker). */

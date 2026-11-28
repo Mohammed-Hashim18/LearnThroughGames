@@ -58,12 +58,12 @@ export async function handle(request: Request, env: Env, deps: Deps = {}): Promi
   }
   const install = typeof body.install === 'string' ? body.install : '';
   if (!/^[\w-]{8,64}$/.test(install)) return json(400, { error: 'Missing install id.' });
-  const allowed = (env.ALLOWED_MODELS ?? 'gemini-3.1-flash-live-preview')
+  const allowed = (env.ALLOWED_MODELS ?? 'gemini-3.8-live')
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean);
   const asked = typeof body.model === 'string' ? body.model.replace(/^models\//, '') : '';
-  const model = allowed.includes(asked) ? asked : (allowed[0] ?? 'gemini-3.1-flash-live-preview');
+  const model = allowed.includes(asked) ? asked : (allowed[0] ?? 'gemini-3.8-live');
 
   const now = deps.now?.() ?? Date.now();
   const day = new Date(now).toISOString().slice(0, 10);

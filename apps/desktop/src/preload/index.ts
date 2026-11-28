@@ -67,6 +67,8 @@ const bridge: OverlayBridge & {
   },
   liveToken: () => ipcRenderer.invoke(IPC.liveToken),
   livePrewarm: () => ipcRenderer.send(IPC.livePrewarm),
+  liveLookUp: (topic) => ipcRenderer.invoke(IPC.liveLookUp, topic),
+  request: (what) => ipcRenderer.send(IPC.request, what),
   chainStart: (systemInstruction, language) =>
     ipcRenderer.invoke(IPC.chainStart, systemInstruction, language),
   chainStep: (id, input) => ipcRenderer.invoke(IPC.chainStep, id, input),

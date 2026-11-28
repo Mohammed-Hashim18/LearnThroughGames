@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { Pack } from '@game-learning/content/fs';
 import type { Settings } from '@game-learning/hub';
-import { ChainBrain, type ChainInput, toolDeclarations, wakePhrases } from '@game-learning/live';
+import {
+  ChainBrain,
+  type ChainInput,
+  type Snippet,
+  searchSnippets,
+  toolDeclarations,
+  wakePhrases,
+} from '@game-learning/live';
 import { mintLiveToken } from '@game-learning/live/token';
 import type { LiveConfig, LiveTokenReply } from '../shared/bridge.ts';
 import { type KeyStore, redact } from './make-pack/key-store.ts';
@@ -50,11 +58,34 @@ export function installId(file: string): string {
   return id;
 }
 
+/** Everything the companion can look up in a pack: lesson sections, key words, facts. */
+export async function packSnippets(packDir: string): Promise<Snippet[]> {
+  const pack = new Pack(packDir);
+  const snippets: Snippet[] = [];
+  for (const lesson of await pack.readLessons().catch(() => [])) {
+    for (const section of lesson.sections) {
+      snippets.push({
+        source: section.title ? `${lesson.title} · ${section.title}` : lesson.title,
+        text: section.body,
+      });
+    }
+    for (const word of lesson.keyWords) {
+      snippets.push({ source: lesson.title, text: `${word.term}: ${word.meaning}` });
+    }
+  }
+  for (const fact of await pack.readFacts().catch(() => [])) {
+    snippets.push({ source: 'Fact', text: fact.statement });
+  }
+  return snippets;
+}
+
 export interface LiveDeps {
   settings(): Settings;
   geminiKeys: KeyStore;
   groqKeys: KeyStore;
   installId(): string;
+  /** The pack being studied (for look_up). */
+  packDir?(): string | undefined;
   log(message: string): void;
   fetch?: typeof fetch;
 }
@@ -209,5 +240,16 @@ export class LiveService {
 
   chainEnd(id: string): void {
     this.#chains.delete(id);
+  }
+
+  #snippets: { dir: string; list: Promise<Snippet[]> } | undefined;
+
+  /** The look_up tool: the pack's snippets that best match the topic. */
+  async lookUp(topic: string): Promise<Snippet[]> {
+    this.#check();
+    const dir = this.#d.packDir?.();
+    if (!dir) return [];
+    if (this.#snippets?.dir !== dir) this.#snippets = { dir, list: packSnippets(dir) };
+    return searchSnippets(await this.#snippets.list, String(topic).slice(0, 200), 3);
   }
 }

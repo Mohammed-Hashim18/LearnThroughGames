@@ -41,11 +41,11 @@ function setup(vars: Partial<Env> = {}, status = 200) {
 describe('live worker', () => {
   it('hands out a token for an allowed model', async () => {
     const { ask, minted } = setup();
-    const res = await ask({ install: 'install-1234', model: 'gemini-3.1-flash-live-preview' });
+    const res = await ask({ install: 'install-1234', model: 'gemini-3.8-live' });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
       token: 'auth_tokens/t1',
-      model: 'gemini-3.1-flash-live-preview',
+      model: 'gemini-3.8-live',
       sessionsLeftToday: 19,
     });
     expect(minted[0]).toMatchObject({ uses: 1, expireTime: '2026-11-28T12:10:00.000Z' });

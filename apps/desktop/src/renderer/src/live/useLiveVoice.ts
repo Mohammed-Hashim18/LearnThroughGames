@@ -57,6 +57,8 @@ export function useLiveVoice(
     | 'lessonDone'
     | 'liveToken'
     | 'livePrewarm'
+    | 'liveLookUp'
+    | 'request'
     | 'chainStart'
     | 'chainStep'
     | 'chainEnd'
@@ -113,6 +115,8 @@ export function useLiveVoice(
       answer: (id, answer) => bridge.answer(id, answer),
       hint: (id) => bridge.hint(id),
       lessonDone: (id) => bridge.lessonDone(id),
+      lookUp: (topic) => bridge.liveLookUp(topic),
+      request: (what) => bridge.request(what),
       teachLessons: config.teach,
       speakFacts: config.facts,
       keepPlaying,

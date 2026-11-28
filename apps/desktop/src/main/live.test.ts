@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Settings } from '@game-learning/hub';
 import { describe, expect, it } from 'vitest';
-import { installId, LiveService, liveConfigOf, questionsInGame } from './live.ts';
+import { installId, LiveService, liveConfigOf, packSnippets, questionsInGame } from './live.ts';
 import { KeyStore, type SafeStorageLike } from './make-pack/key-store.ts';
 
 const safe: SafeStorageLike = {
@@ -148,7 +148,7 @@ describe('LiveService', () => {
     expect(await live.token()).toMatchObject({ token: 'auth_tokens/srv' });
     expect(calls[0]).toEqual({
       url: 'https://live.example.workers.dev/token',
-      body: { install: 'install-1234', model: 'gemini-3.1-flash-live-preview' },
+      body: { install: 'install-1234', model: 'gemini-3.8-live' },
     });
   });
 
@@ -190,5 +190,29 @@ describe('LiveService', () => {
     expect(await live.chainStep(id, { kind: 'note', text: '[GAME] hi' })).toEqual({ say: 'Hi!' });
     live.chainEnd(id);
     await expect(live.chainStep(id, { kind: 'note', text: 'x' })).rejects.toThrow('ended');
+  });
+});
+
+describe('look_up', () => {
+  const notesPack = join(import.meta.dirname, '../../../../content/examples/notes-sample');
+  it('reads lessons, key words and facts from a pack', async () => {
+    const snippets = await packSnippets(notesPack);
+    expect(snippets.length).toBeGreaterThan(5);
+    expect(snippets.some((s) => s.source === 'Fact')).toBe(true);
+  });
+
+  it('finds the pack’s words about a topic', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gl-live-'));
+    const live = new LiveService({
+      settings: () => Settings.parse({ liveVoice: 'own-key', liveVoiceAgreed: true }),
+      geminiKeys: new KeyStore(join(dir, 'g.bin'), safe, {}),
+      groqKeys: new KeyStore(join(dir, 'q.bin'), safe, {}, () => []),
+      installId: () => 'install-1234',
+      packDir: () => notesPack,
+      log: () => {},
+    });
+    const found = await live.lookUp('rain');
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.map((s) => s.text).join(' ')).toMatch(/rain/i);
   });
 });

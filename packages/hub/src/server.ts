@@ -304,6 +304,7 @@ export class Hub {
     const { engine } = this.#options;
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
+    if (data.type === 'request') return engine.handleRequest(data.what);
     if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
     if (data.type === 'hint.request') return engine.handleHintRequest(data.challengeId);
     return engine.handleDismiss(data.challengeId);

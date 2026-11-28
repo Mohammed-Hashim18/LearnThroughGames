@@ -6,10 +6,12 @@ import type {
   HintMessage,
   HubToClient,
   LessonMessage,
+  StateMessage,
 } from '@game-learning/protocol';
 import { pcm16ToBase64 } from './audio.ts';
 import type { LinkEvents, LiveLink, ToolCall, ToolResult } from './link.ts';
 import type { PromptOptions } from './prompt.ts';
+import type { Snippet } from './search.ts';
 import { answerText, TOOL, toolAnswer } from './tools.ts';
 
 export type LivePhase = 'off' | 'connecting' | 'ready' | 'talking' | 'error';
@@ -37,6 +39,10 @@ export interface ConductorOptions {
   answer(challengeId: string, answer: Answer): void;
   hint(challengeId: string): void;
   lessonDone(lessonId: string): void;
+  /** Search the pack (the look_up tool); without it, look_up says it cannot. */
+  lookUp?(topic: string): Promise<Snippet[]>;
+  /** Ask the hub for a question or a lesson now (quiz_me, teach_me). */
+  request?(what: 'question' | 'lesson'): void;
   /** Teach bench lessons out loud (a short spoken lesson, then the question). */
   teachLessons: boolean;
   /** Mention "did you know" facts out loud when nothing else is going on. */
@@ -100,6 +106,15 @@ export class LiveConductor {
   #freshTurn = true;
   /** What the player said since the companion's last turn ended. */
   #heardSinceTurn = '';
+  /** The latest XP, streak and daily goal from the hub. */
+  #lastState: StateMessage | undefined;
+  /** This session's answers and mistakes (for my_progress, my_mistakes). */
+  #answered = 0;
+  #right = 0;
+  readonly #mistakes: { question: string; rightAnswer: string; explanation: string }[] = [];
+  #lastLesson: LessonMessage | undefined;
+  /** The player asked for a lesson (teach_me): teach it even when bench lessons are off. */
+  #lessonAsked = false;
   /** Questions the model was already reminded to submit (once each). */
   readonly #reminded = new Set<string>();
   #idleTimer: unknown;
@@ -187,6 +202,7 @@ export class LiveConductor {
     if (this.#disposed) return;
     switch (message.type) {
       case 'state': {
+        this.#lastState = message;
         const game = message.games.find((g) => g.playing) ?? message.games[0];
         const next: PromptOptions = {
           ...this.#prompt,
@@ -281,6 +297,18 @@ export class LiveConductor {
   #onFeedback(feedback: FeedbackMessage) {
     const question = this.#question;
     if (question?.challenge.id === feedback.challengeId) this.#question = undefined;
+    if (question?.challenge.id === feedback.challengeId) {
+      this.#answered++;
+      if (feedback.correct) this.#right++;
+      else {
+        this.#mistakes.push({
+          question: question.challenge.view.prompt,
+          rightAnswer: answerText(feedback.correctAnswer, question.challenge.view),
+          explanation: feedback.explanation,
+        });
+        if (this.#mistakes.length > 20) this.#mistakes.shift();
+      }
+    }
     if (this.#grading?.challengeId === feedback.challengeId) {
       const { callId } = this.#grading;
       this.#clearGrading();
@@ -328,7 +356,10 @@ export class LiveConductor {
 
   #onLesson(lesson: LessonMessage) {
     this.#prompt = { ...this.#prompt, language: lesson.language };
-    if (!this.#o.teachLessons) return;
+    this.#lastLesson = lesson;
+    const asked = this.#lessonAsked;
+    this.#lessonAsked = false;
+    if (!this.#o.teachLessons && !asked) return;
     this.#question = undefined;
     this.#lesson = lesson;
     this.#say(
@@ -345,6 +376,7 @@ export class LiveConductor {
 
   #onToolCall(call: ToolCall) {
     this.#touch();
+    this.#o.log?.(`live: tool ${call.name} ${JSON.stringify(call.args)}`);
     if (call.name === TOOL.submitAnswer) {
       this.#submit(call);
       return;
@@ -369,6 +401,85 @@ export class LiveConductor {
       this.#o.hint(question.challenge.id);
       return;
     }
+    if (call.name === TOOL.lookUp) {
+      this.#lookUp(call);
+      return;
+    }
+    if (call.name === TOOL.quizMe) {
+      if (this.#question) {
+        this.#reply(fail(call, 'A question is already open: ask that one.'));
+        return;
+      }
+      if (!this.#o.request) {
+        this.#reply(fail(call, 'Questions cannot be asked for here.'));
+        return;
+      }
+      this.#o.request('question');
+      this.#reply({
+        id: call.id,
+        name: call.name,
+        response: { ok: true, note: 'The game opens a question now: wait for it, then ask it.' },
+      });
+      return;
+    }
+    if (call.name === TOOL.teachMe) {
+      const lesson = this.#lastLesson;
+      if (call.args.again !== false && lesson) {
+        this.#reply({
+          id: call.id,
+          name: call.name,
+          response: {
+            lesson: `${lesson.title}
+${lesson.body.slice(0, 4000)}`,
+            note: 'Teach it again in your own words, simply, in a few short sentences; then ask if it makes sense.',
+          },
+        });
+        return;
+      }
+      if (!this.#o.request) {
+        this.#reply(fail(call, 'No lesson to teach yet.'));
+        return;
+      }
+      this.#lessonAsked = true;
+      this.#o.request('lesson');
+      this.#reply({
+        id: call.id,
+        name: call.name,
+        response: { ok: true, note: 'The game opens a lesson now: wait for it, then teach it.' },
+      });
+      return;
+    }
+    if (call.name === TOOL.myProgress) {
+      const state = this.#lastState;
+      this.#reply({
+        id: call.id,
+        name: call.name,
+        response: {
+          ...(state ? { xp: state.xp, streak: state.streak } : {}),
+          ...(state?.today
+            ? { today: `${state.today.answered} of ${state.today.goal} questions` }
+            : {}),
+          thisSession: {
+            answered: this.#answered,
+            right: this.#right,
+            wrong: this.#answered - this.#right,
+          },
+          note: 'Say it in one or two cheerful sentences.',
+        },
+      });
+      return;
+    }
+    if (call.name === TOOL.myMistakes) {
+      this.#reply({
+        id: call.id,
+        name: call.name,
+        response:
+          this.#mistakes.length > 0
+            ? { mistakes: this.#mistakes.slice(-10) }
+            : { mistakes: [], note: 'No mistakes this session: say so happily.' },
+      });
+      return;
+    }
     if (call.name === TOOL.lessonDone) {
       const lesson = this.#lesson;
       if (!lesson) {
@@ -385,6 +496,34 @@ export class LiveConductor {
       return;
     }
     this.#reply(fail(call, `Unknown tool ${call.name}.`));
+  }
+
+  /** look_up runs in the background: the model keeps talking and uses the result when idle. */
+  #lookUp(call: ToolCall) {
+    const topic = typeof call.args.topic === 'string' ? call.args.topic.trim() : '';
+    if (!topic || !this.#o.lookUp) {
+      this.#reply({
+        ...fail(call, topic ? 'Searching is not available.' : 'topic is empty'),
+        scheduling: 'WHEN_IDLE',
+      });
+      return;
+    }
+    this.#o.lookUp(topic).then(
+      (found) =>
+        this.#reply({
+          id: call.id,
+          name: call.name,
+          response:
+            found.length > 0
+              ? { found: found.map((s) => `${s.source}: ${s.text.slice(0, 600)}`) }
+              : {
+                  found: [],
+                  note: 'Nothing about this in the notes: say so, and answer only if you are sure.',
+                },
+          scheduling: 'WHEN_IDLE',
+        }),
+      () => this.#reply({ ...fail(call, 'The search failed.'), scheduling: 'WHEN_IDLE' }),
+    );
   }
 
   #submit(call: ToolCall) {
@@ -586,6 +725,8 @@ function reasonNote(reason: string): string {
       return ' just before a boss fight';
     case 'area.entered':
       return ' as the player entered a new area';
+    case 'player.asked':
+      return ' because the player asked for one';
     case 'warm-up':
       return ' as a warm-up before playing';
     case 'study-break':

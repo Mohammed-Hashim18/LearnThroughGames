@@ -324,6 +324,15 @@ export const StudyBreakMessage = z.object({
 /** The player ends a study break early (only when it is skippable). */
 export const BreakSkipMessage = z.object({ type: z.literal('break.skip'), breakId: Id });
 
+/**
+ * The player asks for a question or a lesson now (e.g. by voice: "quiz me", "teach me
+ * something"). Ignored while a question, lesson or study break is already open.
+ */
+export const RequestMessage = z.object({
+  type: z.literal('request'),
+  what: z.enum(['question', 'lesson']),
+});
+
 /** The player finished reading a lesson. */
 export const LessonDoneMessage = z.object({ type: z.literal('lesson.done'), lessonId: Id });
 
@@ -396,6 +405,7 @@ export const HubToGame = z.discriminatedUnion('type', [
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
+  RequestMessage,
   DismissMessage,
   LessonDoneMessage,
   BreakSkipMessage,
@@ -427,6 +437,7 @@ export type EffectResult = z.infer<typeof EffectResult>;
 export type ChallengeView = z.infer<typeof ChallengeView>;
 export type ChallengeMessage = z.infer<typeof ChallengeMessage>;
 export type Answer = z.infer<typeof Answer>;
+export type RequestMessage = z.infer<typeof RequestMessage>;
 export type AnswerMessage = z.infer<typeof AnswerMessage>;
 export type FeedbackMessage = z.infer<typeof FeedbackMessage>;
 export type RewardMessage = z.infer<typeof RewardMessage>;

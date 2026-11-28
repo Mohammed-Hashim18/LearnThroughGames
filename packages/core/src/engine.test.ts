@@ -84,6 +84,18 @@ describe('Engine', () => {
     expect(engine.handleGameEvent('sim', died())).toHaveLength(1);
   });
 
+  it('asks a question when the player asks for one (voice: "quiz me"), not while one is open', () => {
+    const { engine } = setup();
+    const out = engine.handleRequest('question');
+    expect(out[0]?.message).toMatchObject({ type: 'challenge', reason: 'player.asked' });
+    expect(engine.handleRequest('question')).toHaveLength(0);
+  });
+
+  it('falls back to a question when a lesson is asked for but the pack has no lessons', () => {
+    const { engine } = setup();
+    expect(engine.handleRequest('lesson')[0]?.message).toMatchObject({ type: 'challenge' });
+  });
+
   it('ignores a repeated event id', () => {
     const { engine } = setup();
     const event = died();

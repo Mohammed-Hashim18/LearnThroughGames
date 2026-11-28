@@ -15,6 +15,8 @@ export interface ToolResult {
   id: string;
   name: string;
   response: Record<string, unknown>;
+  /** For tools that run in the background: when the model should use the result. */
+  scheduling?: 'INTERRUPT' | 'WHEN_IDLE' | 'SILENT';
 }
 
 export interface LinkEvents {

@@ -29,7 +29,7 @@ export interface GeminiLiveOptions {
   host?: string;
 }
 
-export const DEFAULT_LIVE_MODEL = 'gemini-3.1-flash-live-preview';
+export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
 /** Audio kept before the session is set up: about 8 s of 40 ms chunks. */
 const MAX_EARLY_CHUNKS = 200;
 const HOST = 'wss://generativelanguage.googleapis.com';
