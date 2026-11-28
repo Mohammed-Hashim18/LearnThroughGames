@@ -9,6 +9,7 @@ import {
   Languages,
   Lightbulb,
   Lock,
+  Map as MapIcon,
   Settings as SettingsIcon,
   Smartphone,
   Sparkles,
@@ -160,6 +161,9 @@ export function HomeApp() {
         </button>
         <button type="button" onClick={() => act('progress')}>
           <ChartColumn size="1em" aria-hidden className="icon" /> {t.progress}
+        </button>
+        <button type="button" onClick={() => act('map')}>
+          <MapIcon size="1em" aria-hidden className="icon" /> {t.map}
         </button>
         <button type="button" onClick={() => act('weekly')}>
           <CalendarDays size="1em" aria-hidden className="icon" /> {t.weekly}

@@ -1,0 +1,478 @@
+/* Knowledge map: a hand-drawn map on parchment, like the maps a cartographer sells in Hollow Knight. */
+
+.knowledge-map {
+  --ink: #3a2c1d;
+  --ink-soft: rgba(58, 44, 29, 0.55);
+  --paper: #e8dcc0;
+  --paper-light: #f3ead4;
+  --fog: #2a2119;
+  --gold: #c99a2e;
+  max-width: none;
+  padding: 18px 24px 24px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 0%, #20242e 0%, transparent 70%), #101217;
+}
+
+.knowledge-map header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.knowledge-map h1 {
+  font-family: Georgia, "Palatino Linotype", "Noto Sans Arabic", serif;
+  font-size: 26px;
+  letter-spacing: 0.06em;
+  margin: 0;
+  color: #f1e6c8;
+}
+.knowledge-map:lang(en) h1 {
+  font-variant: small-caps;
+}
+.knowledge-map .pack {
+  margin: 2px 0 0;
+  color: #a7adbb;
+  font-size: 14px;
+}
+.knowledge-map .overall {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  color: #d9ccaa;
+  font-size: 14px;
+}
+.meter {
+  display: block;
+  inline-size: 180px;
+  block-size: 8px;
+  border-radius: 4px;
+  background: #2a2f3a;
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  block-size: 100%;
+  background: linear-gradient(90deg, #a9824e, #c99a2e);
+}
+
+.practising {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #2b2617;
+  border: 1px solid #6b5626;
+  color: #f1e2b5;
+}
+
+.knowledge-map .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 18px;
+  align-items: start;
+}
+
+/* The parchment sheet */
+.parchment {
+  position: relative;
+  border-radius: 6px;
+  padding: 10px;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 250, 235, 0.55), transparent 60%),
+    radial-gradient(ellipse at 80% 85%, rgba(150, 110, 60, 0.25), transparent 55%),
+    radial-gradient(ellipse at center, transparent 55%, rgba(110, 76, 38, 0.45) 100%), var(--paper);
+  box-shadow:
+    0 0 0 1px #5c4526,
+    0 0 0 5px #2b2114,
+    0 10px 30px rgba(0, 0, 0, 0.6),
+    inset 0 0 40px rgba(90, 60, 25, 0.35);
+}
+.parchment svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: calc(100vh - 150px);
+}
+.parchment .empty {
+  color: var(--ink);
+  padding: 40px;
+  text-align: center;
+}
+
+/* Areas */
+.area-shape {
+  fill: color-mix(in srgb, var(--tint) 16%, transparent);
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  cursor: pointer;
+}
+.area-shape.unexplored {
+  fill: rgba(42, 33, 25, 0.16);
+  stroke-dasharray: 6 5;
+}
+.area-shape.selected {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+/* Corridors: an ink wall with a pale floor inside */
+.corridor polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.corridor .wall {
+  stroke: var(--ink);
+  stroke-width: 8;
+}
+.corridor .floor {
+  stroke: var(--paper-light);
+  stroke-width: 3.5;
+}
+.corridor.gate .wall {
+  stroke-width: 10;
+}
+.corridor.closed .wall {
+  stroke: rgba(42, 33, 25, 0.22);
+  stroke-width: 3;
+  stroke-dasharray: 2 6;
+}
+.corridor.closed .floor {
+  display: none;
+}
+.gate-mark {
+  fill: var(--paper-light);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* Rooms */
+.room {
+  cursor: pointer;
+  outline: none;
+}
+.room .body {
+  fill: var(--paper-light);
+}
+.room .outline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+.room .hit {
+  fill: transparent;
+}
+.room.fog .fog-cloud {
+  fill: var(--fog);
+  opacity: 0.72;
+}
+.room.weak .body {
+  fill: rgba(243, 234, 212, 0.35);
+}
+.room.weak .outline {
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+}
+.room.learning .fill {
+  fill: url(#hatch);
+}
+.knowledge-map .hatch-line {
+  stroke: color-mix(in srgb, var(--tint, #5d7fa3) 70%, var(--ink));
+  stroke-width: 2.2;
+}
+.room.learning .body {
+  fill: color-mix(in srgb, var(--tint, #5d7fa3) 14%, var(--paper-light));
+}
+.room.mastered .body {
+  fill: var(--tint, #5d7fa3);
+}
+.room.mastered .bench {
+  fill: none;
+  stroke: var(--paper-light);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.focus-ring {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 3;
+  opacity: 0;
+}
+.room:hover .focus-ring,
+.room.current .focus-ring {
+  opacity: 0.55;
+}
+.room:focus-visible .focus-ring,
+.banner:focus-visible .focus-ring {
+  opacity: 1;
+}
+
+/* Area banners */
+.banner {
+  cursor: pointer;
+  outline: none;
+}
+.banner .scroll {
+  fill: var(--paper-light);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.banner.selected .scroll {
+  fill: #f6e3a8;
+  stroke-width: 2.2;
+}
+.banner-title {
+  font-family: Georgia, "Palatino Linotype", "Noto Sans Arabic", serif;
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.banner-sub {
+  font-weight: 400;
+  font-style: italic;
+  fill: #6b5235;
+}
+.knowledge-map:lang(ar) .banner-title {
+  font-family: "Noto Sans Arabic", sans-serif;
+}
+.knowledge-map:lang(ar) .banner-sub {
+  font-style: normal;
+}
+
+.compass circle {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+.compass path {
+  fill: var(--ink-soft);
+}
+.compass .minor {
+  fill: rgba(58, 44, 29, 0.3);
+}
+.grain {
+  pointer-events: none;
+}
+
+/* Side panel */
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #1a1d24;
+  border: 1px solid #2f3442;
+}
+.panel .detail {
+  min-block-size: 150px;
+}
+.panel .intro,
+.panel .keys {
+  color: #a7adbb;
+  font-size: 14px;
+  margin: 0;
+}
+.panel .chip {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: #2a2f3a;
+}
+.chip.weak {
+  background: #3f3420;
+  color: #ffcf87;
+}
+.chip.learning {
+  background: #1f3446;
+  color: #9fd0ff;
+}
+.chip.mastered {
+  background: #1f3a2a;
+  color: #8fe0ae;
+}
+.panel .fact {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 0 0 4px;
+}
+.panel .where {
+  color: #8d93a3;
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+.panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+.panel dt {
+  color: #a7adbb;
+}
+.panel dd {
+  margin: 0;
+}
+.panel dd.right {
+  color: #8fe0ae;
+}
+.panel dd.wrong {
+  color: #ffb4a0;
+}
+.area-detail {
+  display: grid;
+  gap: 8px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid #2f3442;
+}
+.area-detail h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 17px;
+  color: #f1e6c8;
+}
+.area-detail p {
+  margin: 0;
+  color: #c9c2ad;
+  font-size: 14px;
+}
+.area-detail .meter {
+  inline-size: 100%;
+}
+.knowledge-map button.primary {
+  background: #6b5626;
+  border-color: #c99a2e;
+  color: #fff6dc;
+  font-weight: 700;
+}
+.knowledge-map button:focus-visible {
+  outline: 3px solid #f6d36b;
+  outline-offset: 2px;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend svg {
+  inline-size: 40px;
+  block-size: 28px;
+  flex: none;
+}
+.legend .room {
+  --tint: #5d7fa3;
+  cursor: default;
+}
+.legend .room.fog .fog-cloud {
+  opacity: 0.6;
+}
+
+/* Gentle motion, only when "less motion" is off */
+@media (prefers-reduced-motion: no-preference) {
+  .motion .room.mastered .body {
+    animation: map-glow 3.5s ease-in-out infinite alternate;
+  }
+  .motion .room:focus-visible .focus-ring {
+    stroke-dasharray: 6 4;
+    animation: map-march 1.2s linear infinite;
+  }
+}
+@keyframes map-glow {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.12);
+  }
+}
+@keyframes map-march {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* High contrast: plain black and white, strong colours, no paper texture */
+.high-contrast {
+  --ink: #ffffff;
+  --ink-soft: #ffffff;
+  --paper: #000000;
+  --paper-light: #000000;
+  --fog: #5a5a5a;
+  --gold: #ffd400;
+  background: #000;
+}
+.high-contrast .parchment {
+  background: #000;
+  box-shadow: 0 0 0 2px #fff;
+}
+.high-contrast .area-shape {
+  fill: #000;
+  stroke-width: 2;
+}
+.high-contrast .room.mastered .body {
+  fill: #ffd400;
+}
+.high-contrast .room.mastered .bench {
+  stroke: #000;
+}
+.high-contrast .hatch-line {
+  stroke: #4fc3ff;
+}
+.high-contrast .room.learning .body {
+  fill: #000;
+}
+.high-contrast .room.fog .fog-cloud {
+  opacity: 1;
+}
+.high-contrast .banner .scroll {
+  fill: #000;
+  stroke: #fff;
+}
+.high-contrast .banner.selected .scroll {
+  fill: #000;
+  stroke: #ffd400;
+  stroke-width: 3;
+}
+.knowledge-map.high-contrast .banner-title,
+.knowledge-map.high-contrast .banner-sub {
+  fill: #fff;
+}
+.high-contrast .legend {
+  border: 1px solid #fff;
+}
+.high-contrast .panel {
+  background: #000;
+  border-color: #fff;
+}
+.high-contrast .panel .intro,
+.high-contrast .panel .keys,
+.high-contrast .panel dt,
+.high-contrast .panel .where {
+  color: #fff;
+}
+
+@media (max-width: 860px) {
+  .knowledge-map .layout {
+    grid-template-columns: 1fr;
+  }
+}

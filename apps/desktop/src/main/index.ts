@@ -22,6 +22,7 @@ import {
   PhoneGateway,
   PRESET_NAMES,
   PRESETS,
+  packKnowledgeMap,
   packReport,
   profileDir,
   readOwnTemplate,
@@ -42,7 +43,7 @@ import {
   weeklyHtml,
   weeklySummary,
 } from '@game-learning/hub';
-import { messages } from '@game-learning/locales';
+import { isRtl, messages } from '@game-learning/locales';
 import {
   type Answer,
   HubToClient,
@@ -67,6 +68,7 @@ import QRCode from 'qrcode';
 import WebSocket from 'ws';
 import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
+import { MAP_IPC, type MapStatus } from '../shared/map-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
@@ -330,6 +332,84 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   reportWindow.focus();
 }
 
+// ─── Knowledge map ──────────────────────────────────────────────────────────────
+// The pack drawn as a game map (core's buildKnowledgeMap). "Practise this area" asks the hub to
+// prefer that lesson's facts at the next questions.
+
+let openMap = () => {};
+let mapWindow: BrowserWindow | undefined;
+let mapRunning: Awaited<ReturnType<typeof createHub>> | undefined;
+let practiseArea: { areaId: string; title: string } | undefined;
+
+async function mapStatus(): Promise<MapStatus> {
+  const running = mapRunning;
+  if (!running) throw new Error('the hub is not running');
+  running.flushProgress();
+  const settings = currentSettings();
+  const language = homeInfo?.language ?? running.manifest.language;
+  const map = await packKnowledgeMap(running.packDir, undefined, {
+    mirror: isRtl(language),
+  });
+  // Practice ends by itself once each fact was asked.
+  if (practiseArea && running.practising().length === 0) practiseArea = undefined;
+  return {
+    language,
+    title: running.manifest.title,
+    map,
+    practising: practiseArea ?? null,
+    highContrast: settings.highContrast,
+    reduceMotion: settings.reduceMotion,
+    now: new Date().toISOString(),
+  };
+}
+
+function registerMapHandlers() {
+  ipcMain.handle(MAP_IPC.status, () => mapStatus());
+  ipcMain.handle(MAP_IPC.practise, async (_e, areaId: unknown) => {
+    const status = await mapStatus();
+    const area = status.map.areas.find((a) => a.id === areaId);
+    if (area && mapRunning) {
+      const facts = mapRunning.practise(area.rooms.map((r) => r.id));
+      practiseArea = facts.length > 0 ? { areaId: area.id, title: area.title } : undefined;
+      log(`practising area ${area.id} (${facts.length} facts)`);
+    }
+    return mapStatus();
+  });
+  ipcMain.handle(MAP_IPC.stop, () => {
+    mapRunning?.practise([]);
+    practiseArea = undefined;
+    return mapStatus();
+  });
+}
+
+function showMap() {
+  if (mapWindow && !mapWindow.isDestroyed()) {
+    if (mapWindow.isMinimized()) mapWindow.restore();
+    mapWindow.show();
+    mapWindow.focus();
+    return;
+  }
+  mapWindow = new BrowserWindow({
+    width: 1120,
+    height: 780,
+    autoHideMenuBar: true,
+    backgroundColor: '#14161c',
+    title: 'Game Learning: Knowledge map',
+    icon: join(resourcesDir, 'tray.png'),
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/map.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  scaleText(mapWindow);
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void mapWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/knowledge-map.html`);
+  } else {
+    void mapWindow.loadFile(join(import.meta.dirname, '../renderer/knowledge-map.html'));
+  }
+}
+
 // ─── Main window ────────────────────────────────────────────────────────────────
 // The app runs next to the game (tray icon + overlay); this window is its front door:
 // status, player, template, and every action. Closing it keeps the app running.
@@ -455,6 +535,8 @@ function registerHomeHandlers() {
         return openSettings(language);
       case 'progress':
         return openReport();
+      case 'map':
+        return openMap();
       case 'weekly':
         return openWeekly();
       case 'phone':
@@ -761,6 +843,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       { type: 'separator' },
       { label: 'Open Game Learning', click: () => openHome() },
       { label: 'My progress…', click: () => openReport() },
+      { label: 'Knowledge map…', click: () => openMap() },
       { label: 'Weekly summary…', click: () => openWeekly() },
       { label: locked ? 'Settings… 🔒' : 'Settings…', click: () => openSettings(language) },
       {
@@ -1039,6 +1122,9 @@ app.whenReady().then(async () => {
       dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
     });
   registerSettingsHandlers();
+  mapRunning = running;
+  openMap = showMap;
+  registerMapHandlers();
   openWeekly = () =>
     void showWeekly(running).catch((error) => log(`weekly summary failed: ${String(error)}`));
   // Once a week, the summary opens by itself (when there was something to show).
