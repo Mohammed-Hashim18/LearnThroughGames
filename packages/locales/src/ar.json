@@ -430,6 +430,7 @@
     "match": "اختر ما يناسبه",
     "xp": "نقطة خبرة",
     "notifyTitle": "Game Learning",
-    "notifyBody": "سؤال اليوم جاهز."
+    "notifyBody": "سؤال اليوم جاهز.",
+    "close": "إغلاق"
   }
 }

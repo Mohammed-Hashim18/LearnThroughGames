@@ -437,6 +437,7 @@
     "match": "Choose its partner",
     "xp": "XP",
     "notifyTitle": "Game Learning",
-    "notifyBody": "Your question of the day is ready."
+    "notifyBody": "Your question of the day is ready.",
+    "close": "Close"
   }
 }

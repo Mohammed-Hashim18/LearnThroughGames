@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
+import { DailyCard } from './DailyCard.tsx';
 
 declare global {
   interface Window {
@@ -84,6 +85,8 @@ export function HomeApp() {
           </div>
         )}
       </div>
+
+      {status.daily && <DailyCard api={api} daily={status.daily} lang={lang} />}
 
       <div className="field">
         <span className="label">

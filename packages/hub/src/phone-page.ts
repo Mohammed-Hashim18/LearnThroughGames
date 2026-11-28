@@ -97,7 +97,7 @@ export const PHONE_SCRIPT = `(function () {
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
     return node;
   }
-  function show(nodes) { app.replaceChildren.apply(app, nodes); }
+  function show(nodes) { app.replaceChildren.apply(app, nodes.filter(function (n) { return n; })); }
   function message(text) { show([el('p', { class: 'center', text: text })]); }
   function send(m) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(m)); }
 

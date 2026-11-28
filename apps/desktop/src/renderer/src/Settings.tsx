@@ -21,6 +21,11 @@ type Lang = 'ar' | 'en';
 const FIELD_GROUP: Record<string, string> = {
   preset: 'play',
   dailyGoal: 'play',
+  questionOfTheDay: 'daily',
+  questionOfTheDayXp: 'daily',
+  streakShields: 'daily',
+  reviewQuestions: 'daily',
+  dailyReminder: 'daily',
   showWindowOnStart: 'play',
   autoUpdate: 'play',
   answerSeconds: 'play',
@@ -64,7 +69,17 @@ const FIELD_GROUP: Record<string, string> = {
 };
 
 // Voice answers are experimental (slow, strict about words): last, after everything else.
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more', 'voice'];
+const GROUP_ORDER = [
+  'play',
+  'daily',
+  'when',
+  'break',
+  'rewards',
+  'screen',
+  'pack',
+  'more',
+  'voice',
+];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };
