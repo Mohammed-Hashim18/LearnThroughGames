@@ -330,3 +330,15 @@ The own-AI prompt worked well with a real chat (clean answers in about 10 s, abo
 | **Explain it like a gamer**             | Copy a lesson into your AI chat with a prompt that rewrites it with examples from the game being played                                                                         | 3     | 1      | V2    |
 | **Parent message** ✅ (branch)          | One button copies a short, friendly WhatsApp-ready summary of the week (minutes, right answers, what to practise)                                                               | 3     | 1      | Built |
 | **More questions for a weak lesson**    | When a lesson stays weak, a prompt asks your AI for 10 new questions about only those facts, so practice does not repeat the same wording                                       | 4     | 2      | V2    |
+
+### Redemption, not loss (28 Nov)
+
+Nothing is ever taken from the player: a wrong answer leaves a "debt" (like the Shade holding your Geo), and the same question answered right later wins it back doubled.
+
+| Idea                                    | What it does                                                                                                                                                         | Value | Effort | When  |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Redemption, not loss** ✅ (branch)    | Held reward after a wrong answer, won back ×2 later; debts asked first when due (not before 10 min); count in the XP badge; Open debts in My progress                | 5     | 3      | Built |
+| **Beat the Shade to redeem**            | With the Shade branch: `player.recovered` asks the latest debt made at a death (`latestDebt(ledger, 'player.died')`), so beating the Shade is one way to win it back | 5     | 1      | Next  |
+| **Debts in the mistake notebook**       | Mark mistake-notebook entries that still hold a reward ("worth +100 Geo") so the notebook says why to go back                                                        | 3     | 1      | Next  |
+| **Shade line from the mod's companion** | The Hollow Knight companion says the "Redeemed!" line itself (today the line is in the card's explanation; the overlay companion says it)                            | 3     | 1      | V2    |
+| **Debts on the phone page**             | Show held rewards and the Redeemed line on the phone answer pad                                                                                                      | 2     | 1      | V2    |

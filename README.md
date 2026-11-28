@@ -28,6 +28,7 @@
 |               | Study breaks: the game pauses until you answer enough                                | 🧪     |
 | **Questions** | Multiple choice, true/false                                                          | ✅     |
 |               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
+|               | Redemption, not loss: a wrong answer holds the reward, win it back double later      | 🧪     |
 |               | Read aloud (Arabic and English voices)                                               | ✅     |
 |               | Answer by voice (experimental: slow, needs the exact words)                          | 🧪     |
 | **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |

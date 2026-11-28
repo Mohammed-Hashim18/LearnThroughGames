@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Redemption, not loss** (default for everyone): a wrong answer takes nothing away. The reward it would have paid is held ("Your Shade is holding +50 Geo for you"), and getting that question right later wins it back ×2 ("Redeemed!", with a sound and a companion line). Debt questions are asked first when due, not before 10 minutes; hints still halve; at most 5 held (oldest drops); an in-game payback the game refuses stays held. A held count in the XP badge, and **Open debts** in My progress. Settings `redemption`, `redeemMultiplier`, `maxDebts`, `redeemMinGapMinutes` (preset values in Child, Exam, Challenge, Hardcore). Protocol (optional fields): `challenge.redeem`, `feedback.held`, `feedback.redeemed`, `reward.redeemed`, `state.debts`. Progress files get an optional `debts` list. Games that draw their own card (Hollow Knight) get the line in the explanation, so the mod is unchanged.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
