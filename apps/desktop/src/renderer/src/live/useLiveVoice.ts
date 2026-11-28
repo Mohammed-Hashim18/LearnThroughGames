@@ -194,6 +194,7 @@ export function useLiveVoice(
   }, [config, bridge]);
 
   // A game is being played (or live voice was just turned on): get a token ready.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when play starts
   useEffect(() => {
     if (config.enabled && config.engine === 'gemini') bridge.livePrewarm();
   }, [config, bridge, playing]);
