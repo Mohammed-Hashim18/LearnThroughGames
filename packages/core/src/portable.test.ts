@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '../../..');
 const portable: { dir: string; except: string[] }[] = [
   { dir: 'packages/core/src', except: [] },
+  { dir: 'packages/core/src/race', except: [] },
   { dir: 'packages/protocol/src', except: ['discovery.ts', 'export-json-schema.ts'] },
   { dir: 'packages/content/src', except: ['pack.ts', 'fs.ts'] },
 ];

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { Discovery } from './discovery.ts';
 import { ClientHello, ClientToHub, GameHello, GameToHub, HubToClient, HubToGame } from './index.ts';
+import { PlayerToRoom, RoomToPlayer } from './race.ts';
 
 const outDir = join(import.meta.dirname, '..', 'schema');
 const schemas = {
@@ -14,6 +15,8 @@ const schemas = {
   ClientToHub,
   HubToClient,
   Discovery,
+  RacePlayerToRoom: PlayerToRoom,
+  RaceRoomToPlayer: RoomToPlayer,
 };
 
 await mkdir(outDir, { recursive: true });

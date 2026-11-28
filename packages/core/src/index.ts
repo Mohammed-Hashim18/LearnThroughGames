@@ -26,6 +26,17 @@ export {
   WarmUp,
 } from './mechanics.ts';
 export {
+  createRoom,
+  DEFEND_GRACE_MS,
+  EFFECT_WAIT_MS,
+  makeRoomCode,
+  type Outgoing,
+  type Room,
+  type RoomOptions,
+  type RoomSnapshot,
+  restoreRoom,
+} from './race/room.ts';
+export {
   type AnswerStats,
   addAnswer,
   addDay,

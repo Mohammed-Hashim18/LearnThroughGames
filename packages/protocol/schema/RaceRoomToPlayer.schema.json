@@ -1,0 +1,435 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.welcome"
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "token": {
+          "type": "string"
+        },
+        "host": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "playerId", "token", "host"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.state"
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["lobby", "racing", "ended"]
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "goal": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "timeLimitMinutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 180
+            },
+            "handSize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "cards": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+              }
+            },
+            "sabotageCooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "targetCooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "defendEnabled": {
+              "type": "boolean"
+            },
+            "defendSeconds": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 60
+            },
+            "catchUp": {
+              "type": "boolean"
+            },
+            "catchUpBehind": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "goal",
+            "timeLimitMinutes",
+            "handSize",
+            "cards",
+            "sabotageCooldownSeconds",
+            "targetCooldownSeconds",
+            "defendEnabled",
+            "defendSeconds",
+            "catchUp",
+            "catchUpBehind"
+          ],
+          "additionalProperties": false
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "name": {
+                "type": "string"
+              },
+              "game": {
+                "type": "string"
+              },
+              "ready": {
+                "type": "boolean"
+              },
+              "right": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "answered": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "hand": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ward": {
+                "type": "boolean"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "host": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "game",
+              "ready",
+              "right",
+              "answered",
+              "hand",
+              "ward",
+              "connected"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "endsAt": {
+          "type": "number"
+        },
+        "now": {
+          "type": "number"
+        },
+        "you": {
+          "type": "object",
+          "properties": {
+            "hand": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+                  }
+                },
+                "required": ["id", "kind"],
+                "additionalProperties": false
+              }
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "sabotageReadyAt": {
+              "type": "number"
+            }
+          },
+          "required": ["hand"],
+          "additionalProperties": false
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "phase", "rules", "players", "you"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.card"
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "kind": {
+              "type": "string",
+              "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+            }
+          },
+          "required": ["id", "kind"],
+          "additionalProperties": false
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["answer", "catch-up"]
+        }
+      },
+      "required": ["type", "card", "reason"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.attack"
+        },
+        "attackId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "kind": {
+              "type": "string",
+              "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+            }
+          },
+          "required": ["id", "kind"],
+          "additionalProperties": false
+        },
+        "defendSeconds": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["type", "attackId", "from", "card", "defendSeconds"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.apply"
+        },
+        "attackId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "boostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "effect": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^([a-z0-9-]+:)?[a-z0-9-]+(\\.[a-z0-9-]+)*$"
+            },
+            "params": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": ["name", "params"],
+          "additionalProperties": false
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "card": {
+          "type": "string",
+          "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+        }
+      },
+      "required": ["type", "effect"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.event"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["played", "defended", "blocked", "applied", "fallback", "joined", "left"]
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "card": {
+          "type": "string",
+          "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+        }
+      },
+      "required": ["type", "kind"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.ended"
+        },
+        "winner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "standings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "name": {
+                "type": "string"
+              },
+              "right": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "answered": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "cardsPlayed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "defended": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["id", "name", "right", "answered", "cardsPlayed", "defended"],
+            "additionalProperties": false
+          }
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["goal", "time", "players"]
+        }
+      },
+      "required": ["type", "standings"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": ["type", "code", "message"],
+      "additionalProperties": false
+    }
+  ]
+}

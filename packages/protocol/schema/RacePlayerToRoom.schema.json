@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.join"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "game": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "capabilities": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([a-z0-9-]+:)?[a-z0-9-]+(\\.[a-z0-9-]+)*$"
+          }
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["type", "protocol", "code", "name", "game", "capabilities"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.ready"
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "ready"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.start"
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "goal": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "timeLimitMinutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 180
+            },
+            "handSize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "cards": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["geo", "mask", "soul", "ward", "darkness", "soul-drain", "heavy-feet"]
+              }
+            },
+            "sabotageCooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "targetCooldownSeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
+            },
+            "defendEnabled": {
+              "type": "boolean"
+            },
+            "defendSeconds": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 60
+            },
+            "catchUp": {
+              "type": "boolean"
+            },
+            "catchUpBehind": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.answer"
+        },
+        "correct": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "correct"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.play"
+        },
+        "card": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": ["type", "card"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.defend"
+        },
+        "attackId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "correct": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "attackId", "correct"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.effect"
+        },
+        "attackId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "boostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["applied", "rejected", "failed"]
+        }
+      },
+      "required": ["type", "status"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "race.leave"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    }
+  ]
+}
