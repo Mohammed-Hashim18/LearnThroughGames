@@ -129,4 +129,6 @@ All 6 real tests passed in one run (paused answer + talk button + companion voic
 
 ## Next ideas (parking lot)
 
-- Session resumption across Gemini's 15-minute limit, so long study breaks keep their context.
+- Picked as tasks: connect at the death, free minutes left, retry old mistakes by voice, react to the game.
+- Later: session resumption past the 15-minute limit, voice and dialect choice, offline fallback, ordering and matching by voice, the companion sees the game, voice summary for parents.
+- Full table with value and effort: [IDEAS.md](IDEAS.md#live-voice-ideas-28-nov).
