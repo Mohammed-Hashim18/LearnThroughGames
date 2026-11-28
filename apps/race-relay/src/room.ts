@@ -43,6 +43,11 @@ export class RaceRoom extends DurableObject<Env> {
   private room: Room | null = null;
   /** Per-connection message rate (in memory only: a fresh bucket after a wake is fine). */
   private readonly buckets = new Map<string, { bucket: TokenBucket; strikes: number }>();
+  /**
+   * What is in storage now, so unchanged state is not written again (the free plan allows
+   * 100,000 SQLite rows written a day; each put of a key and each setAlarm is one row).
+   */
+  private stored = { meta: '', room: '', alarm: 0 };
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -52,6 +57,11 @@ export class RaceRoom extends DurableObject<Env> {
       this.meta = (await ctx.storage.get<Meta>('meta')) ?? null;
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (this.meta && snapshot) this.room = restoreRoom(snapshot);
+      this.stored = {
+        meta: JSON.stringify(this.meta),
+        room: JSON.stringify(snapshot ?? null),
+        alarm: (await ctx.storage.getAlarm()) ?? 0,
+      };
     });
   }
 
@@ -80,6 +90,7 @@ export class RaceRoom extends DurableObject<Env> {
       server.close(1013, 'room full');
     } else {
       await this.ctx.storage.put('meta', this.meta);
+      this.stored.meta = JSON.stringify(this.meta);
     }
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -222,8 +233,22 @@ export class RaceRoom extends DurableObject<Env> {
     if (deadline !== undefined) times.push(deadline);
     if (meta.emptySince !== undefined) times.push(meta.emptySince + LIMITS.emptyCloseMs);
     if (meta.endedAt !== undefined) times.push(meta.endedAt + LIMITS.endedCloseMs);
-    await this.ctx.storage.put<unknown>({ meta, room: room.snapshot() });
-    await this.ctx.storage.setAlarm(Math.max(now + 1, Math.min(...times)));
+    const changed: Record<string, unknown> = {};
+    const metaJson = JSON.stringify(meta);
+    if (metaJson !== this.stored.meta) changed.meta = meta;
+    const snapshot = room.snapshot();
+    const roomJson = JSON.stringify(snapshot);
+    if (roomJson !== this.stored.room) changed.room = snapshot;
+    if (Object.keys(changed).length > 0) {
+      await this.ctx.storage.put(changed);
+      this.stored.meta = metaJson;
+      this.stored.room = roomJson;
+    }
+    const alarm = Math.max(now + 1, Math.min(...times));
+    if (alarm !== this.stored.alarm || this.stored.alarm <= now) {
+      await this.ctx.storage.setAlarm(alarm);
+      this.stored.alarm = alarm;
+    }
   }
 
   /** Tell everyone, close every socket and forget the room (no data kept). */
@@ -239,6 +264,7 @@ export class RaceRoom extends DurableObject<Env> {
     this.meta = null;
     this.room = null;
     this.buckets.clear();
+    this.stored = { meta: '', room: '', alarm: 0 };
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }
