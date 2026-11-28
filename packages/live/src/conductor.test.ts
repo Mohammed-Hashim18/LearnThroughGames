@@ -78,12 +78,14 @@ function setup(over: Partial<ConductorOptions> = {}) {
   const timers = new FakeTimers();
   const links: FakeLink[] = [];
   const prompts: PromptOptions[] = [];
+  const resumes: (string | undefined)[] = [];
   const answers: [string, Answer][] = [];
   const hints: string[] = [];
   const lessonsDone: string[] = [];
   const conductor = new LiveConductor({
-    connect: (prompt, events) => {
+    connect: (prompt, events, resume) => {
       prompts.push(prompt);
+      resumes.push(resume);
       const link = new FakeLink(events);
       links.push(link);
       return link;
@@ -97,7 +99,7 @@ function setup(over: Partial<ConductorOptions> = {}) {
     timers,
     ...over,
   });
-  return { conductor, timers, links, prompts, answers, hints, lessonsDone };
+  return { conductor, timers, links, prompts, resumes, answers, hints, lessonsDone };
 }
 
 describe('LiveConductor', () => {
@@ -270,15 +272,23 @@ describe('LiveConductor', () => {
     expect(on.links[0]?.texts[0]).toContain('three hearts');
   });
 
-  it('asks the player to use the buttons for ordering questions', async () => {
-    const { conductor, links } = setup();
-    conductor.talk();
-    await flush();
+  it('asks ordering and matching questions out loud too, and hands the answer over', async () => {
+    const { conductor, links, answers } = setup();
     conductor.hub(
-      challenge({ view: { kind: 'ordering', prompt: 'Order these', items: ['a', 'b'] } }),
+      challenge({
+        view: { kind: 'ordering', prompt: 'From the Sun', items: ['Earth', 'Mercury', 'Venus'] },
+      }),
     );
-    expect(links[0]?.texts[0]).toContain('buttons');
-    expect(conductor.busy).toBe(false);
+    await flush();
+    const link = links[0] as FakeLink;
+    expect(link.texts[0]).toContain('Items to put in order');
+    expect(conductor.busy).toBe(true);
+    link.events.onToolCall?.({
+      id: 'o',
+      name: 'submit_answer',
+      args: { order: ['mercury', 'venus', 'the earth'] },
+    });
+    expect(answers.at(-1)).toEqual(['q1', { kind: 'order', items: ['Mercury', 'Venus', 'Earth'] }]);
   });
 
   it('closes a quiet session and opens a new one for the next question', async () => {
@@ -785,5 +795,42 @@ describe('LiveConductor failed setup', () => {
     await flush();
     expect(links).toHaveLength(2);
     expect(conductor.state.phase).toBe('error');
+  });
+});
+
+describe('LiveConductor resumption', () => {
+  it('goes on with the last conversation in the next session, for a while', async () => {
+    const { conductor, links, resumes, timers } = setup({ idleCloseMs: 1000 });
+    conductor.hub(challenge());
+    await flush();
+    const first = links[0] as FakeLink;
+    first.events.onReady?.();
+    first.events.onResumable?.('handle-1');
+    conductor.hub(feedback(true));
+    first.close();
+    conductor.hub(challenge({ id: 'q2' }));
+    await flush();
+    expect(resumes).toEqual([undefined, 'handle-1']);
+    (links[1] as FakeLink).close();
+    timers.advance(2 * 60 * 60_000);
+    conductor.hub(challenge({ id: 'q3' }));
+    await flush();
+    expect(resumes.at(-1)).toBeUndefined(); // too old
+  });
+
+  it('drops the handle when a resumed session fails to start', async () => {
+    const { conductor, links, resumes } = setup();
+    conductor.hub(challenge());
+    await flush();
+    (links[0] as FakeLink).events.onReady?.();
+    (links[0] as FakeLink).events.onResumable?.('old');
+    conductor.hub(feedback(true));
+    (links[0] as FakeLink).close();
+    conductor.hub(challenge({ id: 'q2' }));
+    await flush();
+    expect(resumes.at(-1)).toBe('old');
+    (links[1] as FakeLink).events.onClose?.('bad handle', true);
+    await flush();
+    expect(resumes.at(-1)).toBeUndefined();
   });
 });

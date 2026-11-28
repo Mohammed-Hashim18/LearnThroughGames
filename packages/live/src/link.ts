@@ -35,6 +35,8 @@ export interface LinkEvents {
   onInterrupted?(): void;
   /** The companion finished its turn. */
   onTurnComplete?(): void;
+  /** A handle to go on with this conversation in a later session (Gemini Live). */
+  onResumable?(handle: string): void;
   /** The session ended. `error` when it ended by a failure (shown to the player). */
   onClose?(reason: string, error: boolean): void;
 }

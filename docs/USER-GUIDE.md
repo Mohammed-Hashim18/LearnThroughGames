@@ -59,12 +59,12 @@ Answer by speaking, in Arabic or English. Turn on **Answer by voice** in Setting
 
 What you can say:
 
-| Question           | English                                                                                    | Arabic                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Question           | English                                                                                    | Arabic                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | Multiple choice    | The choice itself ("Jupiter", "I think it's Jupiter"), or "two", "number 2", "second", "B" | الاختيار نفسه ("المشتري")، أو "الثاني"، "الخيار الثاني"، "رقم اثنين"، "اثنين"، "ب" |
 | True or false      | true, yes, right, correct / false, no, wrong, not true                                     | صح، صحيح، نعم، أجل / خطأ، غلط، لا، غير صحيح                                        |
 | Typed answer       | The answer ("The answer is Mars" sends "Mars"); it is graded like typed text               | الإجابة ("الجواب هو المريخ" تُرسل "المريخ")                                         |
-| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                     |
+| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                    |
 
 With number choices ("4", "8"), a bare number means the value ("eight" picks "8"); "number two" or "the second one" means the position.
 
@@ -99,7 +99,9 @@ Turn it on in **Settings → Live voice**:
 
 **In Hollow Knight:** while the companion listens or talks, the game's sound fades down (**Game sound while it listens or talks**, 30% by default; 100 leaves it alone), and a small **● Listening…** sign shows at the top, also in full screen.
 
-**More it does:** it stays connected for a few minutes while you play, so the next question comes at once. It says a few words at game moments (a boss, a new area; **React out loud to game moments** turns it off). Say "quiz me on what I got wrong" to try a missed question again. With our free minutes, Settings shows how many sessions are left today, and the caption warns when only a few are left.
+**Your companion's voice:** pick its voice and which Arabic it speaks (standard, Gulf, Yemeni, Egyptian, Levantine) in Settings → Live voice.
+
+**More it does:** ordering and matching questions can be answered out loud too ("Mercury, then Venus, then Earth"). It remembers your talk for about an hour and a half, even after it reconnects. it stays connected for a few minutes while you play, so the next question comes at once. It says a few words at game moments (a boss, a new area; **React out loud to game moments** turns it off). Say "quiz me on what I got wrong" to try a missed question again. With our free minutes, Settings shows how many sessions are left today, and the caption warns when only a few are left.
 
 **In the web demo:** press **Talk to the companion** during play (it asks first). It uses our free minutes; press **Talk** or `T` to ask anything.
 

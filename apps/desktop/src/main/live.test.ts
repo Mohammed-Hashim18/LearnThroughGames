@@ -269,3 +269,13 @@ describe('free minutes left', () => {
     expect(await service(hosted, down).live.sessionsLeft()).toBe(undefined);
   });
 });
+
+describe('voice and dialect settings', () => {
+  it('passes the chosen voice and dialect to the overlay', () => {
+    const on = Settings.parse({ liveVoice: 'hosted', liveVoiceAgreed: true });
+    expect(liveConfigOf(on)).toMatchObject({ dialect: 'any', react: true });
+    expect(liveConfigOf(on).voice).toBeUndefined();
+    const chosen = liveConfigOf({ ...on, liveVoiceVoice: 'Kore', liveVoiceDialect: 'gulf' });
+    expect(chosen).toMatchObject({ voice: 'Kore', dialect: 'gulf' });
+  });
+});

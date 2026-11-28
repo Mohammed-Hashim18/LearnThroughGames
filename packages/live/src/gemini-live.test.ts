@@ -189,6 +189,27 @@ describe('tools', () => {
     expect(toolAnswer({ text: '' }, { kind: 'typed', prompt: 'p' }).ok).toBe(false);
     expect(toolAnswer({}, { kind: 'ordering', prompt: 'p', items: [] }).ok).toBe(false);
   });
+  it('turns a spoken order or set of pairs into the items’ own words', () => {
+    const order = { kind: 'ordering' as const, prompt: 'p', items: ['Seed', 'Sprout', 'Tree'] };
+    expect(toolAnswer({ order: ['seed', 'a sprout', '3'] }, order)).toEqual({
+      ok: true,
+      answer: { kind: 'order', items: ['Seed', 'Sprout', 'Tree'] },
+    });
+    expect(toolAnswer({ order: ['seed', 'tree'] }, order).ok).toBe(false); // one missing
+    expect(toolAnswer({ order: ['seed', 'seed', 'tree'] }, order).ok).toBe(false); // twice
+    expect(toolAnswer({ order: ['seed', 'rock', 'tree'] }, order).ok).toBe(false); // unknown
+    const match = {
+      kind: 'matching' as const,
+      prompt: 'p',
+      left: ['Fish', 'Bird'],
+      right: ['Feathers', 'Scales'],
+    };
+    expect(toolAnswer({ matches: ['scales', 'feathers'] }, match)).toEqual({
+      ok: true,
+      answer: { kind: 'pairs', right: ['Scales', 'Feathers'] },
+    });
+    expect(toolAnswer({ matches: ['scales'] }, match).ok).toBe(false);
+  });
   it('says answers in words', () => {
     expect(answerText({ kind: 'choice', index: 1 }, mc)).toBe('2. b');
     expect(answerText({ kind: 'boolean', value: true }, mc)).toBe('true');
@@ -288,5 +309,26 @@ describe('GeminiLiveLink early audio', () => {
     );
     expect(audio).toHaveLength(200);
     expect(audio[0]).toMatchObject({ realtimeInput: { audio: { data: '50' } } });
+  });
+});
+
+describe('voice, dialect and long talks', () => {
+  it('asks for the chosen Arabic, and nothing extra when it is "any"', () => {
+    expect(systemPrompt({ language: 'ar', dialect: 'yemeni' })).toContain('Yemeni Arabic');
+    expect(systemPrompt({ language: 'ar', dialect: 'any' })).not.toContain('When you speak Arabic');
+  });
+
+  it('sets the voice, keeps a resume handle and trims old turns in long talks', () => {
+    const setup = setupMessage({
+      auth: { kind: 'token', token: 't' },
+      model: 'm',
+      systemInstruction: '',
+      tools: [],
+      voice: 'Kore',
+      resumeHandle: 'h1',
+    }).setup as Record<string, unknown>;
+    expect(JSON.stringify(setup.generationConfig)).toContain('"voiceName":"Kore"');
+    expect(setup.sessionResumption).toEqual({ handle: 'h1' });
+    expect(setup.contextWindowCompression).toEqual({ slidingWindow: {} });
   });
 });

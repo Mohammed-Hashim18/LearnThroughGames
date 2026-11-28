@@ -35,8 +35,11 @@ interface Timers {
 }
 
 export interface ConductorOptions {
-  /** Opens a session with this prompt; the conductor passes the events to wire up. */
-  connect(prompt: PromptOptions, events: LinkEvents): Promise<LiveLink> | LiveLink;
+  /**
+   * Opens a session with this prompt; the conductor passes the events to wire up. `resume`: a
+   * handle to go on with the last conversation (Gemini Live), when there is a fresh one.
+   */
+  connect(prompt: PromptOptions, events: LinkEvents, resume?: string): Promise<LiveLink> | LiveLink;
   /** Send to the hub, like a click would. */
   answer(challengeId: string, answer: Answer): void;
   hint(challengeId: string): void;
@@ -99,6 +102,9 @@ interface OpenQuestion {
  * "lesson done" for the hub. One session is opened when there is something to talk about and
  * closed after a quiet while.
  */
+/** How long to go on with the last conversation (Gemini keeps handles about 2 hours). */
+const RESUME_FOR_MS = 90 * 60_000;
+
 const shortData = (value: unknown) =>
   typeof value === 'string' ? value.replace(/[_-]+/g, ' ').slice(0, 60) : '';
 
@@ -165,6 +171,8 @@ export class LiveConductor {
   #unconfirmed: string[] = [];
   /** A failed setup was already tried again once (until a session works). */
   #retried = false;
+  /** The last conversation's resume handle (the next session goes on with it). */
+  #resume: { handle: string; at: number } | undefined;
   /** A game is in play (from the hub's state and play.started / play.stopped). */
   #gamePlaying = false;
   #reactedAt = -Infinity;
@@ -184,10 +192,7 @@ export class LiveConductor {
 
   /** A question that can be answered by voice, or a lesson, is open. */
   get busy(): boolean {
-    return (
-      (this.#question !== undefined && canAnswerByVoice(this.#question.challenge.view.kind)) ||
-      (this.#lesson !== undefined && this.#o.teachLessons)
-    );
+    return this.#question !== undefined || (this.#lesson !== undefined && this.#o.teachLessons);
   }
 
   /**
@@ -323,14 +328,6 @@ export class LiveConductor {
     this.#question = { challenge, removed: [] };
     this.#prompt = { ...this.#prompt, language: challenge.language };
     const view = challenge.view;
-    if (!canAnswerByVoice(view.kind)) {
-      if (this.#link) {
-        this.#say(
-          `[GAME] A question opened that needs the buttons on screen (putting things in order or matching). Tell the player in one short sentence to use the buttons. Question: ${view.prompt}`,
-        );
-      }
-      return;
-    }
     const lines = [
       `[GAME] A new question is open${reasonNote(challenge.reason)}. Ask it out loud now in a short, natural way, then wait for the player's answer.`,
       `Question: ${view.prompt}`,
@@ -341,6 +338,17 @@ export class LiveConductor {
       );
     } else if (view.kind === 'true-false') {
       lines.push('The player answers true or false.');
+    } else if (view.kind === 'ordering') {
+      lines.push(
+        `Items to put in order (read them briefly; the player says the order, or uses the buttons): ${view.items.join('; ')}`,
+        'When they have said the whole order, submit it with submit_answer "order". If they give only part, ask for the rest.',
+      );
+    } else if (view.kind === 'matching') {
+      lines.push(
+        `Match each of these: ${view.left.join('; ')}`,
+        `with one of these: ${view.right.join('; ')}`,
+        'Go through the pairs with the player one at a time, keep track, then submit all of them at once with submit_answer "matches" (in the order of the first list). They may also use the buttons.',
+      );
     } else {
       lines.push('The player answers in a few words.');
     }
@@ -792,6 +800,9 @@ ${lesson.body.slice(0, 4000)}`,
         this.#remindToSubmit();
         this.#setState({ phase: 'ready', heard: '' });
       },
+      onResumable: (handle) => {
+        this.#resume = { handle, at: this.#t.now() };
+      },
       onClose: (reason, error) => {
         if (this.#link !== link && link !== undefined) return;
         this.#link = undefined;
@@ -804,6 +815,8 @@ ${lesson.body.slice(0, 4000)}`,
         // with the same notes, before showing an error.
         if (error && neverReady && !this.#retried && !this.#disposed) {
           this.#retried = true;
+          // Maybe the old conversation cannot be resumed: start a fresh one.
+          this.#resume = undefined;
           this.#o.log?.(`live: setup failed (${reason}), trying again`);
           this.#pending = [...this.#unconfirmed, ...this.#pending];
           this.#unconfirmed = [];
@@ -821,7 +834,11 @@ ${lesson.body.slice(0, 4000)}`,
     let link: LiveLink | undefined;
     Promise.resolve()
       .then(() =>
-        this.#o.connect({ ...this.#prompt, memory: this.#o.memory?.promptLines() ?? [] }, events),
+        this.#o.connect(
+          { ...this.#prompt, memory: this.#o.memory?.promptLines() ?? [] },
+          events,
+          this.#freshResume(),
+        ),
       )
       .then(
         (opened) => {
@@ -862,6 +879,13 @@ ${lesson.body.slice(0, 4000)}`,
       }
       this.#link?.close();
     }, this.#idleMs());
+  }
+
+  /** The resume handle, while it is still good (handles last a while after a session ends). */
+  #freshResume(): string | undefined {
+    const resume = this.#resume;
+    if (!resume || this.#t.now() - resume.at > RESUME_FOR_MS) return undefined;
+    return resume.handle;
   }
 
   #idleMs(): number {

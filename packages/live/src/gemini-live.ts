@@ -32,6 +32,11 @@ export interface GeminiLiveOptions {
    * hangs would otherwise leave "Connecting…" on screen forever. 0: wait forever.
    */
   setupTimeoutMs?: number;
+  /**
+   * Go on with an earlier session (its handle from onResumable): the model keeps what was said
+   * before. Handles stay valid for a while after a session ends.
+   */
+  resumeHandle?: string;
 }
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
@@ -62,6 +67,10 @@ export function setupMessage(options: GeminiLiveOptions): Record<string, unknown
       ...(options.tools.length > 0 ? { tools: [{ functionDeclarations: options.tools }] } : {}),
       inputAudioTranscription: {},
       outputAudioTranscription: {},
+      // Long talks: the server keeps a handle to go on later, and trims old turns instead of
+      // ending the session at its length limit.
+      sessionResumption: options.resumeHandle ? { handle: options.resumeHandle } : {},
+      contextWindowCompression: { slidingWindow: {} },
       realtimeInputConfig: {
         automaticActivityDetection: {
           endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
@@ -83,6 +92,7 @@ interface ServerMessage {
   };
   toolCall?: { functionCalls?: { id?: string; name?: string; args?: Record<string, unknown> }[] };
   goAway?: { timeLeft?: string };
+  sessionResumptionUpdate?: { newHandle?: string; resumable?: boolean };
   error?: { message?: string };
 }
 
@@ -213,6 +223,8 @@ export class GeminiLiveLink implements LiveLink {
         this.#events.onToolCall?.({ id: call.id ?? '', name: call.name, args: call.args ?? {} });
       }
     }
+    const update = message.sessionResumptionUpdate;
+    if (update?.resumable && update.newHandle) this.#events.onResumable?.(update.newHandle);
     // The server will end the session soon (sessions have a time limit): end it now, cleanly;
     // the conductor opens a new one when there is something to say.
     if (message.goAway) this.close();

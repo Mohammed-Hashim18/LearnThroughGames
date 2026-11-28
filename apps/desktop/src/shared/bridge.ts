@@ -1,4 +1,10 @@
-import type { ChainInput, ChainOutput, MemoryData, Snippet } from '@game-learning/live';
+import type {
+  ArabicDialect,
+  ChainInput,
+  ChainOutput,
+  MemoryData,
+  Snippet,
+} from '@game-learning/live';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -56,6 +62,10 @@ export interface LiveConfig {
   memory: boolean;
   /** Say a short line at game moments (a boss, a new area). */
   react: boolean;
+  /** Gemini Live voice name (undefined: the model's own). */
+  voice?: string | undefined;
+  /** Which Arabic the companion speaks. */
+  dialect: ArabicDialect;
   model: string;
   /** As shown to the player, e.g. "Ctrl+Shift+V". */
   hotkey: string;

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { GeminiProvider, geminiKeysFromEnv } from '@game-learning/providers';
 import { _electron as electron, expect, type Page, test } from '@playwright/test';
 import WebSocket from 'ws';
+import { stopApp } from './stop.ts';
 
 /**
  * Live voice end to end in the real app, against the real Gemini Live (not run in CI: it needs
@@ -205,7 +206,7 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
     console.log(`after: ${(await caption.textContent().catch(() => '')) ?? ''}`);
     game.close();
   } finally {
-    await app.close();
+    await stopApp(app);
   }
 });
 
@@ -303,7 +304,7 @@ test('at a bench it teaches the lesson out loud, then asks about it when the pla
     }
     game.close();
   } finally {
-    await app.close();
+    await stopApp(app);
   }
 });
 
@@ -395,7 +396,7 @@ test('wake word: "hey buddy" during play opens a conversation (heard on the PC f
     expect(heardAt).toBeGreaterThanOrEqual(0);
     game.close();
   } finally {
-    await app.close();
+    await stopApp(app);
   }
 });
 
@@ -525,7 +526,7 @@ test('Arabic: the companion asks in Arabic, hears an Arabic answer, the game gra
     expect(logs.some((l) => /live: answer 1\./.test(l))).toBe(true);
     game.close();
   } finally {
-    await app.close();
+    await stopApp(app);
   }
 });
 
@@ -616,7 +617,7 @@ test('Arabic wake word: «يا رفيق» during play opens a conversation', asy
     }
     game.close();
   } finally {
-    await app.close();
+    await stopApp(app);
   }
 });
 
@@ -753,6 +754,6 @@ test('voice menu: look up the notes, how am I doing, quiz me', async () => {
     }
     game.close();
   } finally {
-    await app.close();
+    await stopApp(app);
   }
 });

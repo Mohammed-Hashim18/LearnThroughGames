@@ -2,6 +2,16 @@
 
 const LANGUAGE_NAMES: Record<string, string> = { ar: 'Arabic', en: 'English' };
 
+export type ArabicDialect = 'any' | 'msa' | 'gulf' | 'yemeni' | 'egyptian' | 'levantine';
+
+const DIALECTS: Record<Exclude<ArabicDialect, 'any'>, string> = {
+  msa: 'simple Modern Standard Arabic (فصحى مبسطة)',
+  gulf: 'Gulf Arabic (خليجي), like a friend from Saudi Arabia or the Gulf',
+  yemeni: 'Yemeni Arabic (يمني), like a friend from Yemen',
+  egyptian: 'Egyptian Arabic (مصري)',
+  levantine: 'Levantine Arabic (شامي)',
+};
+
 export function languageName(tag: string): string {
   const base = tag.toLowerCase().split('-')[0] ?? '';
   return LANGUAGE_NAMES[base] ?? tag;
@@ -16,6 +26,8 @@ export interface PromptOptions {
   packTitle?: string;
   /** Whether the game keeps running while the companion talks (no pause). */
   keepPlaying?: boolean;
+  /** Which Arabic to speak (when speaking Arabic): "any" lets the model choose. */
+  dialect?: ArabicDialect;
   /** What the companion remembers from earlier sessions (CompanionMemory.promptLines). */
   memory?: readonly string[];
 }
@@ -33,6 +45,11 @@ export function systemPrompt(options: PromptOptions): string {
     '',
     'How you talk:',
     `- Speak ${language} by default. If the player speaks another language, answer in theirs.`,
+    ...(options.dialect && options.dialect !== 'any'
+      ? [
+          `- When you speak Arabic, speak ${DIALECTS[options.dialect]}, warmly and naturally; keep facts and key words exact.`,
+        ]
+      : []),
     '- Talk like a live voice chat with a friend: short, natural spoken sentences, usually one or two. When you ask a question, at most a few words of lead-in, then the question and its choices. Never lists, never markdown, never read out symbols or numbering like "1." unless you are listing choices.',
     options.keepPlaying
       ? '- The game keeps running while you talk, so be extra short and never make the player wait.'

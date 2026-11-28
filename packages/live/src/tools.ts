@@ -42,6 +42,18 @@ export function toolDeclarations(options: ToolOptions = {}): FunctionDeclaration
             description:
               'Typed-answer questions: the answer in a few words, as the player said it.',
           },
+          order: {
+            type: 'ARRAY',
+            items: { type: 'STRING' },
+            description:
+              'Ordering questions: all the items, in the order the player said, using the items’ own words.',
+          },
+          matches: {
+            type: 'ARRAY',
+            items: { type: 'STRING' },
+            description:
+              'Matching questions: for each left item in the order given, the right item the player matched with it (the right items’ own words).',
+          },
         },
       },
     },
@@ -157,7 +169,77 @@ export function toolAnswer(
     if (!text) return { ok: false, problem: 'text is empty' };
     return { ok: true, answer: { kind: 'text', value: text.slice(0, 200) } };
   }
+  if (view.kind === 'ordering') {
+    const picked = pickAll(args.order, view.items);
+    if (!picked.ok) return { ok: false, problem: `order: ${picked.problem}` };
+    if (
+      picked.items.length !== view.items.length ||
+      new Set(picked.items).size !== picked.items.length
+    ) {
+      return { ok: false, problem: `order must name each of the ${view.items.length} items once` };
+    }
+    return { ok: true, answer: { kind: 'order', items: picked.items } };
+  }
+  if (view.kind === 'matching') {
+    const picked = pickAll(args.matches, view.right);
+    if (!picked.ok) return { ok: false, problem: `matches: ${picked.problem}` };
+    if (picked.items.length !== view.left.length) {
+      return {
+        ok: false,
+        problem: `matches must give one right item for each of the ${view.left.length} left items`,
+      };
+    }
+    return { ok: true, answer: { kind: 'pairs', right: picked.items } };
+  }
   return { ok: false, problem: 'this question needs the buttons on screen' };
+}
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[ً-ْ]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** The item the player meant: its words, part of them, or its number (1-based). */
+export function pickItem(said: string, items: readonly string[]): string | undefined {
+  const wanted = plain(said);
+  if (!wanted) return undefined;
+  const exact = items.find((item) => plain(item) === wanted);
+  if (exact) return exact;
+  if (/^\d+$/.test(wanted)) return items[Number(wanted) - 1];
+  const close = items.filter((item) => {
+    const p = plain(item);
+    return p.includes(wanted) || wanted.includes(p);
+  });
+  if (close.length === 1) return close[0];
+  // The item sharing the most words, when one clearly wins.
+  const words = new Set(wanted.split(' '));
+  const scored = items
+    .map((item) => ({
+      item,
+      score: plain(item)
+        .split(' ')
+        .filter((w) => words.has(w)).length,
+    }))
+    .sort((a, b) => b.score - a.score);
+  const [best, next] = scored;
+  return best && best.score > 0 && best.score > (next?.score ?? 0) ? best.item : undefined;
+}
+
+function pickAll(
+  value: unknown,
+  items: readonly string[],
+): { ok: true; items: string[] } | { ok: false; problem: string } {
+  if (!Array.isArray(value) || value.length === 0) return { ok: false, problem: 'give a list' };
+  const picked: string[] = [];
+  for (const said of value) {
+    const item = typeof said === 'string' ? pickItem(said, items) : undefined;
+    if (!item)
+      return { ok: false, problem: `"${String(said)}" is not one of: ${items.join('; ')}` };
+    picked.push(item);
+  }
+  return { ok: true, items: picked };
 }
 
 /** An answer in words, for the model ("2. The heart", "true", "photosynthesis"). */

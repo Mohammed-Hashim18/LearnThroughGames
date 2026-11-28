@@ -116,9 +116,9 @@ export function useLiveVoice(
       );
     }
     const live = new LiveConductor({
-      connect: async (prompt, events): Promise<LiveLink> => {
+      connect: async (prompt, events, resume): Promise<LiveLink> => {
         language = prompt.language;
-        const instruction = systemPrompt({ ...prompt, keepPlaying });
+        const instruction = systemPrompt({ ...prompt, keepPlaying, dialect: config.dialect });
         if (config.engine === 'groq') {
           const id = await bridge.chainStart(instruction, prompt.language);
           return new ChainLink(
@@ -134,6 +134,8 @@ export function useLiveVoice(
             auth: { kind: 'token', token: token.token },
             model: token.model,
             systemInstruction: instruction,
+            ...(resume ? { resumeHandle: resume } : {}),
+            ...(config.voice ? { voice: config.voice } : {}),
             tools: toolDeclarations({ memory: Boolean(memory) }),
           },
           events,

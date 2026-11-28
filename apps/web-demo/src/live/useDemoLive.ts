@@ -123,7 +123,7 @@ export function useDemoLive(
     memory.load(savedMemory());
     const snippets = packSnippetsOf(pack);
     const live = new LiveConductor({
-      connect: async (prompt, events): Promise<LiveLink> => {
+      connect: async (prompt, events, resume): Promise<LiveLink> => {
         const token = await liveToken();
         const { left } = token;
         if (left !== undefined) setView((v) => ({ ...v, left }));
@@ -132,6 +132,7 @@ export function useDemoLive(
             auth: { kind: 'token', token: token.token },
             model: token.model,
             systemInstruction: systemPrompt({ ...prompt, keepPlaying: false }),
+            ...(resume ? { resumeHandle: resume } : {}),
             tools: toolDeclarations({ memory: true }),
           },
           events,

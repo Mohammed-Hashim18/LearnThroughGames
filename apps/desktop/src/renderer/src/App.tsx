@@ -485,6 +485,7 @@ const LIVE_OFF: LiveConfig = {
   facts: false,
   memory: false,
   react: false,
+  dialect: 'any',
   model: '',
   hotkey: '',
 };

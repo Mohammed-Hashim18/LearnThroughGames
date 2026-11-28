@@ -36,6 +36,8 @@ export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfi
     facts: settings.liveVoiceFacts,
     memory: settings.liveVoiceMemory,
     react: settings.liveVoiceReact,
+    voice: settings.liveVoiceVoice === 'default' ? undefined : settings.liveVoiceVoice,
+    dialect: settings.liveVoiceDialect,
     model: settings.liveVoiceModel,
     hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
   };

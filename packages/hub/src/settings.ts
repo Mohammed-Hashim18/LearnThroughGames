@@ -126,6 +126,14 @@ export const Settings = z.object({
   liveVoiceMemory: z.boolean().default(true),
   /** The companion says a short line at game moments (a boss, a new area) while it is talking with you. */
   liveVoiceReact: z.boolean().default(true),
+  /** The companion's voice (Gemini Live's voices); "default": the model's own. */
+  liveVoiceVoice: z
+    .enum(['default', 'Puck', 'Kore', 'Aoede', 'Charon', 'Fenrir', 'Leda', 'Orus', 'Zephyr'])
+    .default('default'),
+  /** Which Arabic it speaks: "any" (its choice), standard, Gulf, Yemeni, Egyptian or Levantine. */
+  liveVoiceDialect: z
+    .enum(['any', 'msa', 'gulf', 'yemeni', 'egyptian', 'levantine'])
+    .default('any'),
   /**
    * The game's sound while the companion listens or talks, in percent (100: unchanged). Games
    * that support it (Hollow Knight) fade down so the microphone hears you over the game.
