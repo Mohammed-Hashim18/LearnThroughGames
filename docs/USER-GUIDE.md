@@ -49,6 +49,15 @@ pnpm report --pack <dir> --all   # also list learning and strong facts
 pnpm report --json               # for other tools
 ```
 
+## "Why is that?"
+
+Sometimes, a moment after a right answer, the card asks a second quick question: **Why is that?** Pick the real reason out of three. Asking "why" links what you know together, so it sticks better than the answer alone.
+
+- **Right reason:** "You really get it!", a bonus (half the reward by default) and the question comes back later, because you clearly know it.
+- **Wrong reason:** nothing is taken away (your first answer was right); the card shows the real reason.
+- It never comes twice in a row, during a study break, or after a hint or a time-out. Turn it up, down or off with `whyChance` in Settings (group **Play**).
+- It works on the app's card, on a phone, and on the Hollow Knight card.
+
 ## Voice answers
 
 Answer by speaking, in Arabic or English. Turn on **Answer by voice** in Settings (group **Voice answers**).
@@ -125,6 +134,8 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `npcFacts`               | `sometimes`                | Talking to a character sometimes shows a fact next to the conversation: `off`, `sometimes`, `often`                                                                                                                                                    |
 | `answerSeconds`          | `0`                        | Seconds to answer, with a countdown (`0` = no limit); running out counts as wrong. Exam prep 30, Hardcore 20                                                                                                                                           |
 | `hints`                  | `0`                        | Hints per question (0–3): grey out a wrong choice, a first letter or first item, then the lesson part. A right answer after a hint earns half. Serious study 1, Language and Child 2                                                                   |
+| `whyChance`              | `25`                       | "Why is that?" after a right answer: the chance in percent (`0` = never). Never twice in a row, in a study break, or after a hint. Serious study 40                                                                                                    |
+| `whyBonus`               | `50`                       | Extra reward for picking the right reason, in percent of the question's reward                                                                                                                                                                         |
 | `games`                  | —                          | Settings for one game only, e.g. `{ "hollow-knight": { "hints": 2 } }`. Easiest in the settings window: **Settings for → Hollow Knight**. With its own `preset`, the game starts from that template                                                    |
 | `dailyGoal`              | `10`                       | Questions per day; the badge shows today's progress, My progress shows the streak and a calendar (`0` = no goal)                                                                                                                                       |
 | `warmUpQuestions`        | `0`                        | Review questions in a row when the game starts                                                                                                                                                                                                         |

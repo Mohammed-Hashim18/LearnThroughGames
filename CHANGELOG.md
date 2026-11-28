@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **"Why is that?" after a right answer** (elaborative interrogation): sometimes (setting `whyChance`, 25% by default; never twice in a row, never during a study break, never after a hint or a time-out) a quick second step asks for the reason, with 3 choices. The right reason earns a bonus (`whyBonus`, +50% of the reward) and the question's review counts as "easy" (it comes back later); a wrong reason takes nothing away and shows the real one. Packs may give each question an optional `why` (reason + wrong reasons); without it the app builds one from the explanations of the same lesson only when it safely can. The pipeline and the "own AI" prompt now ask for `why`. Protocol: optional `challenge.followUp: "why"` (the step is a normal multiple-choice challenge, so the Hollow Knight mod shows it without changes).
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)

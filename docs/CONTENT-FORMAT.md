@@ -166,6 +166,29 @@ Matching (3–5 pairs; the right side is shuffled):
 
 `difficulty`: 1 easy, 2 medium, 3 harder.
 
+### Optional: "why"
+
+Any question may say why its answer is right. After a right answer, the app sometimes asks **"Why is that?"** with the reason and the wrong reasons as choices:
+
+```json
+{
+  "id": "u1-l1-q01",
+  "type": "true-false",
+  "prompt": "The Sun is a star.",
+  "answer": true,
+  "explanation": "Yes! The Sun is a star, the closest one to us.",
+  "why": {
+    "reason": "It is a star, the closest one to us.",
+    "wrong": ["It is the largest planet.", "It moves around the Earth."]
+  }
+}
+```
+
+- `reason`: one short sentence from the facts that says more than the question and its answer (a cause, a rule, a use).
+- `wrong`: 2 or 3 believable wrong reasons. `prompt` (optional) replaces the default "… Why is that?".
+- Leave `why` out for names, dates and plain definitions. Without it, the app builds a "why" only when it is safe: the real reason is the question's explanation (when it adds something to the answer), and the wrong ones are explanations of other questions in the same lesson, about other facts, with clearly different words. Otherwise it asks no "why".
+- The pipeline's `questions` step and the "own AI" prompt write `why` when the material gives a real reason.
+
 Not every screen can show every type: a game's own UI declares the kinds it supports (`surface.questionKinds`, see PROTOCOL.md), and the hub asks only those. The Hollow Knight mod shows all of them except typed answers (a controller cannot type); the app window shows all.
 
 ## Writing good questions for players
