@@ -97,6 +97,14 @@ describe('buildWhy', () => {
     expect(buildWhy(other[0] as Question, other, byId, 'en', fixed)).toBeUndefined();
   });
 
+  it('skips when the explanation only repeats the question and its answer', () => {
+    const q = mc('u1-l1-q08', 'f8', 'Yes! Jupiter is the largest planet.', {
+      prompt: 'Which is the largest planet?',
+      choices: ['Mars', 'Jupiter', 'Venus'],
+    } as Partial<Question>);
+    expect(buildWhy(q, [q, ...lesson.slice(1)], byId, 'en', fixed)).toBeUndefined();
+  });
+
   it('skips reasons that are too short, about the same fact, or nearly the same words', () => {
     const tricky = [
       lesson[0] as Question,

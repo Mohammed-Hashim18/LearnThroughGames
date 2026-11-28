@@ -87,7 +87,7 @@ export function buildWhy(
     wrong = wrong.slice(0, 2);
   } else {
     reason = asReason(question.explanation);
-    if (!usable(reason)) return undefined;
+    if (!usable(reason) || !addsToAnswer(reason, question, language)) return undefined;
     const lesson = lessonOf(question);
     const facts = new Set(question.factIds);
     const candidates = questions
@@ -147,6 +147,15 @@ const words = (text: string) =>
 
 function usable(reason: string): boolean {
   return words(reason).length >= MIN_WORDS && reason.length <= MAX_CHARS;
+}
+
+/**
+ * The explanation says more than the question and its answer (at least 2 new words). "Jupiter is
+ * the largest planet." after "Which is the largest planet? Jupiter" is no reason.
+ */
+function addsToAnswer(reason: string, question: Question, language: string): boolean {
+  const known = new Set(words(`${question.prompt} ${answerText(question, language)}`));
+  return words(reason).filter((w) => !known.has(w)).length >= 2;
 }
 
 const same = (a: string, b: string) => words(a).join(' ') === words(b).join(' ');

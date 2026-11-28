@@ -8,7 +8,14 @@
     "explanation": "Yes! The Sun is a star, the closest one to us.",
     "difficulty": 1,
     "type": "true-false",
-    "answer": true
+    "answer": true,
+    "why": {
+      "reason": "It is a star, the closest one to us.",
+      "wrong": [
+        "It is the largest planet.",
+        "It moves around the Earth."
+      ]
+    }
   },
   {
     "id": "u1-l1-q02",
