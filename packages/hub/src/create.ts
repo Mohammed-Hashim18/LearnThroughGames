@@ -1,6 +1,7 @@
 import { Pack } from '@game-learning/content/fs';
 import {
   BenchLesson,
+  DEFAULT_PACING,
   DeathRecovery,
   Engine,
   EventQuestions,
@@ -8,6 +9,7 @@ import {
   LoadingFacts,
   type Mechanic,
   NpcFacts,
+  type PacingOptions,
   TimedQuestions,
   WarmUp,
 } from '@game-learning/core';
@@ -39,6 +41,14 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   dailyGoal?: number;
   /** Hints per question (0 = none). */
   hints?: number;
+  /** When questions may appear: calm moments, an hourly budget, back-off after "Later". */
+  pacing?: {
+    waitForCalm?: boolean;
+    calmMaxWaitSeconds?: number;
+    calmFallback?: 'drop' | 'ask';
+    maxQuestionsPerHour?: number;
+    backOffOnSkip?: boolean;
+  };
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -124,6 +134,7 @@ function liveOptions(
           }
         : undefined,
     audioUrl: (id) => (options.voice === false ? undefined : audioUrl(id)),
+    pacing: pacingFrom(options.pacing),
     mechanics: mechanicsFor(triggers, options.cooldownSeconds),
     rewards: {
       xpForCorrect: 10,
@@ -136,6 +147,20 @@ function liveOptions(
             ],
       knowledgeBonus: options.knowledgeBonus ?? false,
     },
+  };
+}
+
+/** The engine's pacing from the settings (seconds → ms); missing values keep the engine defaults. */
+export function pacingFrom(pacing: CreateHubOptions['pacing'] = {}): PacingOptions {
+  return {
+    waitForCalm: pacing.waitForCalm ?? DEFAULT_PACING.waitForCalm,
+    calmMaxWaitMs:
+      pacing.calmMaxWaitSeconds === undefined
+        ? DEFAULT_PACING.calmMaxWaitMs
+        : pacing.calmMaxWaitSeconds * 1000,
+    calmFallback: pacing.calmFallback ?? DEFAULT_PACING.calmFallback,
+    maxQuestionsPerHour: pacing.maxQuestionsPerHour ?? DEFAULT_PACING.maxQuestionsPerHour,
+    backOffOnSkip: pacing.backOffOnSkip ?? DEFAULT_PACING.backOffOnSkip,
   };
 }
 
@@ -194,10 +219,17 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
   }
   if (triggers.askOnNewArea) {
     mechanics.push(
-      new EventQuestions({ id: 'new-area', events: ['area.entered'], cooldownMs: 120_000 }),
+      // Entering an area can mean enemies at the door: wait for a calm moment.
+      new EventQuestions({
+        id: 'new-area',
+        events: ['area.entered'],
+        cooldownMs: 120_000,
+        interrupts: true,
+      }),
     );
   }
   if (triggers.askBeforeBoss) {
+    // Meant for BEFORE the fight (at the arena door): immediate, it does not wait for calm.
     mechanics.push(
       new EventQuestions({ id: 'boss', events: ['boss.started'], cooldownMs: 60_000 }),
     );

@@ -3,6 +3,7 @@ export {
   createHub,
   DEFAULT_TRIGGERS,
   mechanicsFor,
+  pacingFrom,
   type Triggers,
   warmedUpRecently,
 } from './create.ts';
