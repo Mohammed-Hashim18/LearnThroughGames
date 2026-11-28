@@ -4,11 +4,23 @@ import {
   dayKey,
   dayStreak,
   type FactStatus,
+  type HeldReward,
   lastDays,
   type ProgressReport,
+  redeemAmount,
+  validDebts,
 } from '@game-learning/core';
-import { messages } from '@game-learning/locales';
+import { format, messages } from '@game-learning/locales';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
+import { rewardList, times } from './redemption-text.ts';
+
+/** A missed question whose reward the Shade holds, for "My progress". */
+export interface OpenDebt {
+  questionId: string;
+  prompt: string;
+  missedAt: string;
+  heldReward: HeldReward[];
+}
 
 /** Builds the progress report of one pack from its files and the saved progress. */
 export interface DailyReport {
@@ -24,7 +36,7 @@ export async function packReport(
   packDir: string,
   progress?: ProgressFile,
   options: { dailyGoal?: number; now?: Date } = {},
-): Promise<ProgressReport & { daily?: DailyReport }> {
+): Promise<ProgressReport & { daily?: DailyReport; debts?: OpenDebt[] }> {
   const pack = new Pack(packDir);
   const manifest = await pack.manifest();
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
@@ -40,17 +52,33 @@ export async function packReport(
           calendar: lastDays(days, goal, now, 28),
         }
       : undefined;
-  const report = buildReport({
+  const questions = await pack.readQuestions();
+  const built = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
     ),
     facts: await pack.readFacts(),
-    questions: await pack.readQuestions(),
+    questions,
     cards: saved.cards as Record<string, { state?: number; reps?: number; lapses?: number }>,
     ...(saved.answers ? { answers: saved.answers } : {}),
     xp: saved.xp,
   });
+  const debts = openDebts(saved, questions);
+  const report = debts.length ? { ...built, debts } : built;
   return daily ? { ...report, daily } : report;
+}
+
+/** The saved debts with their question text, newest first (questions no longer in the pack are left out). */
+function openDebts(saved: ProgressFile, questions: { id: string; prompt: string }[]): OpenDebt[] {
+  const prompts = new Map(questions.map((q) => [q.id, q.prompt]));
+  return validDebts(saved.debts)
+    .flatMap((d) => {
+      const prompt = prompts.get(d.questionId);
+      return prompt === undefined
+        ? []
+        : [{ questionId: d.questionId, prompt, missedAt: d.missedAt, heldReward: d.heldReward }];
+    })
+    .sort((a, b) => b.missedAt.localeCompare(a.missedAt));
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -61,7 +89,10 @@ const MARK: Record<FactStatus, string> = {
 };
 
 /** A readable text version: totals, a table per lesson, then the weak facts to practise. */
-export function formatReport(report: ProgressReport, options: { all?: boolean } = {}): string {
+export function formatReport(
+  report: ProgressReport & { debts?: OpenDebt[] },
+  options: { all?: boolean; redeemMultiplier?: number } = {},
+): string {
   const t = report.totals;
   const percent = t.asked ? Math.round((100 * t.right) / t.asked) : 0;
   const lines = [
@@ -70,6 +101,15 @@ export function formatReport(report: ProgressReport, options: { all?: boolean } 
     '',
     'Lesson                                    strong  learning  weak  not seen',
   ];
+  const debts = (report as { debts?: OpenDebt[] }).debts ?? [];
+  if (debts.length > 0) {
+    lines.push(
+      '',
+      `Open debts (${debts.length}): win back x${times(options.redeemMultiplier ?? 2)}`,
+    );
+    for (const d of debts) lines.push(`  ${rewardList(d.heldReward, 'en')}  ${d.prompt}`);
+    lines.push('');
+  }
   for (const lesson of report.lessons) {
     if (lesson.facts.length === 0) continue;
     const c = lesson.counts;
@@ -95,8 +135,8 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport & { daily?: DailyReport },
-  options: { title: string; language: string },
+  report: ProgressReport & { daily?: DailyReport; debts?: OpenDebt[] },
+  options: { title: string; language: string; redeemMultiplier?: number },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
   const text = messages(lang).report as unknown as Record<string, string>;
@@ -136,9 +176,29 @@ li{margin:4px 0}small{color:#a7adbb}
 <h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
+${debtsHtml(report.debts ?? [], lang, options.redeemMultiplier ?? 2)}
 ${report.daily ? dailyHtml(report.daily, text) : ''}
 <h2>${text.practise}</h2>${weakList}
 </body></html>`;
+}
+
+/** Open debts: each missed question, what its Shade holds and what winning it back pays. */
+function debtsHtml(list: OpenDebt[], lang: 'ar' | 'en', multiplier: number): string {
+  if (list.length === 0) return '';
+  const text = messages(lang).report;
+  const items = list
+    .map((d) => {
+      const back = d.heldReward.map((r) => ({ ...r, amount: redeemAmount(r.amount, multiplier) }));
+      return `<li class="debt"><b><bdi>${escapeHtml(d.prompt)}</bdi></b>
+<div class="worth"><span>${text.debtHolds}: <bdi>${escapeHtml(rewardList(d.heldReward, lang))}</bdi></span>
+<span class="back">${text.debtWorth}: <bdi>${escapeHtml(rewardList(back, lang))}</bdi></span></div></li>`;
+    })
+    .join('');
+  return `<h2 id="debts">👻 ${text.debtsHeading} <small>(${list.length})</small></h2>
+<p><small>${format(text.debtsNote, { times: times(multiplier) })}</small></p>
+<ul class="debts">${items}</ul>
+<style>.debts{list-style:none;padding:0}.debt{background:#1f232c;border-radius:10px;padding:10px 14px;margin:8px 0;border-inline-start:4px solid #b9a3ff}
+.debt .worth{display:flex;gap:16px;flex-wrap:wrap;color:#a7adbb;font-size:14px;margin-top:4px}.debt .back{color:#e6c35c;font-weight:600}</style>`;
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */

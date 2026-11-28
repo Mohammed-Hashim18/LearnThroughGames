@@ -1,6 +1,7 @@
 import { Pack } from '@game-learning/content/fs';
 import {
   BenchLesson,
+  DEFAULT_REDEMPTION,
   DeathRecovery,
   Engine,
   EventQuestions,
@@ -29,6 +30,15 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   companionPowers?: boolean;
   /** Geo grows with the answer streak and mastery (default false). */
   knowledgeBonus?: boolean;
+  /**
+   * Redemption, not loss (default on): a wrong answer holds its reward, a right answer to that
+   * question later wins it back × `redeemMultiplier` (default 2). At most `maxDebts` (5) held;
+   * a missed question comes back for it after `redeemMinGapMinutes` (10).
+   */
+  redemption?: boolean;
+  redeemMultiplier?: number;
+  maxDebts?: number;
+  redeemMinGapMinutes?: number;
   /** Read questions aloud when the pack has audio (default true). */
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
@@ -96,8 +106,9 @@ export async function createHub(options: CreateHubOptions) {
  * (the engine skips effects a game did not announce). Amounts: soul (33 = one spell), seconds.
  */
 export const COMPANION_POWERS = [
-  { name: 'hollow-knight:soul.grant', amount: 33 },
-  { name: 'hollow-knight:shield', amount: 5 },
+  // Powers for the moment, not prizes: a wrong answer does not hold them for later.
+  { name: 'hollow-knight:soul.grant', amount: 33, hold: false },
+  { name: 'hollow-knight:shield', amount: 5, hold: false },
 ];
 
 /** The engine options that follow the settings, and can change while the app runs. */
@@ -124,6 +135,17 @@ function liveOptions(
           }
         : undefined,
     audioUrl: (id) => (options.voice === false ? undefined : audioUrl(id)),
+    redemption:
+      options.redemption === false
+        ? undefined
+        : {
+            multiplier: options.redeemMultiplier ?? DEFAULT_REDEMPTION.multiplier,
+            maxDebts: options.maxDebts ?? DEFAULT_REDEMPTION.maxDebts,
+            minGapMs:
+              options.redeemMinGapMinutes === undefined
+                ? DEFAULT_REDEMPTION.minGapMs
+                : options.redeemMinGapMinutes * 60_000,
+          },
     mechanics: mechanicsFor(triggers, options.cooldownSeconds),
     rewards: {
       xpForCorrect: 10,

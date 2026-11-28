@@ -30,6 +30,10 @@ const running = await createHub({
   currencyReward: settings.currencyReward,
   rewardsInGame: settings.rewardsInGame,
   companionPowers: settings.companionPowers,
+  redemption: settings.redemption,
+  redeemMultiplier: settings.redeemMultiplier,
+  maxDebts: settings.maxDebts,
+  redeemMinGapMinutes: settings.redeemMinGapMinutes,
   log,
 });
 log(`hub: studying "${running.manifest.title}" (${running.questions} questions)`);

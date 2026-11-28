@@ -39,6 +39,20 @@ export const Settings = z.object({
    * you know long-term (up to x2 more).
    */
   knowledgeBonus: z.boolean().default(false),
+  /**
+   * Redemption, not loss: a wrong answer takes nothing away. Its reward is held (like Hollow
+   * Knight's Shade holding your Geo); get that question right later and win it back, multiplied.
+   */
+  redemption: z.boolean().default(true),
+  /** A won-back reward pays this many times what was held (2 = double). */
+  redeemMultiplier: z.number().min(1).max(5).default(2),
+  /** Rewards held at most; when there are more, the oldest one drops quietly. */
+  maxDebts: z.number().int().min(1).max(50).default(5),
+  /**
+   * Minutes before a missed question comes back to be won back, so it takes remembering, not
+   * repeating what was just on screen. When it is due, it is asked first.
+   */
+  redeemMinGapMinutes: z.number().int().min(0).max(1440).default(10),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
   /** The companion's powers for right answers, in games that support them (Hollow Knight: soul and a shield). */
@@ -199,6 +213,8 @@ export const TEMPLATES = {
       studyBreakUnlock: 'minutes',
       studyBreakAmount: 5,
       answerSeconds: 30,
+      // More missed questions to go back for during exam revision.
+      maxDebts: 10,
     },
   },
   language: {
@@ -230,6 +246,9 @@ export const TEMPLATES = {
       voice: true,
       textScale: 1.2,
       hints: 2,
+      // A second chance sooner, and only a few held rewards to keep in mind.
+      redeemMinGapMinutes: 5,
+      maxDebts: 3,
     },
   },
   challenge: {
@@ -244,6 +263,7 @@ export const TEMPLATES = {
       askOnNewArea: true,
       askBeforeBoss: true,
       knowledgeBonus: true,
+      redeemMultiplier: 1.5,
     },
   },
   hardcore: {
@@ -260,6 +280,9 @@ export const TEMPLATES = {
       askEveryMinutes: 5,
       warmUpQuestions: 5,
       answerSeconds: 20,
+      redeemMultiplier: 1.5,
+      maxDebts: 3,
+      redeemMinGapMinutes: 30,
     },
   },
 } satisfies Record<string, Template>;

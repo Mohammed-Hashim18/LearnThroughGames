@@ -13,6 +13,7 @@ import {
 } from '@game-learning/protocol';
 import { type Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { withRedemptionLine } from './redemption-text.ts';
 
 export interface HubOptions {
   engine: Engine;
@@ -336,7 +337,11 @@ export class Hub {
           peer.showsChallenges &&
           isForSurface(item.message)
         ) {
-          send(peer.socket, item.message);
+          // Their own feedback card shows the redemption line inside the explanation.
+          send(
+            peer.socket,
+            m.type === 'feedback' ? withRedemptionLine(m, this.#options.engine.language) : m,
+          );
         }
         if (
           item.to === 'game' &&

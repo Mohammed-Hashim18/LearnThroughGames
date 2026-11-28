@@ -309,12 +309,15 @@ let reportWindow: BrowserWindow | undefined;
 /** "My progress": the report of the pack being studied, in a normal window (no scripts). */
 async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   running.flushProgress();
-  const report = await packReport(running.packDir, undefined, {
-    dailyGoal: currentSettings().dailyGoal,
-  });
+  const settings = currentSettings();
+  const full = await packReport(running.packDir, undefined, { dailyGoal: settings.dailyGoal });
+  // Held rewards are listed only while redemption is on.
+  const { debts, ...rest } = full;
+  const report = settings.redemption && debts ? { ...rest, debts } : rest;
   const html = reportHtml(report, {
     title: running.manifest.title,
     language: running.manifest.language,
+    redeemMultiplier: settings.redeemMultiplier,
   });
   if (!reportWindow || reportWindow.isDestroyed()) {
     reportWindow = new BrowserWindow({
@@ -1166,6 +1169,10 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     rewardsInGame: settings.rewardsInGame,
     companionPowers: settings.companionPowers,
     knowledgeBonus: settings.knowledgeBonus,
+    redemption: settings.redemption,
+    redeemMultiplier: settings.redeemMultiplier,
+    maxDebts: settings.maxDebts,
+    redeemMinGapMinutes: settings.redeemMinGapMinutes,
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,

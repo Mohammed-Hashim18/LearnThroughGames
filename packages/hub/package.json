@@ -24,6 +24,7 @@
     "@game-learning/locales": "workspace:*"
   },
   "devDependencies": {
-    "@types/ws": "^8.18.2"
+    "@types/ws": "^8.18.2",
+    "@game-learning/simulator": "workspace:*"
   }
 }

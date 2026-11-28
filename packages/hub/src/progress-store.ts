@@ -6,8 +6,10 @@ import {
   addDay,
   addPlayTime,
   type DayStats,
+  type Debt,
   dayKey,
   type ProgressStore,
+  validDebts,
 } from '@game-learning/core';
 import type { Card, CardInput } from 'ts-fsrs';
 import { profileDir } from './profiles.ts';
@@ -21,6 +23,11 @@ export interface ProgressFile {
   answers?: Record<string, AnswerStats>;
   /** Answers per local day ("2026-11-23"), for the daily goal and the calendar. */
   days?: Record<string, DayStats>;
+  /**
+   * Open debts (redemption): missed questions whose reward is held until answered right.
+   * Missing in older files (= none).
+   */
+  debts?: Debt[];
 }
 
 /** Where a pack's progress is saved: <config>/progress/<packId>.json. */
@@ -88,6 +95,14 @@ export class FileProgressStore implements ProgressStore {
       if (at > last) last = at;
     }
     return last > 0 ? new Date(last) : undefined;
+  }
+  debts(): readonly Debt[] {
+    return validDebts(this.#data.debts);
+  }
+  setDebts(debts: Debt[]) {
+    if (debts.length === 0 && !this.#data.debts) return;
+    this.#data.debts = debts;
+    this.#save();
   }
   answeredOn(at: Date) {
     return this.#data.days?.[dayKey(at)]?.asked ?? 0;
