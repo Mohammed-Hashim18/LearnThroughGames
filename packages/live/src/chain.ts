@@ -247,6 +247,18 @@ export interface UtteranceOptions {
   minSpeechMs?: number;
   /** A sentence is cut here at the latest. */
   maxMs?: number;
+  /** Also report the first part of a long sentence after this much speech (0 = never). */
+  earlyMs?: number;
+}
+
+function join(chunks: Int16Array[]): Int16Array {
+  const all = new Int16Array(chunks.reduce((n, c) => n + c.length, 0));
+  let o = 0;
+  for (const c of chunks) {
+    all.set(c, o);
+    o += c.length;
+  }
+  return all;
 }
 
 /**
@@ -261,12 +273,31 @@ export class UtteranceDetector {
   #totalMs = 0;
   #speaking = false;
 
+  #earlySent = false;
+
   constructor(
     readonly onUtterance: (pcm: Int16Array) => void,
     options: UtteranceOptions = {},
     readonly onSpeechStart?: () => void,
+    /** The first `earlyMs` of a sentence that is still going on (to check for a wake word early). */
+    readonly onEarly?: (pcm: Int16Array) => void,
   ) {
-    this.#o = { threshold: 0.02, silenceMs: 600, minSpeechMs: 250, maxMs: 15_000, ...options };
+    this.#o = {
+      threshold: 0.02,
+      silenceMs: 600,
+      minSpeechMs: 250,
+      maxMs: 15_000,
+      earlyMs: 0,
+      ...options,
+    };
+  }
+
+  /** Everything heard of the sentence so far; the sentence then ends without being reported. */
+  takeAll(): Int16Array {
+    const all = join(this.#chunks);
+    this.#chunks = [];
+    this.#speaking = false;
+    return all;
   }
 
   push(pcm: Int16Array): void {
@@ -283,6 +314,7 @@ export class UtteranceDetector {
       this.#speechMs = 0;
       this.#quietMs = 0;
       this.#totalMs = 0;
+      this.#earlySent = false;
       this.onSpeechStart?.();
     } else {
       this.#chunks.push(pcm);
@@ -294,19 +326,23 @@ export class UtteranceDetector {
     } else {
       this.#quietMs += ms;
     }
+    if (
+      this.onEarly &&
+      this.#o.earlyMs > 0 &&
+      !this.#earlySent &&
+      this.#totalMs >= this.#o.earlyMs &&
+      this.#quietMs < this.#o.silenceMs
+    ) {
+      this.#earlySent = true;
+      this.onEarly(join(this.#chunks));
+    }
     if (this.#quietMs >= this.#o.silenceMs || this.#totalMs >= this.#o.maxMs) {
       const chunks = this.#chunks;
       const enough = this.#speechMs >= this.#o.minSpeechMs;
       this.#chunks = [];
       this.#speaking = false;
       if (!enough) return;
-      const all = new Int16Array(chunks.reduce((n, c) => n + c.length, 0));
-      let o = 0;
-      for (const c of chunks) {
-        all.set(c, o);
-        o += c.length;
-      }
-      this.onUtterance(all);
+      this.onUtterance(join(chunks));
     }
   }
 }

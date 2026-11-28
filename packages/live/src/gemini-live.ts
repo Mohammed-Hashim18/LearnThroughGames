@@ -30,6 +30,8 @@ export interface GeminiLiveOptions {
 }
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.1-flash-live-preview';
+/** Audio kept before the session is set up: about 8 s of 40 ms chunks. */
+const MAX_EARLY_CHUNKS = 200;
 const HOST = 'wss://generativelanguage.googleapis.com';
 
 /** The Live endpoint. Tokens only work on v1alpha's "Constrained" method. */
@@ -93,6 +95,7 @@ export class GeminiLiveLink implements LiveLink {
   #ready = false;
   #closed = false;
   readonly #queue: string[] = [];
+  readonly #audioQueue: string[] = [];
 
   constructor(options: GeminiLiveOptions, events: LinkEvents) {
     this.#events = events;
@@ -111,13 +114,18 @@ export class GeminiLiveLink implements LiveLink {
   }
 
   sendAudio(pcm16Base64: string): void {
-    // Audio before setup is dropped: it is old by the time the session is ready.
-    if (!this.#ready || this.#closed) return;
-    this.#socket.send(
-      JSON.stringify({
-        realtimeInput: { audio: { data: pcm16Base64, mimeType: 'audio/pcm;rate=16000' } },
-      }),
-    );
+    if (this.#closed) return;
+    const data = JSON.stringify({
+      realtimeInput: { audio: { data: pcm16Base64, mimeType: 'audio/pcm;rate=16000' } },
+    });
+    // Before setup, keep the last few seconds (the player may start talking while it connects,
+    // e.g. right after the wake word); older audio is dropped.
+    if (!this.#ready) {
+      this.#audioQueue.push(data);
+      if (this.#audioQueue.length > MAX_EARLY_CHUNKS) this.#audioQueue.shift();
+      return;
+    }
+    this.#socket.send(data);
   }
 
   sendText(text: string): void {
@@ -162,6 +170,7 @@ export class GeminiLiveLink implements LiveLink {
     if (message.setupComplete !== undefined && !this.#ready) {
       this.#ready = true;
       for (const queued of this.#queue.splice(0)) this.#socket.send(queued);
+      for (const queued of this.#audioQueue.splice(0)) this.#socket.send(queued);
       this.#events.onReady?.();
     }
     const content = message.serverContent;

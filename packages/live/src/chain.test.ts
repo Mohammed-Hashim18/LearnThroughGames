@@ -58,6 +58,24 @@ describe('UtteranceDetector', () => {
     expect(got[0]?.length).toBeGreaterThan(16 * 400);
   });
 
+  it('reports the start of a long sentence early, and can hand over what it heard', () => {
+    const early: Int16Array[] = [];
+    const got: Int16Array[] = [];
+    const d = new UtteranceDetector(
+      (p) => got.push(p),
+      { silenceMs: 300, earlyMs: 400 },
+      undefined,
+      (p) => early.push(p),
+    );
+    for (let i = 0; i < 12; i++) d.push(tone(40));
+    expect(early).toHaveLength(1);
+    expect(early[0]?.length).toBeGreaterThanOrEqual(16 * 400);
+    const all = d.takeAll();
+    expect(all.length).toBe(16 * 480);
+    for (let i = 0; i < 10; i++) d.push(quiet(40));
+    expect(got).toHaveLength(0); // handed over: not reported again
+  });
+
   it('ignores short clicks', () => {
     const got: Int16Array[] = [];
     const d = new UtteranceDetector((p) => got.push(p), { silenceMs: 200, minSpeechMs: 200 });

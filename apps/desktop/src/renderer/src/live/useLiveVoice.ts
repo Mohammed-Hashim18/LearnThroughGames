@@ -41,7 +41,7 @@ const MIC_IDLE_MS = 4_000;
 /** Loudness that counts as the player starting to talk ("always" mode, no session yet). */
 const SPEECH_LEVEL = 0.04;
 /** Wake word: short bits of speech, cut at a short pause (a call is a few words). */
-const WAKE_VAD = { silenceMs: 450, minSpeechMs: 250, maxMs: 5_000 };
+const WAKE_VAD = { silenceMs: 700, minSpeechMs: 250, maxMs: 6_000 };
 
 /**
  * Live voice in the overlay: one conductor (packages/live) fed by the hub's messages, the
@@ -116,6 +116,7 @@ export function useLiveVoice(
       teachLessons: config.teach,
       speakFacts: config.facts,
       keepPlaying,
+      language: config.language,
       media: {
         onAudio: (data, rate) => player.play(data, rate),
         onSpeak: (text) => player.speak(text, language),
@@ -141,28 +142,61 @@ export function useLiveVoice(
     // Wake word: speech is cut into short bits and heard on this PC (Whisper tiny); only a bit
     // that starts with the wake phrase opens a session. Nothing is sent before that.
     const wakeMode = config.listen === 'wake-word';
-    const recognizer = wakeMode ? new Recognizer('tiny') : undefined;
+    // Whisper tiny is quick but weak in Arabic ("يا رفيق" came out as "يرى فيه"); base hears it.
+    const wakeModel = config.language.startsWith('ar') ? 'base' : 'tiny';
+    const recognizer = wakeMode ? new Recognizer(wakeModel) : undefined;
     recognizer
       ?.warm()
       .catch((error: unknown) => console.warn('live voice: wake word model', error));
+    // Two looks: the first 1.5 s of a longer sentence (so the session opens while the player is
+    // still talking), and the whole bit when it ends. On a match the player's own audio goes to
+    // the live model, which hears it far better than the quick local transcript.
     let hearing = false;
-    const wake = new UtteranceDetector((pcm) => {
-      if (!recognizer || hearing) return;
+    let pendingFull: Int16Array | undefined;
+    const isCall = async (pcm: Int16Array) => {
+      if (!recognizer) return false;
+      const { text } = await recognizer.transcribe(pcm16ToFloat(pcm), config.language);
+      const call = matchWake(text, config.wakeWords);
+      if (call.matched) console.info(`live: wake word heard ("${text}")`);
+      else console.debug(`live: no wake word in "${text}"`);
+      return call.matched;
+    };
+    const answerCall = (pcm: Int16Array) => {
+      tapUntil.current = Date.now() + TAP_MS;
+      route = 'live';
+      live.callWithVoice(pcm);
+    };
+    const check = (pcm: Int16Array, early: boolean) => {
+      if (hearing) {
+        // The sentence ended while its start is being checked: decide after that check.
+        if (!early) pendingFull = pcm;
+        return;
+      }
       hearing = true;
-      recognizer
-        .transcribe(pcm16ToFloat(pcm), config.language)
-        .then(({ text }) => {
-          const call = matchWake(text, config.wakeWords);
-          if (!call.matched) return;
-          console.info(`live: wake word heard ("${text}")`);
-          tapUntil.current = Date.now() + TAP_MS;
-          live.called(call.rest);
+      isCall(pcm)
+        .then((matched) => {
+          const full = pendingFull;
+          pendingFull = undefined;
+          if (matched) {
+            // Everything heard so far (the sentence may still be going on).
+            answerCall(full ?? wake.takeAll());
+          } else if (full) {
+            hearing = false;
+            check(full, false);
+            return;
+          }
         })
         .catch((error: unknown) => console.warn('live voice: wake word', error))
         .finally(() => {
-          hearing = false;
+          if (!pendingFull) hearing = false;
         });
-    }, WAKE_VAD);
+    };
+    const wake = new UtteranceDetector(
+      (pcm) => check(pcm, false),
+      { ...WAKE_VAD, earlyMs: 1_500 },
+      undefined,
+      (pcm) => check(pcm, true),
+    );
 
     // The microphone: open while it should listen (to the session, or for the wake word) and
     // closed after a quiet while. Each chunk goes to one place.

@@ -424,3 +424,36 @@ describe('LiveConductor wake word', () => {
     expect(links[0]?.texts[1]).toContain('"yes?"');
   });
 });
+
+describe('LiveConductor language', () => {
+  it('speaks the pack language before any question arrives', async () => {
+    const { conductor, prompts } = setup({ language: 'ar' });
+    conductor.called('');
+    await flush();
+    expect(prompts[0]?.language).toBe('ar');
+  });
+});
+
+describe('LiveConductor voice call', () => {
+  it('sends the call audio once the session is up, in microphone-size chunks', async () => {
+    let release: (() => void) | undefined;
+    const links: FakeLink[] = [];
+    const { conductor } = setup({
+      connect: (_p, events) =>
+        new Promise((resolve) => {
+          release = () => {
+            const link = new FakeLink(events);
+            links.push(link);
+            resolve(link);
+          };
+        }),
+    });
+    conductor.callWithVoice(new Int16Array(640 * 3));
+    conductor.sendAudio('MORE'); // the microphone goes on while it connects
+    await flush();
+    release?.();
+    await flush();
+    expect(links[0]?.audio).toHaveLength(4);
+    expect(links[0]?.audio[3]).toBe('MORE');
+  });
+});

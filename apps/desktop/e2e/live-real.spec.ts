@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { GeminiProvider, geminiKeysFromEnv } from '@game-learning/providers';
 import { _electron as electron, expect, type Page, test } from '@playwright/test';
 import WebSocket from 'ws';
 
@@ -21,6 +22,7 @@ const appDir = resolve(import.meta.dirname, '..');
 const examplePack = resolve(appDir, '../../content/examples/solar-system');
 /** A pack with lessons (made from notes), for the bench lesson. */
 const lessonPack = resolve(appDir, '../../content/examples/notes-sample');
+const arabicPack = resolve(appDir, '../../content/examples/arabic-animals');
 
 function loadEnv() {
   const file = resolve(appDir, '../../.env');
@@ -363,6 +365,227 @@ test('wake word: "hey buddy" during play opens a conversation (heard on the PC f
     // Nothing was sent before the wake word: the first session opened after it was heard.
     const heardAt = logs.findIndex((l) => l.includes('wake word heard'));
     expect(heardAt).toBeGreaterThanOrEqual(0);
+    game.close();
+  } finally {
+    await app.close();
+  }
+});
+
+/** Silence, then any 16-bit mono WAV (e.g. from Gemini text-to-speech), then a little silence. */
+function padWav(dir: string, wav: Buffer, before: number): string {
+  let offset = 12;
+  let rate = 24_000;
+  let pcm: Buffer<ArrayBufferLike> = Buffer.alloc(0);
+  while (offset + 8 <= wav.length) {
+    const id = wav.toString('ascii', offset, offset + 4);
+    const size = wav.readUInt32LE(offset + 4);
+    if (id === 'fmt ') rate = wav.readUInt32LE(offset + 12);
+    if (id === 'data') pcm = wav.subarray(offset + 8, offset + 8 + size);
+    offset += 8 + size + (size % 2);
+  }
+  const all = Buffer.concat([Buffer.alloc(rate * 2 * before), pcm, Buffer.alloc(rate * 2 * 2)]);
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + all.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(all.length, 40);
+  const file = join(dir, 'arabic.wav');
+  writeFileSync(file, Buffer.concat([header, all]));
+  return file;
+}
+
+test('Arabic: the companion asks in Arabic, hears an Arabic answer, the game grades it', async () => {
+  test.setTimeout(4 * 60_000);
+  loadEnv();
+  const home = mkdtempSync(join(tmpdir(), 'gl-live-ar-'));
+  const pack = join(home, 'pack');
+  cpSync(arabicPack, pack, { recursive: true });
+  const questions = JSON.parse(readFileSync(join(pack, 'questions.json'), 'utf8')) as {
+    type: string;
+  }[];
+  writeFileSync(
+    join(pack, 'questions.json'),
+    JSON.stringify(questions.filter((q) => q.type === 'multiple-choice')),
+  );
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({
+      preset: 'gentle',
+      questionScreen: 'overlay',
+      cooldownSeconds: 0,
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+    }),
+  );
+  // "I think the answer is the first one", spoken by Gemini (Windows has no Arabic voice here).
+  const tts = new GeminiProvider({ apiKeys: geminiKeysFromEnv(), model: 'gemini-3.5-flash' });
+  const speech = await tts.speak('أظن أن الجواب هو الخيار الأول.', { voice: 'Charon' });
+  const wav = padWav(home, Buffer.from(speech.data), Number(process.env.GL_LIVE_PAUSE ?? 11));
+  const app = await electron.launch({
+    args: [
+      appDir,
+      `--user-data-dir=${join(home, 'electron')}`,
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: pack },
+  });
+  try {
+    let overlay: Page | undefined;
+    for (let i = 0; i < 100 && !overlay; i++) {
+      for (const page of app.windows()) {
+        if ((await page.title().catch(() => '')) === 'Game Learning overlay') overlay = page;
+      }
+      if (!overlay) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!overlay) throw new Error('no overlay');
+    const logs: string[] = [];
+    overlay.on('console', (m) => logs.push(m.text()));
+    const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+      port: number;
+      token: string;
+    };
+    const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+    await new Promise((r) => game.once('open', r));
+    game.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: '1',
+        role: 'game',
+        token: discovery.token,
+        integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+        game: { id: 'e2e-sim', name: 'Test Game' },
+        capabilities: { events: ['player.died'], effects: [] },
+      }),
+    );
+    const started = Date.now();
+    game.send(
+      JSON.stringify({
+        type: 'event',
+        id: 'd1',
+        name: 'player.died',
+        at: new Date().toISOString(),
+      }),
+    );
+    const card = overlay.locator('.card');
+    const caption = overlay.locator('.live-caption');
+    const captions: string[] = [];
+    let last = '';
+    const watch = setInterval(async () => {
+      const text = (await caption.textContent({ timeout: 150 }).catch(() => null)) ?? '';
+      if (text && last !== text) captions.push(`${Date.now() - started} ms ${text}`);
+      last = text;
+    }, 300);
+    try {
+      await expect(card.locator('.verdict')).toBeVisible({ timeout: 60_000 });
+      console.log(`Arabic question → spoken answer graded in ${Date.now() - started} ms`);
+    } finally {
+      clearInterval(watch);
+      const shown = captions.filter((c) => !/جارٍ الاتصال/.test(c));
+      console.log(`captions:\n  ${shown.slice(-8).join('\n  ')}`);
+      console.log(`overlay log:\n  ${logs.filter((l) => /live/i.test(l)).join('\n  ')}`);
+    }
+    expect(logs.some((l) => /live: answer 1\./.test(l))).toBe(true);
+    game.close();
+  } finally {
+    await app.close();
+  }
+});
+
+test('Arabic wake word: «يا رفيق» during play opens a conversation', async () => {
+  test.setTimeout(4 * 60_000);
+  loadEnv();
+  const home = mkdtempSync(join(tmpdir(), 'gl-live-ar-wake-'));
+  const models = process.env.GL_VOICE_MODELS ?? join(tmpdir(), 'gl-voice-models');
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({
+      preset: 'gentle',
+      questionScreen: 'overlay',
+      askOnDeath: false,
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceListen: 'wake-word',
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+    }),
+  );
+  const tts = new GeminiProvider({ apiKeys: geminiKeysFromEnv(), model: 'gemini-3.5-flash' });
+  const speech = await tts.speak('يا رفيق، ما هو أكبر حيوان في العالم؟', { voice: 'Charon' });
+  const wav = padWav(home, Buffer.from(speech.data), Number(process.env.GL_LIVE_PAUSE ?? 12));
+  const app = await electron.launch({
+    args: [
+      appDir,
+      `--user-data-dir=${join(home, 'electron')}`,
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: arabicPack, GL_VOICE_MODELS: models },
+  });
+  try {
+    let overlay: Page | undefined;
+    for (let i = 0; i < 100 && !overlay; i++) {
+      for (const page of app.windows()) {
+        if ((await page.title().catch(() => '')) === 'Game Learning overlay') overlay = page;
+      }
+      if (!overlay) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!overlay) throw new Error('no overlay');
+    const logs: string[] = [];
+    overlay.on('console', (m) => logs.push(m.text()));
+    const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+      port: number;
+      token: string;
+    };
+    const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+    await new Promise((r) => game.once('open', r));
+    game.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: '1',
+        role: 'game',
+        token: discovery.token,
+        integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+        game: { id: 'e2e-sim', name: 'Test Game' },
+        capabilities: { events: ['player.died'], effects: [] },
+      }),
+    );
+    const started = Date.now();
+    const caption = overlay.locator('.live-caption');
+    const captions: string[] = [];
+    let last = '';
+    const watch = setInterval(async () => {
+      const text = (await caption.textContent({ timeout: 150 }).catch(() => null)) ?? '';
+      if (text && last !== text) captions.push(`${Date.now() - started} ms ${text}`);
+      last = text;
+    }, 300);
+    try {
+      await expect
+        .poll(() => logs.some((l) => l.includes('wake word heard')), { timeout: 60_000 })
+        .toBe(true);
+      await expect(overlay.locator('.live-caption')).toContainText(/حوت|الحوت/, {
+        timeout: 30_000,
+      });
+      console.log(`Arabic wake word → answer in ${Date.now() - started} ms`);
+    } finally {
+      clearInterval(watch);
+      console.log(`captions:\n  ${captions.slice(-6).join('\n  ')}`);
+      console.log(`overlay log:\n  ${logs.filter((l) => /live|wake/i.test(l)).join('\n  ')}`);
+      console.log(
+        `caption: ${await overlay
+          .locator('.live-caption')
+          .textContent()
+          .catch(() => '')}`,
+      );
+    }
     game.close();
   } finally {
     await app.close();

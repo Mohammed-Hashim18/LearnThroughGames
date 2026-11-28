@@ -7,6 +7,7 @@ import type {
   HubToClient,
   LessonMessage,
 } from '@game-learning/protocol';
+import { pcm16ToBase64 } from './audio.ts';
 import type { LinkEvents, LiveLink, ToolCall, ToolResult } from './link.ts';
 import type { PromptOptions } from './prompt.ts';
 import { answerText, TOOL, toolAnswer } from './tools.ts';
@@ -42,6 +43,8 @@ export interface ConductorOptions {
   speakFacts: boolean;
   /** The game keeps running (no pause): shorter talk. */
   keepPlaying: boolean;
+  /** The pack's language, until a question or lesson says otherwise (default English). */
+  language?: string;
   /** Audio, voice and captions for the screen. */
   media?: Pick<LinkEvents, 'onAudio' | 'onSpeak' | 'onInterrupted'>;
   onState?(state: LiveState): void;
@@ -81,6 +84,7 @@ export class LiveConductor {
   #link: LiveLink | undefined;
   #connecting = false;
   #pending: string[] = [];
+  #pendingAudio: string[] = [];
   #prompt: PromptOptions = { language: 'en' };
   #question: OpenQuestion | undefined;
   #lesson: LessonMessage | undefined;
@@ -105,6 +109,7 @@ export class LiveConductor {
   constructor(options: ConductorOptions) {
     this.#o = options;
     this.#t = options.timers ?? defaultTimers;
+    if (options.language) this.#prompt = { language: options.language };
   }
 
   get state(): LiveState {
@@ -153,7 +158,28 @@ export class LiveConductor {
 
   /** Audio from the microphone (16 kHz PCM16, base64). */
   sendAudio(pcm16Base64: string): void {
-    this.#link?.sendAudio(pcm16Base64);
+    if (this.#link) {
+      this.#link.sendAudio(pcm16Base64);
+      return;
+    }
+    // Connecting: keep the last few seconds so nothing the player says is lost.
+    if (!this.#connecting) return;
+    this.#pendingAudio.push(pcm16Base64);
+    if (this.#pendingAudio.length > 200) this.#pendingAudio.shift();
+  }
+
+  /**
+   * The player called the companion (wake word heard on the PC) and this is what they said, as
+   * audio: the live model hears their own words (much better than the PC's quick transcript,
+   * especially in Arabic). More audio follows from the microphone.
+   */
+  callWithVoice(pcm: Int16Array): void {
+    if (this.#disposed) return;
+    this.#ensureLink(true);
+    this.#touch();
+    for (let i = 0; i < pcm.length; i += 640) {
+      this.sendAudio(pcm16ToBase64(pcm.subarray(i, i + 640)));
+    }
   }
 
   /** A message from the hub. */
@@ -496,10 +522,12 @@ export class LiveConductor {
           }
           this.#link = opened;
           for (const text of this.#pending.splice(0)) opened.sendText(text);
+          for (const chunk of this.#pendingAudio.splice(0)) opened.sendAudio(chunk);
         },
         (error: unknown) => {
           this.#connecting = false;
           this.#pending = [];
+          this.#pendingAudio = [];
           this.#failedAt = this.#t.now();
           const reason = error instanceof Error ? error.message : String(error);
           this.#o.log?.(`live: could not connect: ${reason}`);

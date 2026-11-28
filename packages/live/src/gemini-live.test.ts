@@ -83,12 +83,16 @@ describe('GeminiLiveLink', () => {
     s.onopen?.({});
     expect(s.sent[0]).toHaveProperty('setup');
     link.sendText('[GAME] hello');
-    link.sendAudio('AAAA'); // dropped: too early
+    link.sendAudio('EARLY'); // kept until the session is set up (e.g. right after the wake word)
     expect(s.sent).toHaveLength(1);
     s.receive({ setupComplete: {} });
     await flush();
     expect(s.sent[1]).toEqual({ realtimeInput: { text: '[GAME] hello' } });
+    expect(s.sent[2]).toEqual({
+      realtimeInput: { audio: { data: 'EARLY', mimeType: 'audio/pcm;rate=16000' } },
+    });
     link.sendAudio('AAAA');
+    s.sent.splice(2, 1);
     expect(s.sent[2]).toEqual({
       realtimeInput: { audio: { data: 'AAAA', mimeType: 'audio/pcm;rate=16000' } },
     });
@@ -241,5 +245,29 @@ describe('mintLiveToken', () => {
           })) as unknown as typeof fetch,
       }),
     ).rejects.toThrow('Gemini token: 400 API key not valid');
+  });
+});
+
+describe('GeminiLiveLink early audio', () => {
+  it('keeps only the last 8 seconds before set-up', async () => {
+    let socket: FakeSocket | undefined;
+    const link = new GeminiLiveLink(
+      {
+        auth: { kind: 'key', key: 'k' },
+        model: 'm',
+        systemInstruction: '',
+        tools: [],
+        openSocket: (u) => (socket = new FakeSocket(u)),
+      },
+      {},
+    );
+    for (let i = 0; i < 250; i++) link.sendAudio(String(i));
+    socket?.receive({ setupComplete: {} });
+    await flush();
+    const audio = (socket?.sent ?? []).filter(
+      (m) => (m as { realtimeInput?: unknown }).realtimeInput,
+    );
+    expect(audio).toHaveLength(200);
+    expect(audio[0]).toMatchObject({ realtimeInput: { audio: { data: '50' } } });
   });
 });
