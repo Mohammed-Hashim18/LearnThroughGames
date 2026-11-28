@@ -61,3 +61,35 @@ describe('reportHtml', () => {
     expect(html).not.toContain('<script');
   });
 });
+
+describe('streak shields in the report', () => {
+  it('keeps the streak on a review day and shows a shield in the calendar', async () => {
+    const now = new Date(2026, 10, 28, 12);
+    const review = ['a', 'b', 'c', 'd', 'e'];
+    const progress = {
+      version: 1 as const,
+      xp: 0,
+      streak: 0,
+      cards: {},
+      days: {
+        '2026-11-26': { asked: 10, right: 9 },
+        '2026-11-27': { asked: 5, right: 5, qotd: 'a', qotdCorrect: true, review },
+        '2026-11-28': { asked: 10, right: 7 },
+      },
+    };
+    const withShields = await packReport(examplePack, progress, {
+      dailyGoal: 10,
+      now,
+      reviewSize: 5,
+    });
+    expect(withShields.daily?.streak).toBe(3);
+    expect(withShields.daily?.calendar.at(-2)).toMatchObject({ day: '2026-11-27', shield: true });
+    const html = reportHtml(withShields, { title: 'P', language: 'en' });
+    expect(html).toContain('🛡');
+    expect(html).toContain('streak shield');
+
+    const without = await packReport(examplePack, progress, { dailyGoal: 10, now });
+    expect(without.daily?.streak).toBe(1);
+    expect(reportHtml(without, { title: 'P', language: 'en' })).not.toContain('🛡');
+  });
+});

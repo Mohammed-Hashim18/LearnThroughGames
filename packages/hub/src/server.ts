@@ -296,11 +296,16 @@ export class Hub {
   #onClientMessage(peer: Extract<Peer, { role: 'client' }>, raw: unknown) {
     const message = ClientToHub.safeParse(parse(raw));
     if (!message.success) return send(peer.socket, badMessage(message.error.message));
-    this.#dispatch(this.#fromScreen(message.data));
+    const data = message.data;
+    const { engine } = this.#options;
+    // The daily review is between one screen and the hub: replies go to that screen only.
+    if (data.type === 'daily.ask') return this.#dispatch(engine.handleDailyAsk(), peer);
+    if (data.type === 'daily.answer') return this.#dispatch(engine.handleDailyAnswer(data), peer);
+    this.#dispatch(this.#fromScreen(data));
   }
 
   /** Answers, dismissals and "lesson read" from any screen (a client or a game's own UI). */
-  #fromScreen(data: ClientToHub): Outbound[] {
+  #fromScreen(data: Exclude<ClientToHub, { type: 'daily.ask' | 'daily.answer' }>): Outbound[] {
     const { engine } = this.#options;
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
@@ -318,9 +323,15 @@ export class Hub {
     }
   }
 
-  #dispatch(outbound: Outbound[]) {
+  /** Sends what the engine wants sent; `replyTo` gets the replies (the screen that asked). */
+  #dispatch(outbound: Outbound[], replyTo?: Extract<Peer, { role: 'client' }>) {
     for (const item of outbound) {
       const m = item.message;
+      if (item.to === 'reply') {
+        const reply = item.message;
+        if (replyTo) send(replyTo.socket, replyTo.rewrite ? replyTo.rewrite(reply) : reply);
+        continue;
+      }
       if (m.type === 'challenge') this.#log(`hub: question sent: ${m.view.prompt}`);
       if (m.type === 'feedback') this.#log(`hub: answer ${m.correct ? 'right' : 'wrong'}`);
       if (m.type === 'effect')

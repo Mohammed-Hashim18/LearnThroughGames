@@ -26,7 +26,12 @@ afterEach(async () => {
   hub = undefined;
 });
 
-async function startHub(options: { inGameQuestions?: boolean } = {}) {
+async function startHub(
+  options: {
+    inGameQuestions?: boolean;
+    daily?: { xp: number; reviewSize: number; shields: boolean };
+  } = {},
+) {
   const engine = new Engine({
     ...options,
     pack: { id: 'p', title: 'P', language: 'ar' },
@@ -214,6 +219,34 @@ describe('Hub', () => {
     expect(challenge.audioUrl).toBe(`${base}/q1.wav?token=${hub.token}`);
     client.socket.close();
     game.socket.close();
+  });
+});
+
+describe('Hub daily review', () => {
+  it('answers the screen that asked only, and tells every screen the new state', async () => {
+    const h = await startHub({ daily: { xp: 20, reviewSize: 1, shields: true } });
+    const phone = await connect(h, clientHello);
+    await phone.next('welcome');
+    const state = (await phone.next('state')) as Extract<HubToClient, { type: 'state' }>;
+    expect(state.daily).toMatchObject({ answered: false, done: 0, needed: 1, xp: 20 });
+    const other = await connect(h, clientHello);
+    await other.next('welcome');
+    await other.next('state');
+
+    phone.send({ type: 'daily.ask' });
+    const question = (await phone.next('daily.question')) as Extract<
+      HubToClient,
+      { type: 'daily.question' }
+    >;
+    expect(question).toMatchObject({ step: 0, steps: 1, xp: 20 });
+    phone.send({ type: 'daily.answer', id: question.id, answer: { kind: 'boolean', value: true } });
+    const feedback = await phone.next('daily.feedback');
+    expect(feedback).toMatchObject({ correct: true, done: 1, needed: 1 });
+    const after = (await other.next('state')) as Extract<HubToClient, { type: 'state' }>;
+    expect(after.xp).toBe(20);
+    expect(after.daily).toMatchObject({ answered: true, correct: true, done: 1 });
+    await expect(other.next('daily.question')).rejects.toThrow();
+    await expect(other.next('daily.feedback')).rejects.toThrow();
   });
 });
 

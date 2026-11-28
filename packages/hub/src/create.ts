@@ -39,6 +39,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   dailyGoal?: number;
   /** Hints per question (0 = none). */
   hints?: number;
+  /** Question of the day and streak shields (off when absent or false). */
+  daily?: { xp: number; reviewSize: number; shields: boolean } | false;
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -114,6 +116,7 @@ function liveOptions(
     dailyGoal: options.dailyGoal ?? 0,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
+    daily: options.daily ? { ...options.daily } : undefined,
     studyBreak:
       options.studyBreak && options.studyBreak.everyMinutes > 0
         ? {
