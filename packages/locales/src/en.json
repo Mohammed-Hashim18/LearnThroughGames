@@ -53,7 +53,14 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "heldDouble": "Your Shade is holding {reward} for you. Get this one right later to win it back double.",
+    "heldTimes": "Your Shade is holding {reward} for you. Get this one right later to win it back ×{times}.",
+    "redeemed": "Redeemed!",
+    "redeemedLine": "Your Shade gave back what it held, ×{times}.",
+    "redeemChance": "Your Shade holds a reward for this one: win it back ×{times}",
+    "debts": "held",
+    "debtsTitle": "Rewards your Shade is holding for questions to win back"
   },
   "home": {
     "player": "Player",
@@ -157,7 +164,11 @@
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
       "voiceModel": "Speech model",
-      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)"
+      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)",
+      "redemption": "Redemption: a wrong answer holds the reward, a right one later wins it back",
+      "redeemMultiplier": "Win-back multiplier (2 = double)",
+      "maxDebts": "Rewards held at most (the oldest drops)",
+      "redeemMinGapMinutes": "Minutes before a missed question comes back to win back"
     },
     "groups": {
       "play": "How to play",
@@ -206,6 +217,10 @@
     "today": "today",
     "daysInRow": "days in a row",
     "none": "Nothing weak yet. Keep playing!",
+    "debtsHeading": "Open debts",
+    "debtsNote": "Questions you missed. Your Shade holds their reward: get each one right in the game to win it back ×{times}.",
+    "debtHolds": "Holds",
+    "debtWorth": "Win back",
     "status": {
       "strong": "Strong",
       "learning": "Learning",
@@ -291,7 +306,12 @@
     "hint": ["Here's a little hint from me.", "Let me help you a bit."],
     "lesson": ["Let's read this together.", "This part is interesting!"],
     "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"],
-    "factIntro": "Did you know?"
+    "factIntro": "Did you know?",
+    "redeemed": [
+      "Redeemed! You remembered it this time!",
+      "Your Shade gave it back, and more!",
+      "You won it back! I knew you would."
+    ]
   },
   "makePack": {
     "title": "Make a pack from my notes",
