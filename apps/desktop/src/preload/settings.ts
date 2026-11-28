@@ -20,6 +20,7 @@ const bridge: SettingsBridge = {
   liveKeys: () => ipcRenderer.invoke(SETTINGS_IPC.liveKeys),
   saveLiveKey: (kind, key) => ipcRenderer.invoke(SETTINGS_IPC.saveLiveKey, kind, key),
   clearLiveKey: (kind) => ipcRenderer.invoke(SETTINGS_IPC.clearLiveKey, kind),
+  forgetLiveMemory: () => ipcRenderer.invoke(SETTINGS_IPC.forgetLiveMemory),
 };
 
 contextBridge.exposeInMainWorld('gameLearningSettings', bridge);

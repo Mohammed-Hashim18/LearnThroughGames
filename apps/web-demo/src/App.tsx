@@ -22,6 +22,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Game, type Hud, MAX_HEARTS } from './game/game.ts';
 import { VIEW_H, VIEW_W } from './game/level.ts';
 import { render } from './game/render.ts';
+import { LIVE_AGREED_KEY, LiveButton, LiveCaption, LiveConsent } from './live/LiveVoice.tsx';
+import { useDemoLive } from './live/useDemoLive.ts';
 import { type DemoPack, loadPack, type RawPack, toDemoPack } from './packs.ts';
 import { DemoSession } from './session.ts';
 import { LocalStorageProgressStore } from './store.ts';
@@ -75,6 +77,11 @@ export function App() {
   const [xp, setXp] = useState(0);
   const [rightThisRun, setRightThisRun] = useState(0);
   const [banner, setBanner] = useState<string | undefined>();
+  // Live voice (opt-in): on after the visitor agreed once; the agreement panel while asking.
+  const [liveOn, setLiveOn] = useState(false);
+  const [askLive, setAskLive] = useState(false);
+  const liveOnRef = useRef(liveOn);
+  liveOnRef.current = liveOn;
   const text = demoText(lang);
   const rtl = isRtl(lang);
 
@@ -134,10 +141,13 @@ export function App() {
         case 'state':
           setXp(m.xp);
           break;
-        case 'challenge':
+        case 'challenge': {
           game.setPaused(true);
-          setCard({ kind: 'challenge', challenge: m });
+          // With live voice the companion reads the question; the recorded voice stays quiet.
+          const { audioUrl: _recorded, ...silent } = m;
+          setCard({ kind: 'challenge', challenge: liveOnRef.current ? silent : m });
           break;
+        }
         case 'lesson':
           game.setPaused(true);
           setCard({ kind: 'lesson', lesson: m });
@@ -221,6 +231,40 @@ export function App() {
   useEffect(() => {
     if (card) game.setPaused(true);
   }, [card, game]);
+
+  const live = useDemoLive(session, pack, liveOn && playing);
+  // Hands-free with live voice: the answer card closes by itself once the companion has said it.
+  useEffect(() => {
+    if (!liveOn || card?.kind !== 'feedback' || live.view.phase === 'talking') return;
+    const timer = setTimeout(closeCard, 4_000);
+    return () => clearTimeout(timer);
+  }, [liveOn, card, live.view.phase, closeCard]);
+  const agreeLive = () => {
+    try {
+      localStorage.setItem(LIVE_AGREED_KEY, '1');
+    } catch {
+      // asked again next visit
+    }
+    setAskLive(false);
+    setLiveOn(true);
+    // The click is the user gesture browsers want before audio: open a session now.
+    setTimeout(() => live.talk(), 0);
+  };
+  const askForLive = () => {
+    let agreed = false;
+    try {
+      agreed = localStorage.getItem(LIVE_AGREED_KEY) === '1';
+    } catch {
+      // ask
+    }
+    if (agreed) {
+      setLiveOn(true);
+      setTimeout(() => live.talk(), 0);
+    } else {
+      game.setPaused(true);
+      setAskLive(true);
+    }
+  };
 
   const reduceMotion = useMemo(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
@@ -318,6 +362,30 @@ export function App() {
             </div>
           )}
 
+          {playing && (
+            <div className="live-corner">
+              <LiveButton
+                lang={lang}
+                on={liveOn}
+                view={live.view}
+                onAsk={askForLive}
+                onTalk={live.talk}
+                onOff={() => setLiveOn(false)}
+              />
+            </div>
+          )}
+          {playing && liveOn && <LiveCaption lang={lang} view={live.view} rtl={rtl} />}
+          {askLive && (
+            <LiveConsent
+              lang={lang}
+              onAgree={agreeLive}
+              onCancel={() => {
+                setAskLive(false);
+                if (!card) game.setPaused(false);
+              }}
+            />
+          )}
+
           {playing && hud.atBench && !hud.sitting && !card && (
             <div className="sit-hint">
               <ArrowDown size="1em" aria-hidden className="icon" /> {text.sit}
@@ -333,7 +401,7 @@ export function App() {
 
           {buddy.visible && (
             <Companion
-              mood={buddy.mood}
+              mood={liveOn && live.view.phase === 'talking' ? 'talking' : buddy.mood}
               costume="general"
               entrance={buddy.entrance}
               line={buddy.line}

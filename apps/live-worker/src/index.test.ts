@@ -104,4 +104,31 @@ describe('live worker', () => {
     const { ask } = setup({ GEMINI_API_KEY: '' });
     expect((await ask({ install: 'install-aaaa' })).status).toBe(503);
   });
+
+  it('lets the web demo ask from the browser, and no other site', async () => {
+    const { env } = setup();
+    const from = (origin: string, method = 'POST') =>
+      handle(
+        new Request('https://live.example/token', {
+          method,
+          headers: { origin, 'content-type': 'application/json' },
+          ...(method === 'POST' ? { body: JSON.stringify({ install: 'web-12345678' }) } : {}),
+        }),
+        env,
+        {
+          fetch: (async () => new Response('{"name":"auth_tokens/t"}')) as typeof fetch,
+          now: () => NOW,
+        },
+      );
+    const site = 'https://mohammed-hashim18.github.io';
+    const preflight = await from(site, 'OPTIONS');
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(site);
+    const ok = await from(site);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('access-control-allow-origin')).toBe(site);
+    expect((await from('https://evil.example', 'OPTIONS')).status).toBe(403);
+    const other = await from('https://evil.example');
+    expect(other.headers.get('access-control-allow-origin')).toBeNull();
+  });
 });

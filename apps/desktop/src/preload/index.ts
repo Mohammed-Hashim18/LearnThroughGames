@@ -68,8 +68,10 @@ const bridge: OverlayBridge & {
   liveToken: () => ipcRenderer.invoke(IPC.liveToken),
   livePrewarm: () => ipcRenderer.send(IPC.livePrewarm),
   liveLookUp: (topic) => ipcRenderer.invoke(IPC.liveLookUp, topic),
+  liveMemory: () => ipcRenderer.invoke(IPC.liveMemory),
+  saveLiveMemory: (data) => ipcRenderer.send(IPC.saveLiveMemory, data),
   request: (what) => ipcRenderer.send(IPC.request, what),
-  companionVoice: (speaking) => ipcRenderer.send(IPC.companionVoice, speaking),
+  companionVoice: (voice) => ipcRenderer.send(IPC.companionVoice, voice),
   chainStart: (systemInstruction, language) =>
     ipcRenderer.invoke(IPC.chainStart, systemInstruction, language),
   chainStep: (id, input) => ipcRenderer.invoke(IPC.chainStep, id, input),

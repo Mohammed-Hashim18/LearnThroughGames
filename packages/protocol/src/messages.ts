@@ -336,12 +336,15 @@ export const RequestMessage = z.object({
 });
 
 /**
- * Live voice: the companion's voice starts or stops (sent by the screen that plays it). The hub
- * passes it to games, which show the companion talking (its mouth moving).
+ * Live voice: the companion's voice starts or stops, or the microphone opens or closes (sent by
+ * the screen that plays it). The hub passes it to games, which show the companion talking (its
+ * mouth moving), a "listening" sign, and may lower their own sound meanwhile.
  */
 export const CompanionVoiceMessage = z.object({
   type: z.literal('companion.voice'),
   speaking: z.boolean(),
+  /** The microphone is open for the companion (games show a "listening" sign). */
+  listening: z.boolean().optional(),
 });
 
 /** The player pressed the game's talk button (event "voice.talk"): open the microphone now. */

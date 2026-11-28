@@ -483,6 +483,7 @@ const LIVE_OFF: LiveConfig = {
   wakeWords: [],
   teach: false,
   facts: false,
+  memory: false,
   model: '',
   hotkey: '',
 };

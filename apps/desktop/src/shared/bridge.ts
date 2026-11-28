@@ -1,4 +1,4 @@
-import type { ChainInput, ChainOutput, Snippet } from '@game-learning/live';
+import type { ChainInput, ChainOutput, MemoryData, Snippet } from '@game-learning/live';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -24,10 +24,14 @@ export interface OverlayBridge {
   livePrewarm(): void;
   /** Search the studied pack (the companion's look_up tool). */
   liveLookUp(topic: string): Promise<Snippet[]>;
+  /** What the companion remembers between sessions (empty when that setting is off). */
+  liveMemory(): Promise<MemoryData>;
+  /** Saves what it remembers (on this PC). */
+  saveLiveMemory(data: MemoryData): void;
   /** Ask the hub for a question or a lesson now ("quiz me", "teach me something"). */
   request(what: 'question' | 'lesson'): void;
-  /** Live voice: the companion's voice started or stopped (games show it talking). */
-  companionVoice(speaking: boolean): void;
+  /** Live voice: the companion talks, or the microphone is open for it (games show it). */
+  companionVoice(voice: { speaking: boolean; listening: boolean }): void;
   /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
   chainStart(systemInstruction: string, language: string): Promise<string>;
   chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
@@ -48,6 +52,8 @@ export interface LiveConfig {
   wakeWords: string[];
   teach: boolean;
   facts: boolean;
+  /** Remember the player between sessions (notes and old mistakes, on this PC). */
+  memory: boolean;
   model: string;
   /** As shown to the player, e.g. "Ctrl+Shift+V". */
   hotkey: string;
@@ -111,6 +117,8 @@ export const IPC = {
   liveToken: 'gl:live-token',
   livePrewarm: 'gl:live-prewarm',
   liveLookUp: 'gl:live-look-up',
+  liveMemory: 'gl:live-memory',
+  saveLiveMemory: 'gl:live-memory:save',
   request: 'gl:request',
   companionVoice: 'gl:companion-voice',
   chainStart: 'gl:live-chain-start',

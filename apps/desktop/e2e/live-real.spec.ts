@@ -144,9 +144,17 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
     );
     // The game hears when the companion talks (it draws the mouth moving).
     const voice: boolean[] = [];
+    // …and when the microphone is open (it shows a "listening" sign and lowers its sound).
+    const listening: boolean[] = [];
     game.on('message', (raw) => {
-      const m = JSON.parse(String(raw)) as { type: string; speaking?: boolean };
-      if (m.type === 'companion.voice') voice.push(m.speaking === true);
+      const m = JSON.parse(String(raw)) as {
+        type: string;
+        speaking?: boolean;
+        listening?: boolean;
+      };
+      if (m.type !== 'companion.voice') return;
+      voice.push(m.speaking === true);
+      listening.push(m.listening === true);
     });
     const started = Date.now();
     game.send(
@@ -180,6 +188,7 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
     expect(logs.some((l) => /live: answer 1\./.test(l))).toBe(true);
     expect(voice).toContain(true);
     expect(voice).toContain(false);
+    expect(listening).toContain(true);
     // The game's talk button (right stick in Hollow Knight) opens the microphone.
     await expect(caption).not.toContainText('Listening', { timeout: 20_000 });
     game.send(

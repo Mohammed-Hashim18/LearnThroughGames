@@ -14,10 +14,16 @@ export const TOOL = {
   teachMe: 'teach_me',
   myProgress: 'my_progress',
   myMistakes: 'my_mistakes',
+  remember: 'remember',
 } as const;
 
-export function toolDeclarations(): FunctionDeclaration[] {
-  return [
+export interface ToolOptions {
+  /** The companion may keep notes about the player between sessions (the remember tool). */
+  memory?: boolean;
+}
+
+export function toolDeclarations(options: ToolOptions = {}): FunctionDeclaration[] {
+  const tools: FunctionDeclaration[] = [
     {
       name: TOOL.submitAnswer,
       description:
@@ -81,7 +87,7 @@ export function toolDeclarations(): FunctionDeclaration[] {
     {
       name: TOOL.myMistakes,
       description:
-        'The questions the player got wrong in this session, with the right answers ("what did I get wrong?"). Go over them one at a time, kindly and briefly; offer quiz_me to try another.',
+        'The questions the player got wrong (this session, and earlier ones not yet answered right), with the right answers ("what did I get wrong?"). Go over them one at a time, kindly and briefly; offer quiz_me to try another.',
     },
     {
       name: TOOL.lessonDone,
@@ -89,6 +95,20 @@ export function toolDeclarations(): FunctionDeclaration[] {
         'After teaching a lesson: the player is ready for the question about it. Call it when they say they are ready or have no more questions.',
     },
   ];
+  if (options.memory) {
+    tools.push({
+      name: TOOL.remember,
+      description:
+        'Keep a short note about the player for next time, in one short sentence: what they find hard ("mixes up veins and arteries"), what they like ("loves sharks"), the name they want to be called. Use it rarely, only for things worth remembering. Never keep private details (address, school, phone, passwords) or anything they ask you not to keep. Say nothing about saving it.',
+      parameters: {
+        type: 'OBJECT',
+        properties: { note: { type: 'STRING', description: 'The note, one short sentence.' } },
+        required: ['note'],
+      },
+      behavior: 'NON_BLOCKING',
+    });
+  }
+  return tools;
 }
 
 export type ToolAnswer = { ok: true; answer: Answer } | { ok: false; problem: string };

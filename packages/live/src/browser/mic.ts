@@ -1,4 +1,4 @@
-import { floatToPcm16 } from '@game-learning/live';
+import { floatToPcm16 } from '../audio.ts';
 
 /**
  * The microphone for live voice: 16 kHz 16-bit chunks of about 40 ms, with the browser's echo

@@ -2,6 +2,7 @@ import type { Answer, ChallengeMessage, HubToClient } from '@game-learning/proto
 import { describe, expect, it } from 'vitest';
 import { type ConductorOptions, LiveConductor } from './conductor.ts';
 import type { LinkEvents, LiveLink, ToolResult } from './link.ts';
+import { CompanionMemory } from './memory.ts';
 import type { PromptOptions } from './prompt.ts';
 
 class FakeTimers {
@@ -604,5 +605,61 @@ describe('LiveConductor stalls', () => {
     link.events.onAudio?.('AA', 24000);
     timers.advance(2000);
     expect(link.texts.filter((t) => t.includes('Answer them now'))).toHaveLength(1);
+  });
+});
+
+describe('LiveConductor memory', () => {
+  it('puts what it remembers in the prompt and keeps notes the model saves, silently', async () => {
+    const memory = new CompanionMemory();
+    memory.note('Loves sharks');
+    const { conductor, links, prompts } = setup({ memory });
+    conductor.hub(challenge());
+    await flush();
+    expect(prompts[0]?.memory?.join(' ')).toContain('Loves sharks');
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({
+      id: 'r',
+      name: 'remember',
+      args: { note: 'Mixes up lungs and heart' },
+    });
+    expect(memory.data.notes.map((n) => n.text)).toContain('Mixes up lungs and heart');
+    expect(link.results.at(-1)).toMatchObject({
+      id: 'r',
+      response: { ok: true },
+      scheduling: 'SILENT',
+    });
+  });
+
+  it('remembers wrong answers until they are answered right, and lists earlier ones', async () => {
+    const memory = new CompanionMemory();
+    memory.mistake('What do plants need?', 'Sunlight');
+    const { conductor, links } = setup({ memory });
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(false));
+    expect(memory.data.mistakes.map((m) => m.question)).toEqual([
+      'What do plants need?',
+      'Which organ pumps blood?',
+    ]);
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'm', name: 'my_mistakes', args: {} });
+    const response = link.results.at(-1)?.response as {
+      mistakes: unknown[];
+      fromEarlierSessions?: { question: string }[];
+    };
+    expect(response.mistakes).toHaveLength(1);
+    expect(response.fromEarlierSessions?.map((m) => m.question)).toEqual(['What do plants need?']);
+    conductor.hub(challenge({ id: 'q2' }));
+    conductor.hub(feedback(true, 'q2'));
+    expect(memory.data.mistakes.map((m) => m.question)).toEqual(['What do plants need?']);
+  });
+
+  it('says nothing was kept when memory is off', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'r', name: 'remember', args: { note: 'x' } });
+    expect(link.results.at(-1)).toMatchObject({ response: { ok: false } });
   });
 });

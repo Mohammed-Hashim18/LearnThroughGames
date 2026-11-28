@@ -6,6 +6,9 @@ import type { Settings } from '@game-learning/hub';
 import {
   ChainBrain,
   type ChainInput,
+  type MemoryData,
+  packSnippetsOf,
+  parseMemory,
   type Snippet,
   searchSnippets,
   toolDeclarations,
@@ -31,6 +34,7 @@ export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfi
     wakeWords: wakePhrases(settings.liveVoiceWakeWords),
     teach: settings.liveVoiceTeach,
     facts: settings.liveVoiceFacts,
+    memory: settings.liveVoiceMemory,
     model: settings.liveVoiceModel,
     hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
   };
@@ -40,6 +44,24 @@ export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfi
 export function questionsInGame(settings: Settings): boolean {
   const keepPlaying = liveConfigOf(settings).enabled && settings.liveVoiceMode === 'keep-playing';
   return settings.questionScreen === 'game' && !keepPlaying;
+}
+
+/** What the companion remembers (companion-memory.json in the profile folder). */
+export function readMemory(file: string): MemoryData {
+  try {
+    return parseMemory(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined);
+  } catch {
+    return parseMemory(undefined);
+  }
+}
+
+export function writeMemory(file: string, data: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `${JSON.stringify(parseMemory(data), null, 2)}
+`,
+  );
 }
 
 /** A random id for this install, so the hosted server can share its free minutes fairly. */
@@ -61,22 +83,10 @@ export function installId(file: string): string {
 /** Everything the companion can look up in a pack: lesson sections, key words, facts. */
 export async function packSnippets(packDir: string): Promise<Snippet[]> {
   const pack = new Pack(packDir);
-  const snippets: Snippet[] = [];
-  for (const lesson of await pack.readLessons().catch(() => [])) {
-    for (const section of lesson.sections) {
-      snippets.push({
-        source: section.title ? `${lesson.title} · ${section.title}` : lesson.title,
-        text: section.body,
-      });
-    }
-    for (const word of lesson.keyWords) {
-      snippets.push({ source: lesson.title, text: `${word.term}: ${word.meaning}` });
-    }
-  }
-  for (const fact of await pack.readFacts().catch(() => [])) {
-    snippets.push({ source: 'Fact', text: fact.statement });
-  }
-  return snippets;
+  return packSnippetsOf({
+    lessons: await pack.readLessons().catch(() => []),
+    facts: await pack.readFacts().catch(() => []),
+  });
 }
 
 export interface LiveDeps {
@@ -213,7 +223,7 @@ export class LiveService {
         apiKey: key,
         model: settings.liveVoiceGroqModel,
         systemInstruction,
-        tools: toolDeclarations(),
+        tools: toolDeclarations({ memory: settings.liveVoiceMemory }),
         language,
         ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
       }),

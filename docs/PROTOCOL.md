@@ -101,7 +101,7 @@ Screens say hello with `"role": "client"` and a `client` object instead of `inte
 Live voice adds three small messages:
 
 - `{"type": "request", "what": "question" | "lesson"}` (screen → hub): the player asked for a question or a lesson now ("quiz me"). Ignored while something is already open.
-- `{"type": "companion.voice", "speaking": true | false}` (screen → hub → games): the companion's voice started or stopped. Games that draw the companion show it talking.
+- `{"type": "companion.voice", "speaking": true | false, "listening"?: true | false}` (screen → hub → games): the companion's voice started or stopped, or the microphone opened or closed for it. Games that draw the companion show it talking and a "listening" sign; games may lower their own sound meanwhile (setting `liveVoiceDuck`).
 - `{"type": "talk"}` (hub → screens): the game's talk button was pressed (event `voice.talk`).
 
 ## 6. Surfaces and other devices

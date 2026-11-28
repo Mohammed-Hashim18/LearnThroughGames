@@ -1,5 +1,6 @@
 import {
   ChainLink,
+  CompanionMemory,
   GeminiLiveLink,
   LiveConductor,
   type LiveLink,
@@ -11,12 +12,11 @@ import {
   toolDeclarations,
   UtteranceDetector,
 } from '@game-learning/live';
+import { Microphone, VoicePlayer } from '@game-learning/live/browser';
 import type { HubToClient } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LiveConfig, OverlayBridge } from '../../../shared/bridge.ts';
 import { Recognizer } from '../voice/recognizer.ts';
-import { Microphone } from './mic.ts';
-import { VoicePlayer } from './player.ts';
 
 export interface LiveView extends LiveState {
   enabled: boolean;
@@ -58,6 +58,8 @@ export function useLiveVoice(
     | 'liveToken'
     | 'livePrewarm'
     | 'liveLookUp'
+    | 'liveMemory'
+    | 'saveLiveMemory'
     | 'request'
     | 'companionVoice'
     | 'chainStart'
@@ -90,7 +92,27 @@ export function useLiveVoice(
     let language = 'en';
     let lastPhase: LiveState['phase'] = 'off';
     let spokeAt = 0;
+    // What the game was last told (talking, microphone open), sent only when it changes.
+    let toldGame = '';
+    let micOpenForLive = false;
+    const tellGame = () => {
+      const voice = { speaking: lastPhase === 'talking', listening: micOpenForLive };
+      const key = `${voice.speaking}/${voice.listening}`;
+      if (key === toldGame) return;
+      toldGame = key;
+      bridge.companionVoice(voice);
+    };
     const keepPlaying = config.mode === 'keep-playing';
+    // What it remembers between sessions: loaded from this PC, saved back on each change.
+    const memory = config.memory
+      ? new CompanionMemory(undefined, (data) => bridge.saveLiveMemory(data))
+      : undefined;
+    if (memory) {
+      bridge.liveMemory().then(
+        (data) => memory.load(data),
+        (error: unknown) => console.warn('live voice: memory', error),
+      );
+    }
     const live = new LiveConductor({
       connect: async (prompt, events): Promise<LiveLink> => {
         language = prompt.language;
@@ -108,7 +130,7 @@ export function useLiveVoice(
             auth: { kind: 'token', token: token.token },
             model: token.model,
             systemInstruction: instruction,
-            tools: toolDeclarations(),
+            tools: toolDeclarations({ memory: Boolean(memory) }),
           },
           events,
         );
@@ -117,6 +139,7 @@ export function useLiveVoice(
       hint: (id) => bridge.hint(id),
       lessonDone: (id) => bridge.lessonDone(id),
       lookUp: (topic) => bridge.liveLookUp(topic),
+      ...(memory ? { memory } : {}),
       request: (what) => bridge.request(what),
       teachLessons: config.teach,
       speakFacts: config.facts,
@@ -130,11 +153,9 @@ export function useLiveVoice(
       onState: (state) => {
         // The companion just finished talking: the player may answer now.
         if (lastPhase === 'talking' && state.phase !== 'talking') spokeAt = Date.now();
-        // Games draw the companion talking while its voice plays.
-        if ((lastPhase === 'talking') !== (state.phase === 'talking')) {
-          bridge.companionVoice(state.phase === 'talking');
-        }
         lastPhase = state.phase;
+        // Games draw the companion talking while its voice plays.
+        tellGame();
         // While the hotkey window is open, talking (either side) keeps it open.
         const now = Date.now();
         if ((state.phase === 'talking' || state.heard) && now < tapUntil.current) {
@@ -277,6 +298,9 @@ export function useLiveVoice(
       }
       const micOn = Boolean(mic) && route === 'live';
       const wakeListening = Boolean(mic) && route === 'wake';
+      // Games show a "listening" sign and lower their sound while the microphone is open.
+      micOpenForLive = micOn;
+      tellGame();
       setView((v) =>
         v.micOn === micOn && v.wakeListening === wakeListening ? v : { ...v, micOn, wakeListening },
       );
@@ -285,6 +309,7 @@ export function useLiveVoice(
 
     return () => {
       clearInterval(timer);
+      if (toldGame !== 'false/false') bridge.companionVoice({ speaking: false, listening: false });
       unsubscribe();
       live.dispose();
       mic?.close();

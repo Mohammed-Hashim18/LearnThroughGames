@@ -36,6 +36,12 @@ internal sealed class Companion : MonoBehaviour
     private readonly CompanionBrain _brain = new();
     private readonly CompanionFacing _facing = new();
     private readonly CompanionReactions _reactions = new();
+    /// <summary>Live voice: the game's sound lowers and the "Listening…" sign shows (VoiceDuck.cs).</summary>
+    private readonly VoiceDuck _duck = new();
+    private GUIStyle? _signText;
+    private Texture2D? _signBack;
+    private string? _signLabel;
+    private string? _signShaped;
     private readonly Dictionary<string, Texture2D?> _textures = new();
     private readonly Dictionary<string, Sprite?> _sprites = new();
     private bool _artLoaded;
@@ -130,6 +136,7 @@ internal sealed class Companion : MonoBehaviour
             _brain.Language = Language();
             while (_hub.TryDequeueCompanion(out var message)) Handle(message, now);
             ListenForTalkButton();
+            DuckGameSound(now);
             _place = CompanionPlaces.Parse((string?)_hub.Settings?["companionPlace"]);
             var wanted = Wanted && !_failed;
             var heroInWorld = wanted && HeroInWorld();
@@ -170,6 +177,20 @@ internal sealed class Companion : MonoBehaviour
         if (_hub == null || !LiveVoiceOn) return;
         var device = InControl.InputManager.ActiveDevice;
         if (device != null && device.RightStickButton.WasPressed) _hub.SendEvent("voice.talk");
+    }
+
+    /// <summary>
+    /// Live voice: fades the game's sound down while the companion talks or listens (setting
+    /// liveVoiceDuck, percent) and back afterwards. Off, disconnected or no news: back to normal.
+    /// </summary>
+    private void DuckGameSound(float now)
+    {
+        var enabled = _hub != null && _hub.IsConnected && LiveVoiceOn;
+        if (!enabled) _duck.Reset();
+        var setting = _hub?.Settings?["liveVoiceDuck"];
+        object? percent = setting != null && setting.Type is JTokenType.Integer or JTokenType.Float ? (double)setting : null;
+        var next = _duck.Step(AudioListener.volume, now, Time.unscaledDeltaTime, VoiceDuck.Factor(percent), enabled);
+        if (next.HasValue) AudioListener.volume = next.Value;
     }
 
     private bool LiveVoiceOn =>
@@ -214,7 +235,9 @@ internal sealed class Companion : MonoBehaviour
                 _brain.BreakStarted(now);
                 break;
             case "companion.voice":
-                _brain.VoiceSpeaking((bool?)message["speaking"] ?? false, now);
+                var speaking = (bool?)message["speaking"] ?? false;
+                _brain.VoiceSpeaking(speaking, now);
+                _duck.Voice(speaking, (bool?)message["listening"], now);
                 break;
         }
     }
@@ -705,6 +728,16 @@ internal sealed class Companion : MonoBehaviour
 
     private void OnGUI()
     {
+        // The sign shows even when the companion cannot be seen (hidden, a question card up).
+        try
+        {
+            GUI.depth = Depth;
+            if (_hub != null && _hub.IsConnected && LiveVoiceOn && _duck.ShowListening(Now)) DrawListeningSign(Scale);
+        }
+        catch (Exception e)
+        {
+            Fail(e);
+        }
         if (!_visible || !_placed || _failed) return;
         try
         {
@@ -728,6 +761,51 @@ internal sealed class Companion : MonoBehaviour
         {
             Fail(e);
         }
+    }
+
+    /// <summary>Live voice: a small dark pill at the top centre, a red dot and "Listening…".</summary>
+    private void DrawListeningSign(float scale)
+    {
+        var size = Mathf.Max(12, Mathf.RoundToInt(22 * scale));
+        if (_signText == null || _signText.fontSize != size)
+        {
+            _signText = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = size,
+                wordWrap = false,
+                richText = false,
+                alignment = TextAnchor.MiddleLeft,
+                clipping = TextClipping.Overflow,
+            };
+            _signText.normal.textColor = Color.white;
+        }
+        if (_signBack == null) _signBack = Solid(new Color(0.04f, 0.05f, 0.09f, 0.78f));
+        var label = VoiceDuck.ListeningLabel(_brain.Language);
+        if (label != _signLabel)
+        {
+            _signLabel = label;
+            _signShaped = ArabicText.HasArabic(label) ? ArabicText.Visual(ArabicText.Shape(label)) : label;
+        }
+        var text = _signShaped ?? label;
+        var dot = "●";
+        var dotWidth = _signText.CalcSize(new GUIContent(dot)).x;
+        var textWidth = _signText.CalcSize(new GUIContent(text)).x;
+        var pad = 12f * scale;
+        var gap = 6f * scale;
+        var height = _signText.lineHeight + 10f * scale;
+        var width = pad + dotWidth + gap + textWidth + pad;
+        var x = (Screen.width - width) / 2f;
+        var y = 16f * scale;
+        GUI.DrawTexture(new Rect(x, y, width, height), _signBack);
+        var colorBefore = GUI.color;
+        var rtl = _brain.Language == "ar";
+        var dotX = rtl ? x + width - pad - dotWidth : x + pad;
+        var textX = rtl ? x + pad : x + pad + dotWidth + gap;
+        // A slow pulse on the dot, like a recording light.
+        GUI.color = new Color(1f, 0.32f, 0.3f, 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Now * 3f)));
+        GUI.Label(new Rect(dotX, y, dotWidth + 2f, height), dot, _signText);
+        GUI.color = colorBefore;
+        GUI.Label(new Rect(textX, y, textWidth + 2f, height), text, _signText);
     }
 
     /// <summary>The fallback: the companion drawn on the screen (always on top of the game).</summary>
@@ -884,6 +962,8 @@ internal sealed class Companion : MonoBehaviour
 
     private void OnDestroy()
     {
+        var volume = _duck.Restore();
+        if (volume.HasValue) AudioListener.volume = volume.Value;
         if (_root != null) Destroy(_root);
         if (_effects != null) Destroy(_effects);
     }

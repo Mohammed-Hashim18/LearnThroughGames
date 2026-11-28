@@ -70,7 +70,14 @@ import WebSocket from 'ws';
 import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
-import { installId, LiveService, liveConfigOf, questionsInGame } from './live.ts';
+import {
+  installId,
+  LiveService,
+  liveConfigOf,
+  questionsInGame,
+  readMemory,
+  writeMemory,
+} from './live.ts';
 import { KeyStore } from './make-pack/key-store.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
@@ -647,6 +654,12 @@ function registerSettingsHandlers() {
     liveKeyStore(kind).save(String(key)),
   );
   handleGuarded(SETTINGS_IPC.clearLiveKey, (_e, kind: unknown) => liveKeyStore(kind).clear());
+  handleGuarded(SETTINGS_IPC.forgetLiveMemory, () => {
+    writeMemory(memoryFile(), undefined);
+    // The overlay starts over with the empty memory (it would save its copy back otherwise).
+    reloadLive();
+    log('live voice: the companion forgot what it remembered');
+  });
   ipcMain.handle(SETTINGS_IPC.unlock, (_e, pin: string) => {
     unlocked = checkPin(String(pin));
     return unlocked;
@@ -907,9 +920,16 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.hint, (_e, challengeId: string) =>
     socket.send(JSON.stringify({ type: 'hint.request', challengeId })),
   );
-  ipcMain.on(IPC.companionVoice, (_e, speaking: unknown) =>
-    socket.send(JSON.stringify({ type: 'companion.voice', speaking: speaking === true })),
-  );
+  ipcMain.on(IPC.companionVoice, (_e, voice: unknown) => {
+    const v = (voice ?? {}) as { speaking?: unknown; listening?: unknown };
+    socket.send(
+      JSON.stringify({
+        type: 'companion.voice',
+        speaking: v.speaking === true,
+        listening: v.listening === true,
+      }),
+    );
+  });
   ipcMain.on(IPC.request, (_e, what: unknown) => {
     if (what === 'question' || what === 'lesson') {
       socket.send(JSON.stringify({ type: 'request', what }));
@@ -1053,6 +1073,10 @@ const geminiKeys = new KeyStore(join(configDir(), 'gemini-key.bin'), safeStorage
 const groqKeys = new KeyStore(join(configDir(), 'groq-key.bin'), safeStorage, process.env, (env) =>
   env.GROQ_API_KEY ? [env.GROQ_API_KEY] : [],
 );
+/** What the companion remembers about the player, per profile. */
+const memoryFile = () => join(profileDir(), 'companion-memory.json');
+/** Sends the live settings to the overlay again (it starts live voice over). */
+let reloadLive = () => {};
 const live = new LiveService({
   settings: () => currentSettings(),
   geminiKeys,
@@ -1080,6 +1104,14 @@ function setUpLiveIpc(overlay: BrowserWindow) {
   ipcMain.handle(IPC.liveLookUp, (event, topic: unknown) => {
     fromOverlay(event);
     return live.lookUp(String(topic));
+  });
+  ipcMain.handle(IPC.liveMemory, (event) => {
+    fromOverlay(event);
+    return currentSettings().liveVoiceMemory ? readMemory(memoryFile()) : readMemory('');
+  });
+  ipcMain.on(IPC.saveLiveMemory, (event, data: unknown) => {
+    fromOverlay(event);
+    if (currentSettings().liveVoiceMemory) writeMemory(memoryFile(), data);
   });
   ipcMain.on(IPC.livePrewarm, (event) => {
     fromOverlay(event);
@@ -1199,6 +1231,13 @@ app.whenReady().then(async () => {
   overlay.webContents.once('did-finish-load', () => {
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(settings));
     overlay.webContents.send(IPC.liveConfig, liveConfigOf(settings, running.manifest.language));
+    reloadLive = () => {
+      if (overlay.isDestroyed()) return;
+      overlay.webContents.send(
+        IPC.liveConfig,
+        liveConfigOf(currentSettings(), running.manifest.language),
+      );
+    };
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
     if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);

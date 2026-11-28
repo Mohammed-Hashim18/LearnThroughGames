@@ -1,4 +1,4 @@
-import { base64ToPcm16, pcm16ToFloat } from '@game-learning/live';
+import { base64ToPcm16, pcm16ToFloat } from '../audio.ts';
 
 /**
  * Plays the companion's voice as it arrives (Gemini Live sends small PCM chunks), back to back

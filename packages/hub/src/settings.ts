@@ -119,6 +119,16 @@ export const Settings = z.object({
   liveVoiceTeach: z.boolean().default(true),
   /** The companion also says "did you know" facts out loud while you talk. */
   liveVoiceFacts: z.boolean().default(false),
+  /**
+   * The companion remembers you between sessions: short notes it saves (what you find hard,
+   * what you like) and questions you got wrong, kept on this PC only and added to its prompt.
+   */
+  liveVoiceMemory: z.boolean().default(true),
+  /**
+   * The game's sound while the companion listens or talks, in percent (100: unchanged). Games
+   * that support it (Hollow Knight) fade down so the microphone hears you over the game.
+   */
+  liveVoiceDuck: z.number().int().min(0).max(100).default(30),
   /** Gemini Live model (docs/VOICE-LIVE.md has the speed test). */
   liveVoiceModel: z.string().min(1).max(80).default('gemini-3.8-live'),
   /** Groq text model for the "groq" engine. */

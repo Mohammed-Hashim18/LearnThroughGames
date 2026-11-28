@@ -17,6 +17,8 @@ npx wrangler@4 secret put GEMINI_API_KEY       # the key that pays for the free 
 npx wrangler@4 deploy                          # prints https://game-learning-live.<you>.workers.dev
 ```
 
+The web demo asks from the browser: `ALLOWED_ORIGINS` (in `wrangler.toml`) lists the pages that get CORS headers (the GitHub Pages site; `localhost` and `127.0.0.1` on any port always do). Other sites get no CORS headers, so browsers refuse them.
+
 Then set that address as the app's `liveVoiceServer` (Settings → Live voice), or make it the default in `packages/hub/src/settings.ts`.
 
 ## Check it

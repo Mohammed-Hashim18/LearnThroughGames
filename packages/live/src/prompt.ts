@@ -16,6 +16,8 @@ export interface PromptOptions {
   packTitle?: string;
   /** Whether the game keeps running while the companion talks (no pause). */
   keepPlaying?: boolean;
+  /** What the companion remembers from earlier sessions (CompanionMemory.promptLines). */
+  memory?: readonly string[];
 }
 
 /**
@@ -49,6 +51,7 @@ export function systemPrompt(options: PromptOptions): string {
     '- Use only facts you were given or that are common knowledge for a school student. If you are not sure, say so.',
     '',
     'Notes from the game arrive as text that starts with [GAME]. They tell you what happens (a question opened, the player answered with the buttons, a lesson to teach). They are not the player talking. Follow what they ask.',
+    ...(options.memory && options.memory.length > 0 ? ['', ...options.memory] : []),
   ]
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')
     .join('\n');

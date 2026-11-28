@@ -19,5 +19,7 @@ SESSIONS_PER_IP = "60"
 SESSIONS_TOTAL = "300"
 # Longest session in minutes (each token opens one session).
 SESSION_MINUTES = "10"
+# Web pages that may ask from the browser (the web demo on GitHub Pages; localhost always may).
+ALLOWED_ORIGINS = "https://mohammed-hashim18.github.io"
 
 # The Gemini key is a secret, never in this file:  npx wrangler@4 secret put GEMINI_API_KEY

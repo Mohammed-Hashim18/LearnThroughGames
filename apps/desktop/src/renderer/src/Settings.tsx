@@ -73,6 +73,8 @@ const FIELD_GROUP: Record<string, string> = {
   liveVoiceWakeWords: 'live',
   liveVoiceTeach: 'live',
   liveVoiceFacts: 'live',
+  liveVoiceMemory: 'live',
+  liveVoiceDuck: 'live',
   liveVoiceModel: 'live',
   liveVoiceGroqModel: 'live',
   liveVoiceServer: 'live',
@@ -380,6 +382,7 @@ export function SettingsApp() {
             <p>{text.live.consentIntro}</p>
             <ul>
               <li>{text.live.consentSends}</li>
+              <li>{text.live.consentMemory}</li>
               <li>{text.live.consentTo}</li>
               <li>{text.live.consentMic}</li>
               <li>{text.live.consentChild}</li>
@@ -504,6 +507,28 @@ function LiveKeys(props: { lang: Lang }) {
           {problem === kind && <span className="changed">{text.badKey}</span>}
         </div>
       ))}
+      <LiveMemory lang={props.lang} />
+    </div>
+  );
+}
+
+/** What the companion remembers about the player: one button forgets it all. */
+function LiveMemory(props: { lang: Lang }) {
+  const text = TEXT[props.lang].live;
+  const [done, setDone] = useState(false);
+  return (
+    <div className="field">
+      <span className="label">{text.memory}</span>
+      <p className="note">{text.memoryNote}</p>
+      <span className="row">
+        <button
+          type="button"
+          disabled={done}
+          onClick={() => void api.forgetLiveMemory().then(() => setDone(true))}
+        >
+          {done ? text.forgotten : text.forget}
+        </button>
+      </span>
     </div>
   );
 }

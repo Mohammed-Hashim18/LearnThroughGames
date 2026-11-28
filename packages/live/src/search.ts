@@ -55,3 +55,31 @@ export function searchSnippets(snippets: readonly Snippet[], query: string, limi
     .slice(0, limit)
     .map((r) => r.snippet);
 }
+
+/** The parts of a pack's lessons and facts that look_up searches. */
+export interface SnippetSource {
+  lessons: {
+    title: string;
+    sections: { title?: string | undefined; body: string }[];
+    keyWords?: { term: string; meaning: string }[];
+  }[];
+  facts: { statement: string }[];
+}
+
+/** Lesson sections, key words and facts as search snippets. */
+export function packSnippetsOf(pack: SnippetSource): Snippet[] {
+  const snippets: Snippet[] = [];
+  for (const lesson of pack.lessons) {
+    for (const section of lesson.sections) {
+      snippets.push({
+        source: section.title ? `${lesson.title} · ${section.title}` : lesson.title,
+        text: section.body,
+      });
+    }
+    for (const word of lesson.keyWords ?? []) {
+      snippets.push({ source: lesson.title, text: `${word.term}: ${word.meaning}` });
+    }
+  }
+  for (const fact of pack.facts) snippets.push({ source: 'Fact', text: fact.statement });
+  return snippets;
+}

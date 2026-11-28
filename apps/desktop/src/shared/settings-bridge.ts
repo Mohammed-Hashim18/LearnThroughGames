@@ -60,6 +60,8 @@ export interface SettingsBridge {
   /** Saves a key encrypted; refused while locked. Throws when it does not look like a key. */
   saveLiveKey(kind: LiveKeyKind, key: string): Promise<LiveKeySource>;
   clearLiveKey(kind: LiveKeyKind): Promise<void>;
+  /** Forgets what the companion remembers about the player (this profile). */
+  forgetLiveMemory(): Promise<void>;
 }
 
 export type LiveKeyKind = 'gemini' | 'groq';
@@ -83,4 +85,5 @@ export const SETTINGS_IPC = {
   liveKeys: 'gl:live-keys',
   saveLiveKey: 'gl:live-keys:save',
   clearLiveKey: 'gl:live-keys:clear',
+  forgetLiveMemory: 'gl:live-memory:forget',
 } as const;

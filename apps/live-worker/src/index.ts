@@ -4,6 +4,7 @@ import { mintLiveToken } from '@game-learning/live/token';
  * Free live-voice minutes. The app (main process) asks POST /token with its install id; the
  * Worker checks the daily limits and mints a short-lived Gemini Live token with its own key.
  * The player's voice never passes through here: the overlay connects to Google with the token.
+ * The web demo asks too, from the browser: only the site's own origins get CORS headers.
  */
 
 /** The part of Cloudflare KV this Worker uses. */
@@ -20,11 +21,43 @@ export interface Env {
   SESSIONS_PER_IP?: string;
   SESSIONS_TOTAL?: string;
   SESSION_MINUTES?: string;
+  /** Web pages allowed to ask from the browser (comma list of origins). */
+  ALLOWED_ORIGINS?: string;
 }
 
 export interface Deps {
   fetch?: typeof fetch;
   now?: () => number;
+}
+
+const DEFAULT_ORIGINS = 'https://mohammed-hashim18.github.io';
+
+/** Local development (vite dev and preview) on any port. */
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/;
+
+/** CORS headers for an allowed web page; none for others (and for the app, which sends no Origin). */
+function cors(request: Request, env: Env): Record<string, string> {
+  const origin = request.headers.get('origin');
+  if (!origin) return {};
+  const allowed = (env.ALLOWED_ORIGINS ?? DEFAULT_ORIGINS).split(',').map((o) => o.trim());
+  if (!allowed.includes(origin) && !LOCAL.test(origin)) return {};
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'content-type',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+  };
+}
+
+export async function handle(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
+  const headers = cors(request, env);
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: Object.keys(headers).length > 0 ? 204 : 403, headers });
+  }
+  const response = await answer(request, env, deps);
+  for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+  return response;
 }
 
 const json = (status: number, body: unknown) =>
@@ -43,7 +76,7 @@ async function used(kv: KvLike, key: string): Promise<number> {
   return Number((await kv.get(key)) ?? 0) || 0;
 }
 
-export async function handle(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
+async function answer(request: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return json(200, { ok: true });
   if (url.pathname !== '/token') return json(404, { error: 'Not found.' });

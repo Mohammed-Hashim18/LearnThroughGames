@@ -10,6 +10,7 @@ import type {
 } from '@game-learning/protocol';
 import { pcm16ToBase64 } from './audio.ts';
 import type { LinkEvents, LiveLink, ToolCall, ToolResult } from './link.ts';
+import type { CompanionMemory } from './memory.ts';
 import type { PromptOptions } from './prompt.ts';
 import type { Snippet } from './search.ts';
 import { answerText, TOOL, toolAnswer } from './tools.ts';
@@ -43,6 +44,8 @@ export interface ConductorOptions {
   lookUp?(topic: string): Promise<Snippet[]>;
   /** Ask the hub for a question or a lesson now (quiz_me, teach_me). */
   request?(what: 'question' | 'lesson'): void;
+  /** What it remembers between sessions (the remember tool, earlier mistakes). */
+  memory?: CompanionMemory;
   /** Teach bench lessons out loud (a short spoken lesson, then the question). */
   teachLessons: boolean;
   /** Mention "did you know" facts out loud when nothing else is going on. */
@@ -302,8 +305,15 @@ export class LiveConductor {
     if (question?.challenge.id === feedback.challengeId) this.#question = undefined;
     if (question?.challenge.id === feedback.challengeId) {
       this.#answered++;
-      if (feedback.correct) this.#right++;
-      else {
+      const prompt = question.challenge.view.prompt;
+      if (feedback.correct) {
+        this.#right++;
+        this.#o.memory?.right(prompt);
+      } else {
+        this.#o.memory?.mistake(
+          prompt,
+          answerText(feedback.correctAnswer, question.challenge.view),
+        );
         this.#mistakes.push({
           question: question.challenge.view.prompt,
           rightAnswer: answerText(feedback.correctAnswer, question.challenge.view),
@@ -473,13 +483,32 @@ ${lesson.body.slice(0, 4000)}`,
       return;
     }
     if (call.name === TOOL.myMistakes) {
+      const now = new Set(this.#mistakes.map((m) => m.question));
+      const before = (this.#o.memory?.data.mistakes ?? [])
+        .filter((m) => !now.has(m.question))
+        .slice(-5)
+        .map((m) => ({ question: m.question, rightAnswer: m.rightAnswer, day: m.day }));
       this.#reply({
         id: call.id,
         name: call.name,
         response:
-          this.#mistakes.length > 0
-            ? { mistakes: this.#mistakes.slice(-10) }
-            : { mistakes: [], note: 'No mistakes this session: say so happily.' },
+          this.#mistakes.length > 0 || before.length > 0
+            ? {
+                mistakes: this.#mistakes.slice(-10),
+                ...(before.length > 0 ? { fromEarlierSessions: before } : {}),
+              }
+            : { mistakes: [], note: 'No mistakes: say so happily.' },
+      });
+      return;
+    }
+    if (call.name === TOOL.remember) {
+      const note = typeof call.args.note === 'string' ? call.args.note : '';
+      const kept = this.#o.memory?.note(note) ?? false;
+      this.#reply({
+        id: call.id,
+        name: call.name,
+        response: kept ? { ok: true } : { ok: false, note: 'Nothing was kept.' },
+        scheduling: 'SILENT',
       });
       return;
     }
@@ -688,7 +717,9 @@ ${lesson.body.slice(0, 4000)}`,
     };
     let link: LiveLink | undefined;
     Promise.resolve()
-      .then(() => this.#o.connect(this.#prompt, events))
+      .then(() =>
+        this.#o.connect({ ...this.#prompt, memory: this.#o.memory?.promptLines() ?? [] }, events),
+      )
       .then(
         (opened) => {
           link = opened;

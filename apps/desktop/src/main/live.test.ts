@@ -1,9 +1,17 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Settings } from '@game-learning/hub';
 import { describe, expect, it } from 'vitest';
-import { installId, LiveService, liveConfigOf, packSnippets, questionsInGame } from './live.ts';
+import {
+  installId,
+  LiveService,
+  liveConfigOf,
+  packSnippets,
+  questionsInGame,
+  readMemory,
+  writeMemory,
+} from './live.ts';
 import { KeyStore, type SafeStorageLike } from './make-pack/key-store.ts';
 
 const safe: SafeStorageLike = {
@@ -214,5 +222,22 @@ describe('look_up', () => {
     const found = await live.lookUp('rain');
     expect(found.length).toBeGreaterThan(0);
     expect(found.map((s) => s.text).join(' ')).toMatch(/rain/i);
+  });
+});
+
+describe('companion memory file', () => {
+  it('saves and reads what it remembers, and survives a broken or missing file', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'gl-mem-')), 'profile', 'companion-memory.json');
+    expect(readMemory(file)).toEqual({ notes: [], mistakes: [] });
+    writeMemory(file, { notes: [{ text: 'Loves sharks', day: '2026-11-28' }], extra: 1 });
+    expect(readMemory(file).notes).toEqual([{ text: 'Loves sharks', day: '2026-11-28' }]);
+    writeFileSync(file, '{not json');
+    expect(readMemory(file)).toEqual({ notes: [], mistakes: [] });
+  });
+
+  it('is on by default and follows the setting', () => {
+    const on = Settings.parse({ liveVoice: 'hosted', liveVoiceAgreed: true });
+    expect(liveConfigOf(on).memory).toBe(true);
+    expect(liveConfigOf({ ...on, liveVoiceMemory: false }).memory).toBe(false);
   });
 });
