@@ -43,35 +43,45 @@ This is the "Study race" idea from [IDEAS.md](IDEAS.md) (V3, #38), built small: 
 - **Online relay:** `apps/race-relay`, a Cloudflare Worker with one Durable Object per room (WebSocket hibernation API). `POST /rooms` → `{ code }`; `GET /rooms/<code>` upgrades to a WebSocket. No accounts, no storage after the room ends, names only, rate limits per IP, max 4 players, rooms close after 2 h. Default address is a setting (`raceRelayUrl`); not deployed until the maintainer approves.
 - **If the online relay is down**, the app says so and offers "Host on this network instead".
 
+## Online relay
+
+Built as described above, in [`apps/race-relay`](../apps/race-relay/README.md). Where it adds to or differs from the plan:
+
+- `POST /rooms` takes an optional `{ rules }` (a rules patch: the room's defaults; the host can still override them in `race.start`).
+- A room closes 2 h after it was made, **or** 10 minutes after the last player left (or if nobody joins), **or** 10 minutes after the race ended (time to read the standings or start again). Its storage is deleted when it closes, not at the moment of `race.ended`. Everyone gets `race.error` `room-closed` first.
+- Limits: 4 players (room module), 8 open sockets per room, 4 KB per message (`too-big`), 20-message bursts then 5 a second per connection (`rate-limited`, a flood is closed), 10 rooms per IP an hour (`429`).
+- Browsers must come from a page in `ALLOWED_ORIGINS` (empty by default); the app's Node `ws` sends no Origin.
+- The text `ping` gets `pong` without waking the room (keep-alive).
+
 ## Room messages (`race/1`, JSON over WebSocket)
 
 Every message has `type`. Zod schemas live in `packages/protocol/src/race.ts` (exported, JSON Schema generated like the rest).
 
 Player → room:
 
-| type | fields |
-| --- | --- |
-| `race.join` | `protocol: "race/1"`, `code`, `name` (1–20 chars), `game` (integration id or `"none"`), `capabilities: string[]` (effects the player's game can apply), `token?` (to rejoin) |
-| `race.ready` | `ready: boolean` |
-| `race.start` | host only; `rules?` (override defaults) |
-| `race.answer` | `correct: boolean` (the hub's verdict for a normal question) |
-| `race.play` | `card` (card id from hand), `target?` (player id, sabotages only) |
-| `race.defend` | `attackId`, `correct: boolean` |
-| `race.effect` | `attackId` or `boostId`, `status: "applied" \| "rejected" \| "failed"` (from the game's `effect.result`) |
-| `race.leave` | — |
+| type          | fields                                                                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `race.join`   | `protocol: "race/1"`, `code`, `name` (1–20 chars), `game` (integration id or `"none"`), `capabilities: string[]` (effects the player's game can apply), `token?` (to rejoin) |
+| `race.ready`  | `ready: boolean`                                                                                                                                                             |
+| `race.start`  | host only; `rules?` (override defaults)                                                                                                                                      |
+| `race.answer` | `correct: boolean` (the hub's verdict for a normal question)                                                                                                                 |
+| `race.play`   | `card` (card id from hand), `target?` (player id, sabotages only)                                                                                                            |
+| `race.defend` | `attackId`, `correct: boolean`                                                                                                                                               |
+| `race.effect` | `attackId` or `boostId`, `status: "applied" \| "rejected" \| "failed"` (from the game's `effect.result`)                                                                     |
+| `race.leave`  | —                                                                                                                                                                            |
 
 Room → player:
 
-| type | fields |
-| --- | --- |
-| `race.welcome` | `playerId`, `token`, `host: boolean` |
-| `race.state` | `phase: "lobby" \| "racing" \| "ended"`, `rules`, `players: [{ id, name, game, ready, right, answered, hand: number, ward, connected }]`, `endsAt?`, `you: { hand: Card[] }` |
-| `race.card` | `card` (new card in your hand), `reason: "answer" \| "catch-up"` |
-| `race.attack` | `attackId`, `from`, `card`, `defendSeconds` (to the target: ask a defend question now) |
-| `race.apply` | `attackId` or `boostId`, `effect: { name, params }` (to the player whose game should apply it) |
-| `race.event` | feed line for everyone: `{ kind: "played" \| "defended" \| "blocked" \| "applied" \| "fallback" \| "joined" \| "left", from?, to?, card? }` |
-| `race.ended` | `winner?`, `standings: [{ id, name, right, answered, cardsPlayed, defended }]` |
-| `race.error` | `code`, `message` |
+| type           | fields                                                                                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `race.welcome` | `playerId`, `token`, `host: boolean`                                                                                                                                         |
+| `race.state`   | `phase: "lobby" \| "racing" \| "ended"`, `rules`, `players: [{ id, name, game, ready, right, answered, hand: number, ward, connected }]`, `endsAt?`, `you: { hand: Card[] }` |
+| `race.card`    | `card` (new card in your hand), `reason: "answer" \| "catch-up"`                                                                                                             |
+| `race.attack`  | `attackId`, `from`, `card`, `defendSeconds` (to the target: ask a defend question now)                                                                                       |
+| `race.apply`   | `attackId` or `boostId`, `effect: { name, params }` (to the player whose game should apply it)                                                                               |
+| `race.event`   | feed line for everyone: `{ kind: "played" \| "defended" \| "blocked" \| "applied" \| "fallback" \| "joined" \| "left", from?, to?, card? }`                                  |
+| `race.ended`   | `winner?`, `standings: [{ id, name, right, answered, cardsPlayed, defended }]`                                                                                               |
+| `race.error`   | `code`, `message`                                                                                                                                                            |
 
 Card: `{ id, kind: "geo" | "mask" | "soul" | "ward" | "darkness" | "soul-drain" | "heavy-feet" }`.
 
