@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Hollow Knight: study race effects** (mod): `hollow-knight:darkness` (a vignette around the Knight, never black), `hollow-knight:soul.drain` and `hollow-knight:slow` (run speed only), plus a `message.show` banner ("Sara sent Darkness!", Arabic shaped) and a small race bar (`hollow-knight:race.status`). Game time, extend instead of stack, at most 15 s, never kill, never touch the save; rejected with a reason in menus, cutscenes, transitions, dreams or when the Knight cannot move. Other effects now answer `rejected` instead of `failed` when the Knight is not in the world.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
