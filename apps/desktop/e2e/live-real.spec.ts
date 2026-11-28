@@ -19,6 +19,8 @@ test.skip(process.env.GL_LIVE_REAL !== '1', 'set GL_LIVE_REAL=1 to talk to the r
 
 const appDir = resolve(import.meta.dirname, '..');
 const examplePack = resolve(appDir, '../../content/examples/solar-system');
+/** A pack with lessons (made from notes), for the bench lesson. */
+const lessonPack = resolve(appDir, '../../content/examples/notes-sample');
 
 function loadEnv() {
   const file = resolve(appDir, '../../.env');
@@ -171,6 +173,104 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
     // It talks about the grade afterwards.
     await new Promise((r) => setTimeout(r, 4000));
     console.log(`after: ${(await caption.textContent().catch(() => '')) ?? ''}`);
+    game.close();
+  } finally {
+    await app.close();
+  }
+});
+
+test('at a bench it teaches the lesson out loud, then asks about it when the player is ready', async () => {
+  test.setTimeout(3 * 60_000);
+  loadEnv();
+  const home = mkdtempSync(join(tmpdir(), 'gl-live-lesson-'));
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({
+      preset: 'gentle',
+      questionScreen: 'overlay',
+      cooldownSeconds: 0,
+      askAtBench: true,
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceTeach: true,
+      liveVoiceModel: process.env.GL_LIVE_MODEL ?? 'gemini-3.1-flash-live-preview',
+    }),
+  );
+  // The lesson takes about 20 seconds; the player answers after it.
+  const wav = speakAfter(
+    home,
+    Number(process.env.GL_LIVE_PAUSE ?? 24),
+    'Okay, I am ready for the question.',
+  );
+  const app = await electron.launch({
+    args: [
+      appDir,
+      `--user-data-dir=${join(home, 'electron')}`,
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${wav}%noloop`,
+    ],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: lessonPack },
+  });
+  try {
+    let overlay: Page | undefined;
+    for (let i = 0; i < 100 && !overlay; i++) {
+      for (const page of app.windows()) {
+        if ((await page.title().catch(() => '')) === 'Game Learning overlay') overlay = page;
+      }
+      if (!overlay) await new Promise((r) => setTimeout(r, 200));
+    }
+    if (!overlay) throw new Error('no overlay');
+    const logs: string[] = [];
+    overlay.on('console', (m) => logs.push(m.text()));
+    const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+      port: number;
+      token: string;
+    };
+    const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+    await new Promise((r) => game.once('open', r));
+    game.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: '1',
+        role: 'game',
+        token: discovery.token,
+        integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+        game: { id: 'e2e-sim', name: 'Test Game' },
+        capabilities: { events: ['player.rested'], effects: [] },
+      }),
+    );
+    const started = Date.now();
+    game.send(
+      JSON.stringify({
+        type: 'event',
+        id: 'r1',
+        name: 'player.rested',
+        at: new Date().toISOString(),
+      }),
+    );
+    const card = overlay.locator('.card');
+    const caption = overlay.locator('.live-caption');
+    const captions: string[] = [];
+    let last = '';
+    const watch = setInterval(async () => {
+      const text = (await caption.textContent({ timeout: 150 }).catch(() => null)) ?? '';
+      if (text && last !== text) captions.push(`${Date.now() - started} ms ${text}`);
+      last = text;
+    }, 300);
+    try {
+      // The lesson card (with its Continue button) is on screen while the companion teaches it.
+      const lessonDone = card.locator('.choice.submit');
+      await expect(lessonDone).toBeVisible();
+      // After "I'm ready", the companion ends the lesson and the question replaces it.
+      await expect(lessonDone).toHaveCount(0, { timeout: 90_000 });
+      await expect(card.locator('.prompt')).toBeVisible();
+      console.log(`bench → lesson taught → question in ${Date.now() - started} ms`);
+    } finally {
+      clearInterval(watch);
+      const said = captions.filter((c) => !/Connecting|Listening/.test(c));
+      console.log(`companion (last words of each caption):\n  ${said.slice(-12).join('\n  ')}`);
+      console.log(`overlay log:\n  ${logs.filter((l) => /live/i.test(l)).join('\n  ')}`);
+    }
     game.close();
   } finally {
     await app.close();
