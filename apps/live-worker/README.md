@@ -2,7 +2,7 @@
 
 Players who have no key of their own can still use live voice: the app asks this Worker for a short-lived Gemini Live token, and the Worker mints one with **our** key. The player's voice never passes through the Worker. The overlay connects straight to Google with the token, and each token opens one session of up to 10 minutes.
 
-Limits (per UTC day, set in `wrangler.toml`): 20 sessions per install, 60 per network (IP address), 2000 for everyone together. Only the models in `ALLOWED_MODELS` are handed out.
+Limits (per UTC day, set in `wrangler.toml`): 20 sessions per install, 60 per network (IP address), 300 for everyone together (Cloudflare's free KV allows about 1000 writes a day, 3 per session). Only the models in `ALLOWED_MODELS` are handed out.
 
 ## Deploy (once)
 

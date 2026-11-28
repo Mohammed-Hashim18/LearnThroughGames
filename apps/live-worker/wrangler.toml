@@ -15,7 +15,8 @@ ALLOWED_MODELS = "gemini-3.1-flash-live-preview,gemini-3.8-live"
 # Sessions a day: per install, per network (IP address) and for everyone together.
 SESSIONS_PER_INSTALL = "20"
 SESSIONS_PER_IP = "60"
-SESSIONS_TOTAL = "2000"
+# Cloudflare's free KV allows about 1000 writes a day and each session writes 3 counters.
+SESSIONS_TOTAL = "300"
 # Longest session in minutes (each token opens one session).
 SESSION_MINUTES = "10"
 
