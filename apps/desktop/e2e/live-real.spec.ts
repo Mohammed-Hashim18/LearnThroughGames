@@ -142,6 +142,12 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
         capabilities: { events: ['player.died'], effects: [] },
       }),
     );
+    // The game hears when the companion talks (it draws the mouth moving).
+    const voice: boolean[] = [];
+    game.on('message', (raw) => {
+      const m = JSON.parse(String(raw)) as { type: string; speaking?: boolean };
+      if (m.type === 'companion.voice') voice.push(m.speaking === true);
+    });
     const started = Date.now();
     game.send(
       JSON.stringify({
@@ -172,6 +178,19 @@ test('talk to the companion: it asks, hears the answer, the game grades it', asy
       console.log(`overlay log:\n  ${logs.filter((l) => /live/i.test(l)).join('\n  ')}`);
     }
     expect(logs.some((l) => /live: answer 1\./.test(l))).toBe(true);
+    expect(voice).toContain(true);
+    expect(voice).toContain(false);
+    // The game's talk button (right stick in Hollow Knight) opens the microphone.
+    await expect(caption).not.toContainText('Listening', { timeout: 20_000 });
+    game.send(
+      JSON.stringify({
+        type: 'event',
+        id: 'talk1',
+        name: 'voice.talk',
+        at: new Date().toISOString(),
+      }),
+    );
+    await expect(caption).toContainText('Listening', { timeout: 5_000 });
     // It talks about the grade afterwards.
     await new Promise((r) => setTimeout(r, 4000));
     console.log(`after: ${(await caption.textContent().catch(() => '')) ?? ''}`);

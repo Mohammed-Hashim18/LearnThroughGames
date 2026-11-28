@@ -64,6 +64,8 @@ export interface ConductorOptions {
   followUpMs?: number;
   /** After a failed connection, wait this long before trying again. */
   retryAfterMs?: number;
+  /** The player spoke and nothing came back for this long: nudge the model (default 5 s). */
+  stallMs?: number;
 }
 
 const defaultTimers: Timers = {
@@ -102,6 +104,7 @@ export class LiveConductor {
   readonly #answeredByVoice = new Set<string>();
   #state: LiveState = { phase: 'off', heard: '', said: '' };
   #lastTurnAt = 0;
+  #stallTimer: unknown;
   /** The next words from the companion start a new caption. */
   #freshTurn = true;
   /** What the player said since the companion's last turn ended. */
@@ -555,6 +558,35 @@ ${lesson.body.slice(0, 4000)}`,
 
   // ─── Session ────────────────────────────────────────────────────────────────
 
+  /** The model answered something: no stall. */
+  #replied() {
+    if (this.#stallTimer !== undefined) this.#t.clearTimeout(this.#stallTimer);
+    this.#stallTimer = undefined;
+  }
+
+  /**
+   * Live models sometimes hear the player and then never answer. When the player's words came
+   * in and nothing comes back for a few seconds, pass the words on as a note (once per stall).
+   */
+  #watchForStall() {
+    this.#replied();
+    this.#stallTimer = this.#t.setTimeout(() => {
+      this.#stallTimer = undefined;
+      if (!this.#link || this.#grading) return;
+      const heard = this.#heardSinceTurn.trim();
+      if (!heard) return;
+      this.#o.log?.('live: no reply, nudging the model');
+      const question = this.#question;
+      const id = question?.challenge.id;
+      if (question && id && !this.#reminded.has(id) && !this.#answeredByVoice.has(id)) {
+        this.#remindToSubmit();
+        if (this.#reminded.has(id)) return;
+      }
+      this.#heardSinceTurn = '';
+      this.#link.sendText(`[GAME] The player said: "${heard.slice(0, 200)}". Answer them now.`);
+    }, this.#o.stallMs ?? 5_000);
+  }
+
   /**
    * Models sometimes say "got it, submitting…" and forget the tool call. When the player's words
    * clearly name an answer and the turn ended without submit_answer, remind the model once. The
@@ -603,16 +635,19 @@ ${lesson.body.slice(0, 4000)}`,
     const events: LinkEvents = {
       onReady: () => this.#setState({ phase: 'ready' }),
       onAudio: (data, rate) => {
+        this.#replied();
         if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking' });
         this.#o.media?.onAudio?.(data, rate);
       },
       onSpeak: (text) => {
+        this.#replied();
         this.#setState({ phase: 'talking', said: text });
         this.#o.media?.onSpeak?.(text);
       },
       onInputText: (text) => {
         this.#touch();
         this.#heardSinceTurn += text;
+        this.#watchForStall();
         const heard = this.#state.phase === 'talking' ? text : this.#state.heard + text;
         this.#setState({ heard: heard.slice(-200) });
       },
@@ -622,7 +657,10 @@ ${lesson.body.slice(0, 4000)}`,
         this.#freshTurn = false;
         this.#setState({ said: said.slice(-300) });
       },
-      onToolCall: (call) => this.#onToolCall(call),
+      onToolCall: (call) => {
+        this.#replied();
+        this.#onToolCall(call);
+      },
       onInterrupted: () => {
         this.#o.media?.onInterrupted?.();
         this.#freshTurn = true;

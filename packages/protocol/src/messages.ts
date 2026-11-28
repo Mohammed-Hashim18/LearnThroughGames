@@ -36,6 +36,8 @@ export const StandardEvents = {
    */
   playStarted: 'play.started',
   playStopped: 'play.stopped',
+  /** The player pressed the game's "talk" button (live voice): screens open the microphone. */
+  voiceTalk: 'voice.talk',
 } as const;
 
 /** Effects the hub may ask a game to apply. Games declare which ones they support in "hello". */
@@ -333,6 +335,18 @@ export const RequestMessage = z.object({
   what: z.enum(['question', 'lesson']),
 });
 
+/**
+ * Live voice: the companion's voice starts or stops (sent by the screen that plays it). The hub
+ * passes it to games, which show the companion talking (its mouth moving).
+ */
+export const CompanionVoiceMessage = z.object({
+  type: z.literal('companion.voice'),
+  speaking: z.boolean(),
+});
+
+/** The player pressed the game's talk button (event "voice.talk"): open the microphone now. */
+export const TalkMessage = z.object({ type: z.literal('talk') });
+
 /** The player finished reading a lesson. */
 export const LessonDoneMessage = z.object({ type: z.literal('lesson.done'), lessonId: Id });
 
@@ -402,10 +416,12 @@ export const HubToGame = z.discriminatedUnion('type', [
   StudyBreakMessage,
   HintMessage,
   SettingsMessage,
+  CompanionVoiceMessage,
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
   RequestMessage,
+  CompanionVoiceMessage,
   DismissMessage,
   LessonDoneMessage,
   BreakSkipMessage,
@@ -422,6 +438,7 @@ export const HubToClient = z.discriminatedUnion('type', [
   FactMessage,
   StudyBreakMessage,
   HintMessage,
+  TalkMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;

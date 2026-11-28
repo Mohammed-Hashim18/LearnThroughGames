@@ -26,6 +26,8 @@ export interface OverlayBridge {
   liveLookUp(topic: string): Promise<Snippet[]>;
   /** Ask the hub for a question or a lesson now ("quiz me", "teach me something"). */
   request(what: 'question' | 'lesson'): void;
+  /** Live voice: the companion's voice started or stopped (games show it talking). */
+  companionVoice(speaking: boolean): void;
   /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
   chainStart(systemInstruction: string, language: string): Promise<string>;
   chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
@@ -110,6 +112,7 @@ export const IPC = {
   livePrewarm: 'gl:live-prewarm',
   liveLookUp: 'gl:live-look-up',
   request: 'gl:request',
+  companionVoice: 'gl:companion-voice',
   chainStart: 'gl:live-chain-start',
   chainStep: 'gl:live-chain-step',
   chainEnd: 'gl:live-chain-end',

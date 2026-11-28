@@ -11,6 +11,30 @@ public class CompanionBrainTests
     private static CompanionBrain Brain(string language = "en") => new(_ => 0) { Language = language };
 
     [Fact]
+    public void TalksWhileItsLiveVoicePlays()
+    {
+        var brain = Brain();
+        brain.VoiceSpeaking(true, 10f);
+        brain.Tick(15f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+        brain.VoiceSpeaking(false, 16f);
+        brain.Tick(16.1f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Idle, brain.Mood);
+    }
+
+    [Fact]
+    public void StopsTalkingByItselfWhenTheStopNeverComes()
+    {
+        var brain = Brain();
+        brain.VoiceSpeaking(true, 10f);
+        brain.Tick(50f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+        brain.Tick(71f, questionOnScreen: false);
+        brain.Tick(73f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Idle, brain.Mood);
+    }
+
+    [Fact]
     public void ThinksWhileAQuestionIsOpen()
     {
         var brain = Brain();

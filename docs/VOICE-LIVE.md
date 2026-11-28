@@ -100,10 +100,24 @@ Without the app: `packages/live/bench/conductor-live.ts [en|ar|why]` (conductor 
 5. ✅ Teach along the way: spoken bench lessons; "why?" and hints during questions; the reason after a wrong answer.
 6. ✅ Groq chain (unit-tested; needs a real Groq run).
 
+## Second round (28 Nov, issues #109-#115)
+
+| Issue | What                                                                                                                                                                                                                                      | Real test                                                                                                                                   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| #115  | Arabic in the app                                                                                                                                                                                                                         | Asked in Arabic, heard «أظن أن الجواب هو الخيار الأول», filler «ثواني أشوف النتيجة», graded                                                  |
+| #109  | Faster wake word: checked on the first 1.5 s of speech; on a match the player's own audio goes to the live model (buffered while it connects), not the PC's transcript. Arabic packs use Whisper base (tiny heard «يا رفيق» as «يرى فيه») | «يا رفيق، ما هو أكبر حيوان؟» → «يا هلا! الحوت…»; "hey buddy, which planet is the biggest?" → "Jupiter is…" about 0.6 s after Gemini heard it |
+| #110  | `look_up` (NON_BLOCKING): searches the pack's lessons, key words and facts in the main process while the companion keeps talking                                                                                                          | "what do my notes say about rain?" → look_up("rain")                                                                                        |
+| #111  | Voice menu: `quiz_me`, `teach_me` (a new `request` message to the hub), `my_progress`                                                                                                                                                     | "how am I doing today?" → my_progress; "quiz me" → a question opens                                                                         |
+| #112  | `my_mistakes`: this session's wrong answers with the right answer and why                                                                                                                                                                 | unit tests                                                                                                                                  |
+| #113  | Hollow Knight: right stick (R3) = talk (`voice.talk` → `talk`)                                                                                                                                                                            | e2e with a simulated game event; needs a play-test with a real controller                                                                   |
+| #114  | Mouth moves while the voice plays: overlay companion, and the mod via `companion.voice`                                                                                                                                                   | e2e checks the game receives it; mod unit tests; needs a play-test                                                                          |
+
+**Model change:** `gemini-3.1-flash-live-preview` pretends to check the notes ("let me check… your notes say…") without calling `look_up`, so it made up answers. `gemini-3.8-live` calls tools reliably (it never needed the submit reminder), so it is the default now (about 0.1-0.2 s slower). The Worker hands out 3.8 first.
+
+**Stall watchdog:** once, the model heard the answer and never replied. If the player's words came in and nothing comes back within 5 s, the conductor passes the words on (or reminds it to submit).
+
+All 6 real tests passed in one run (paused answer + talk button + companion voice, bench lesson, English wake word, Arabic answer, Arabic wake word, voice menu).
+
 ## Next ideas (parking lot)
 
-- **Work in the background while talking:** a `look_up` tool marked NON_BLOCKING that searches the pack's lessons and facts while the companion keeps talking ("let me check my notes…"), then uses what it found. Needs a pack search in the main process, and a check of which Live models support NON_BLOCKING.
-- **Controller button to talk** in Hollow Knight (the mod sends a "talk" event; the hub forwards it to the overlay).
-- The companion's mouth moving with its voice (the Talking mood), in the overlay and in the game.
-- Talk without a question open ("quiz me", "explain the last lesson again") as a voice menu.
 - Session resumption across Gemini's 15-minute limit, so long study breaks keep their context.

@@ -129,6 +129,7 @@ internal sealed class Companion : MonoBehaviour
             var now = Now;
             _brain.Language = Language();
             while (_hub.TryDequeueCompanion(out var message)) Handle(message, now);
+            ListenForTalkButton();
             _place = CompanionPlaces.Parse((string?)_hub.Settings?["companionPlace"]);
             var wanted = Wanted && !_failed;
             var heroInWorld = wanted && HeroInWorld();
@@ -159,6 +160,20 @@ internal sealed class Companion : MonoBehaviour
             Fail(e);
         }
     }
+
+    /// <summary>
+    /// Live voice: pressing the right stick (unused in Hollow Knight) works like the app's voice
+    /// hotkey, so a controller player can talk to the companion without the keyboard.
+    /// </summary>
+    private void ListenForTalkButton()
+    {
+        if (_hub == null || !LiveVoiceOn) return;
+        var device = InControl.InputManager.ActiveDevice;
+        if (device != null && device.RightStickButton.WasPressed) _hub.SendEvent("voice.talk");
+    }
+
+    private bool LiveVoiceOn =>
+        (string?)_hub?.Settings?["liveVoice"] is "own-key" or "hosted" && Setting("liveVoiceAgreed", false);
 
     private string? _messageLanguage;
 
@@ -197,6 +212,9 @@ internal sealed class Companion : MonoBehaviour
                 break;
             case "break" when (string?)message["state"] == "started":
                 _brain.BreakStarted(now);
+                break;
+            case "companion.voice":
+                _brain.VoiceSpeaking((bool?)message["speaking"] ?? false, now);
                 break;
         }
     }

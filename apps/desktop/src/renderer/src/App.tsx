@@ -98,12 +98,6 @@ export function App() {
   // The message listener is set up once; it reads the current volume through a ref.
   const soundVolume = useRef(0);
   soundVolume.current = display.soundVolume;
-  const buddy = useCompanion(onHubMessage, {
-    enabled: display.companion,
-    inGame: display.companionInGame,
-    reduceMotion: display.reduceMotion,
-    questionOnScreen: card !== undefined,
-  });
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
   // the way and only reads the question aloud: the game cannot play the pack's audio.
@@ -212,6 +206,13 @@ export function App() {
   const speech = useVoice(voiceConfig, voiceTarget, sendAnswer, onVoiceDownload);
   const playing = state?.games.some((g) => g.playing === true) ?? false;
   const live = useLiveVoice(liveConfig, bridge, playing);
+  const buddy = useCompanion(onHubMessage, {
+    enabled: display.companion,
+    inGame: display.companionInGame,
+    reduceMotion: display.reduceMotion,
+    questionOnScreen: card !== undefined,
+    speaking: live.view.phase === 'talking',
+  });
   const voiceReady =
     (voiceConfig.enabled &&
       voiceTarget.current !== undefined &&

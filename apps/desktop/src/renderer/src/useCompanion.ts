@@ -54,7 +54,14 @@ export function factMs(text: string): number {
  */
 export function useCompanion(
   onMessage: (listener: (message: HubToClient) => void) => () => void,
-  options: { enabled: boolean; inGame: boolean; reduceMotion: boolean; questionOnScreen: boolean },
+  options: {
+    enabled: boolean;
+    inGame: boolean;
+    reduceMotion: boolean;
+    questionOnScreen: boolean;
+    /** Live voice: its voice is playing, so it shows the talking mood (mouth moving). */
+    speaking?: boolean;
+  },
 ): CompanionView {
   const [view, setView] = useState<CompanionView>({
     visible: false,
@@ -214,5 +221,5 @@ export function useCompanion(
     };
   }, [onMessage]);
 
-  return { ...view, visible: shown };
+  return { ...view, visible: shown, ...(options.speaking ? { mood: 'talking' as const } : {}) };
 }

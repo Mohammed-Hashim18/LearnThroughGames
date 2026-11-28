@@ -567,3 +567,42 @@ describe('LiveConductor voice menu', () => {
     });
   });
 });
+
+describe('LiveConductor stalls', () => {
+  it('nudges the model when the player spoke and nothing came back', async () => {
+    const { conductor, links, timers } = setup({ stallMs: 1000 });
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onInputText?.('My answer is the first one.');
+    timers.advance(999);
+    expect(link.texts).toHaveLength(1);
+    timers.advance(2);
+    // It named an answer: the submit reminder.
+    expect(link.texts.at(-1)).toContain('call submit_answer now');
+  });
+
+  it('passes misheard words on for the model to make sense of', async () => {
+    const { conductor, links, timers } = setup({ stallMs: 1000 });
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onInputText?.('My end is the first one.');
+    timers.advance(1001);
+    expect(link.texts.at(-1)).toContain('"My end is the first one.". Answer them now.');
+  });
+
+  it('passes on other words, and not when the model answered', async () => {
+    const { conductor, links, timers } = setup({ stallMs: 1000 });
+    conductor.talk();
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onInputText?.('why is the sky blue');
+    timers.advance(1001);
+    expect(link.texts.at(-1)).toContain('"why is the sky blue". Answer them now.');
+    link.events.onInputText?.('and the sea?');
+    link.events.onAudio?.('AA', 24000);
+    timers.advance(2000);
+    expect(link.texts.filter((t) => t.includes('Answer them now'))).toHaveLength(1);
+  });
+});

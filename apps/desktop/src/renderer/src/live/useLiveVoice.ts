@@ -59,6 +59,7 @@ export function useLiveVoice(
     | 'livePrewarm'
     | 'liveLookUp'
     | 'request'
+    | 'companionVoice'
     | 'chainStart'
     | 'chainStep'
     | 'chainEnd'
@@ -129,6 +130,10 @@ export function useLiveVoice(
       onState: (state) => {
         // The companion just finished talking: the player may answer now.
         if (lastPhase === 'talking' && state.phase !== 'talking') spokeAt = Date.now();
+        // Games draw the companion talking while its voice plays.
+        if ((lastPhase === 'talking') !== (state.phase === 'talking')) {
+          bridge.companionVoice(state.phase === 'talking');
+        }
         lastPhase = state.phase;
         // While the hotkey window is open, talking (either side) keeps it open.
         const now = Date.now();
@@ -141,7 +146,15 @@ export function useLiveVoice(
     });
     conductor.current = live;
     setView((v) => ({ ...v, ...live.state, enabled: true, error: live.state.error }) as LiveView);
-    const unsubscribe = bridge.onMessage((message: HubToClient) => live.hub(message));
+    const unsubscribe = bridge.onMessage((message: HubToClient) => {
+      // The game's talk button (Hollow Knight: right stick press) works like the hotkey.
+      if (message.type === 'talk') {
+        tapUntil.current = Date.now() + TAP_MS;
+        live.talk();
+        return;
+      }
+      live.hub(message);
+    });
 
     // Wake word: speech is cut into short bits and heard on this PC (Whisper tiny); only a bit
     // that starts with the wake phrase opens a session. Nothing is sent before that.

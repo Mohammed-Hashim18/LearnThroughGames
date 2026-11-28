@@ -907,6 +907,9 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.hint, (_e, challengeId: string) =>
     socket.send(JSON.stringify({ type: 'hint.request', challengeId })),
   );
+  ipcMain.on(IPC.companionVoice, (_e, speaking: unknown) =>
+    socket.send(JSON.stringify({ type: 'companion.voice', speaking: speaking === true })),
+  );
   ipcMain.on(IPC.request, (_e, what: unknown) => {
     if (what === 'question' || what === 'lesson') {
       socket.send(JSON.stringify({ type: 'request', what }));

@@ -88,6 +88,13 @@ Turn it on in **Settings → Live voice**:
    - **Always:** everything you say during play goes to the companion. This is online the whole time and uses more of the free minutes. Use it with headphones, or the game's sound will reach the microphone.
 4. **Service:** **Gemini Live** is the fastest. **Groq** uses open models and the Windows voices; it is slower and needs a free Groq key.
 
+**Things to say** (start with "hey buddy" / «يا رفيق» when no question is open):
+
+- "What do my notes say about rain?": it says "let me check my notes…", searches **your own pack** in the background while it talks, then answers in your material's words.
+- "Quiz me" / «اسألني»: a question opens now. "Teach me something" or "explain the last lesson again": a short spoken lesson.
+- "How am I doing?": XP, streak and today's goal. "What did I get wrong?": it goes over this session's mistakes.
+- On a controller in Hollow Knight, press the **right stick** to talk (like Ctrl+Shift+V). The companion's mouth moves while it speaks.
+
 A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.
 
 **Privacy:** live voice is the only feature that sends your voice online, and only after you agree. What goes out and where: [PRIVACY.md](PRIVACY.md).
