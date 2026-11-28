@@ -53,7 +53,19 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "chatSays": "Chat says",
+    "chatConnecting": "Connecting to the chat…",
+    "chatOffline": "Chat is not connected",
+    "chatHow": "Vote in chat: {keys}",
+    "chatDecidesIn": "Chat decides in {seconds} s",
+    "chatRight": "Chat was right!",
+    "chatWrong": "Chat was wrong",
+    "chatNoVotes": "Chat did not vote",
+    "chatDecided": "Chat's answer was sent",
+    "chatScore": "Chat score: {right}/{rounds}",
+    "chatTop": "Top chatters",
+    "chatVotes": "{count} votes"
   },
   "home": {
     "player": "Player",
@@ -157,7 +169,12 @@
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
       "voiceModel": "Speech model",
-      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)"
+      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)",
+      "streamerMode": "Streamer mode: your Twitch chat votes on each question (reads public chat only, posts nothing)",
+      "streamerChannel": "Twitch channel (name or link)",
+      "streamerChatDecides": "Chat decides: when time runs out and you did not answer, chat's top vote is the answer",
+      "streamerTopChatters": "Show the top 3 chatters",
+      "streamerVoteSeconds": "Seconds chat has to vote (chat decides, no time limit)"
     },
     "groups": {
       "play": "How to play",
@@ -167,6 +184,7 @@
       "screen": "Screen and sound",
       "pack": "What to study",
       "more": "More",
+      "streamer": "Streamer mode (Twitch chat)",
       "voice": "Experimental: voice answers (not ready yet)"
     },
     "options": {
