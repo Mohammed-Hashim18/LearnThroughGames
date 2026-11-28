@@ -22,6 +22,7 @@
     "mod:install": "dotnet build integrations/hollow-knight -c Release -p:InstallMod=true",
     "report": "pnpm --filter @game-learning/hub report",
     "import-deck": "pnpm --filter @game-learning/pipeline import-deck",
+    "translate": "pnpm --filter @game-learning/pipeline translate",
     "mod:zip": "dotnet build integrations/hollow-knight -c Release -p:ZipMod=true"
   },
   "devDependencies": {
