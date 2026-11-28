@@ -70,7 +70,7 @@ const bridge: OverlayBridge & {
   liveLookUp: (topic) => ipcRenderer.invoke(IPC.liveLookUp, topic),
   liveMemory: () => ipcRenderer.invoke(IPC.liveMemory),
   saveLiveMemory: (data) => ipcRenderer.send(IPC.saveLiveMemory, data),
-  request: (what) => ipcRenderer.send(IPC.request, what),
+  request: (what, prompt) => ipcRenderer.send(IPC.request, what, prompt),
   companionVoice: (voice) => ipcRenderer.send(IPC.companionVoice, voice),
   chainStart: (systemInstruction, language) =>
     ipcRenderer.invoke(IPC.chainStart, systemInstruction, language),

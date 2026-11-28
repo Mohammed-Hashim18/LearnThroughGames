@@ -74,6 +74,7 @@ const FIELD_GROUP: Record<string, string> = {
   liveVoiceTeach: 'live',
   liveVoiceFacts: 'live',
   liveVoiceMemory: 'live',
+  liveVoiceReact: 'live',
   liveVoiceDuck: 'live',
   liveVoiceModel: 'live',
   liveVoiceGroqModel: 'live',
@@ -371,6 +372,7 @@ export function SettingsApp() {
               onChange={(v) => setField(key, v)}
             />
           ))}
+          {group === 'live' && values.liveVoice === 'hosted' && <LiveFreeLeft lang={lang} />}
           {group === 'live' && <LiveKeys lang={lang} />}
         </section>
       ))}
@@ -509,6 +511,23 @@ function LiveKeys(props: { lang: Lang }) {
       ))}
       <LiveMemory lang={props.lang} />
     </div>
+  );
+}
+
+/** Our free minutes: how many sessions are left today (asked from the server, none used). */
+function LiveFreeLeft(props: { lang: Lang }) {
+  const text = TEXT[props.lang].live;
+  const [left, setLeft] = useState<{ left: number; perDay: number } | null>();
+  useEffect(() => {
+    void api.liveSessionsLeft().then((l) => setLeft(l ?? null));
+  }, []);
+  if (left === undefined) return null;
+  return (
+    <p className="note" data-testid="live-left">
+      {left === null
+        ? text.leftUnknown
+        : text.left.replace('{left}', String(left.left)).replace('{perDay}', String(left.perDay))}
+    </p>
   );
 }
 

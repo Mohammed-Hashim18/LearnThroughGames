@@ -43,4 +43,3 @@ export function speakAfter(seconds: number, sentence: string): string {
   writeFileSync(file, Buffer.concat([header, pcm]));
   return file;
 }
-

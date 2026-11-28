@@ -68,6 +68,17 @@ const HELLO_TIMEOUT_MS = 5_000;
  * The hub: accepts games and screens over WebSocket and runs the engine.
  * It is platform-neutral: a "screen" can be a PC overlay, a phone page, or a game's own UI.
  */
+/** Game events passed on to screens as "moment" messages (docs/PROTOCOL.md). */
+const MOMENTS = new Set([
+  'player.died',
+  'player.rested',
+  'boss.started',
+  'boss.ended',
+  'area.entered',
+  'play.started',
+  'play.stopped',
+]);
+
 export class Hub {
   readonly token: string;
   readonly #options: HubOptions;
@@ -280,6 +291,14 @@ export class Hub {
       this.#log(`hub: event ${data.name} from ${peer.integrationId}`);
       // Live voice: the game's talk button opens the microphone on the screens.
       if (data.name === 'voice.talk') this.#toClients({ type: 'talk' });
+      // Live voice reacts to a few game moments ("ooh, a boss!").
+      if (MOMENTS.has(data.name)) {
+        this.#toClients({
+          type: 'moment',
+          name: data.name,
+          ...(data.data ? { data: data.data } : {}),
+        });
+      }
       this.#dispatch(engine.handleGameEvent(peer.integrationId, data));
     } else if (data.type === 'settings.set') {
       const ok = this.#options.settingsMenu?.set(data.key, data.value) ?? false;
@@ -316,7 +335,7 @@ export class Hub {
     const { engine } = this.#options;
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
-    if (data.type === 'request') return engine.handleRequest(data.what);
+    if (data.type === 'request') return engine.handleRequest(data.what, data.prompt);
     if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
     if (data.type === 'hint.request') return engine.handleHintRequest(data.challengeId);
     return engine.handleDismiss(data.challengeId);

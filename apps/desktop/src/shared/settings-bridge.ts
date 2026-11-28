@@ -62,6 +62,8 @@ export interface SettingsBridge {
   clearLiveKey(kind: LiveKeyKind): Promise<void>;
   /** Forgets what the companion remembers about the player (this profile). */
   forgetLiveMemory(): Promise<void>;
+  /** Our free minutes: sessions left today (undefined: not hosted, or no answer). */
+  liveSessionsLeft(): Promise<{ left: number; perDay: number } | undefined>;
 }
 
 export type LiveKeyKind = 'gemini' | 'groq';
@@ -86,4 +88,5 @@ export const SETTINGS_IPC = {
   saveLiveKey: 'gl:live-keys:save',
   clearLiveKey: 'gl:live-keys:clear',
   forgetLiveMemory: 'gl:live-memory:forget',
+  liveSessionsLeft: 'gl:live-sessions-left',
 } as const;

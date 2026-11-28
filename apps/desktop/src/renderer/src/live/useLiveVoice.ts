@@ -26,6 +26,8 @@ export interface LiveView extends LiveState {
   micProblem: boolean;
   /** Listening on this PC for the wake word only (nothing is sent). */
   wakeListening: boolean;
+  /** Our free minutes: sessions left today, when the server said. */
+  left?: number;
 }
 
 /** How long the hotkey keeps the microphone open ("keep playing" without headphones). */
@@ -125,6 +127,8 @@ export function useLiveVoice(
           );
         }
         const token = await bridge.liveToken();
+        const left = token.sessionsLeftToday;
+        if (left !== undefined) setView((v) => ({ ...v, left }));
         return new GeminiLiveLink(
           {
             auth: { kind: 'token', token: token.token },
@@ -140,7 +144,8 @@ export function useLiveVoice(
       lessonDone: (id) => bridge.lessonDone(id),
       lookUp: (topic) => bridge.liveLookUp(topic),
       ...(memory ? { memory } : {}),
-      request: (what) => bridge.request(what),
+      request: (what, prompt) => bridge.request(what, prompt),
+      reactToGame: config.react,
       teachLessons: config.teach,
       speakFacts: config.facts,
       keepPlaying,

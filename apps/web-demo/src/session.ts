@@ -131,8 +131,8 @@ export class DemoSession {
     this.#send(this.engine.handleLessonDone(lessonId));
   }
   /** Live voice: the player asked for a question or a lesson ("quiz me"). */
-  request(what: 'question' | 'lesson') {
-    this.#send(this.engine.handleRequest(what));
+  request(what: 'question' | 'lesson', prompt?: string) {
+    this.#send(this.engine.handleRequest(what, prompt));
   }
   dismiss(challengeId: string) {
     if (this.#open?.type === 'challenge' && this.#open.id === challengeId) this.#open = undefined;
@@ -140,6 +140,10 @@ export class DemoSession {
   }
 
   #event(name: string) {
+    // Live voice may react ("ouch!") when no question comes of it.
+    if (name === 'player.died' || name === 'player.rested') {
+      for (const listener of [...this.#listeners]) listener({ type: 'moment', name });
+    }
     this.#send(
       this.engine.handleGameEvent(INTEGRATION_ID, {
         type: 'event',

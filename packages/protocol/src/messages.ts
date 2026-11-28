@@ -333,6 +333,11 @@ export const BreakSkipMessage = z.object({ type: z.literal('break.skip'), breakI
 export const RequestMessage = z.object({
   type: z.literal('request'),
   what: z.enum(['question', 'lesson']),
+  /**
+   * A question again, by its words (live voice: "quiz me on what I got wrong" picks one the
+   * player missed before). Unknown words: a question as usual.
+   */
+  prompt: z.string().max(500).optional(),
 });
 
 /**
@@ -345,6 +350,17 @@ export const CompanionVoiceMessage = z.object({
   speaking: z.boolean(),
   /** The microphone is open for the companion (games show a "listening" sign). */
   listening: z.boolean().optional(),
+});
+
+/**
+ * Something happened in the game that a screen may react to (live voice: "ooh, a boss!"). The
+ * hub passes on a few game events as they come: player.died, player.rested, boss.started,
+ * boss.ended, area.entered, play.started, play.stopped.
+ */
+export const MomentMessage = z.object({
+  type: z.literal('moment'),
+  name: Name,
+  data: Data.optional(),
 });
 
 /** The player pressed the game's talk button (event "voice.talk"): open the microphone now. */
@@ -442,6 +458,7 @@ export const HubToClient = z.discriminatedUnion('type', [
   StudyBreakMessage,
   HintMessage,
   TalkMessage,
+  MomentMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -466,6 +483,7 @@ export type GameToHub = z.infer<typeof GameToHub>;
 export type HubToGame = z.infer<typeof HubToGame>;
 export type ClientToHub = z.infer<typeof ClientToHub>;
 export type HubToClient = z.infer<typeof HubToClient>;
+export type MomentMessage = z.infer<typeof MomentMessage>;
 export type LessonMessage = z.infer<typeof LessonMessage>;
 export type FactMessage = z.infer<typeof FactMessage>;
 export type StudyBreakMessage = z.infer<typeof StudyBreakMessage>;

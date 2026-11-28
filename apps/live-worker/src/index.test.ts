@@ -131,4 +131,23 @@ describe('live worker', () => {
     const other = await from('https://evil.example');
     expect(other.headers.get('access-control-allow-origin')).toBeNull();
   });
+
+  it('says how many sessions are left today without using one', async () => {
+    const { env, ask, kv } = setup();
+    const left = () =>
+      handle(
+        new Request('https://live.example/left', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
+          body: JSON.stringify({ install: 'install-1234' }),
+        }),
+        env,
+        { now: () => NOW },
+      );
+    expect(await (await left()).json()).toEqual({ sessionsLeftToday: 20, perDay: 20 });
+    await ask({ install: 'install-1234' });
+    const writes = kv.data.size;
+    expect(await (await left()).json()).toEqual({ sessionsLeftToday: 19, perDay: 20 });
+    expect(kv.data.size).toBe(writes);
+  });
 });

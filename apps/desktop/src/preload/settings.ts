@@ -21,6 +21,7 @@ const bridge: SettingsBridge = {
   saveLiveKey: (kind, key) => ipcRenderer.invoke(SETTINGS_IPC.saveLiveKey, kind, key),
   clearLiveKey: (kind) => ipcRenderer.invoke(SETTINGS_IPC.clearLiveKey, kind),
   forgetLiveMemory: () => ipcRenderer.invoke(SETTINGS_IPC.forgetLiveMemory),
+  liveSessionsLeft: () => ipcRenderer.invoke(SETTINGS_IPC.liveSessionsLeft),
 };
 
 contextBridge.exposeInMainWorld('gameLearningSettings', bridge);

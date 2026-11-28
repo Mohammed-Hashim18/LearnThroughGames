@@ -35,6 +35,7 @@ export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfi
     teach: settings.liveVoiceTeach,
     facts: settings.liveVoiceFacts,
     memory: settings.liveVoiceMemory,
+    react: settings.liveVoiceReact,
     model: settings.liveVoiceModel,
     hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
   };
@@ -202,11 +203,41 @@ export class LiveService {
       token?: string;
       model?: string;
       error?: string;
+      sessionsLeftToday?: number;
     };
     if (!response.ok || !data.token) {
       throw new Error(data.error ?? `The free-minutes server said ${response.status}.`);
     }
-    return { token: data.token, model: data.model ?? model };
+    return {
+      token: data.token,
+      model: data.model ?? model,
+      ...(typeof data.sessionsLeftToday === 'number'
+        ? { sessionsLeftToday: data.sessionsLeftToday }
+        : {}),
+    };
+  }
+
+  /** Our free minutes: how many sessions this PC has left today (none used to ask). */
+  async sessionsLeft(): Promise<{ left: number; perDay: number } | undefined> {
+    const settings = this.#d.settings();
+    if (settings.liveVoice !== 'hosted') return undefined;
+    const server = settings.liveVoiceServer.trim().replace(/\/+$/, '');
+    if (!/^https:\/\//.test(server)) return undefined;
+    try {
+      const response = await (this.#d.fetch ?? fetch)(`${server}/left`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ install: this.#d.installId() }),
+      });
+      const data = (await response.json()) as { sessionsLeftToday?: unknown; perDay?: unknown };
+      if (!response.ok || typeof data.sessionsLeftToday !== 'number') return undefined;
+      return {
+        left: data.sessionsLeftToday,
+        perDay: typeof data.perDay === 'number' ? data.perDay : data.sessionsLeftToday,
+      };
+    } catch {
+      return undefined;
+    }
   }
 
   /** Starts a chain (Groq) conversation. */

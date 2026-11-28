@@ -34,6 +34,25 @@ class FakeSocket implements SocketLike {
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe('GeminiLiveLink', () => {
+  it('gives up when the session is not set up in time', async () => {
+    let socket: FakeSocket | undefined;
+    const closed: [string, boolean][] = [];
+    new GeminiLiveLink(
+      {
+        auth: { kind: 'token', token: 't' },
+        model: 'm',
+        systemInstruction: '',
+        tools: [],
+        setupTimeoutMs: 20,
+        openSocket: (u) => (socket = new FakeSocket(u)),
+      },
+      { onClose: (reason, error) => closed.push([reason, error]) },
+    );
+    expect(socket).toBeDefined();
+    await new Promise((r) => setTimeout(r, 40));
+    expect(closed).toEqual([['The voice service did not answer in time.', true]]);
+  });
+
   it('uses the token endpoint for tokens and the key endpoint for keys', () => {
     expect(liveUrl({ kind: 'token', token: 'auth_tokens/abc' })).toContain(
       'v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens%2Fabc',

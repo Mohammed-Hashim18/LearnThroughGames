@@ -28,7 +28,11 @@ Open `ws://127.0.0.1:<port>/`. The first message must be `hello` (within 5 secon
   "protocol": "1",
   "role": "game",
   "token": "<token from hub.json>",
-  "integration": { "id": "hollow-knight", "name": "Hollow Knight mod", "version": "0.1.0" },
+  "integration": {
+    "id": "hollow-knight",
+    "name": "Hollow Knight mod",
+    "version": "0.1.0"
+  },
   "game": { "id": "hollow-knight", "name": "Hollow Knight" },
   "capabilities": {
     "events": ["player.died", "player.rested"],
@@ -75,7 +79,12 @@ Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 The hub may ask the game for a reward:
 
 ```json
-{ "type": "effect", "id": "e-123", "name": "currency.grant", "params": { "amount": 50 } }
+{
+  "type": "effect",
+  "id": "e-123",
+  "name": "currency.grant",
+  "params": { "amount": 50 }
+}
 ```
 
 Apply it **on the game's main thread**, then answer:
@@ -101,6 +110,8 @@ Screens say hello with `"role": "client"` and a `client` object instead of `inte
 Live voice adds three small messages:
 
 - `{"type": "request", "what": "question" | "lesson"}` (screen → hub): the player asked for a question or a lesson now ("quiz me"). Ignored while something is already open.
+- `{"type": "moment", "name": "boss.started", "data"?: {...}}` (hub → screens): a game moment a screen may react to (live voice says a short line). Sent for player.died, player.rested, boss.started, boss.ended, area.entered, play.started and play.stopped.
+- `{"type": "request", "what": "question", "prompt"?: "…"}`: with `prompt`, that question is asked again (found by its words), e.g. a mistake retried by voice.
 - `{"type": "companion.voice", "speaking": true | false, "listening"?: true | false}` (screen → hub → games): the companion's voice started or stopped, or the microphone opened or closed for it. Games that draw the companion show it talking and a "listening" sign; games may lower their own sound meanwhile (setting `liveVoiceDuck`).
 - `{"type": "talk"}` (hub → screens): the game's talk button was pressed (event `voice.talk`).
 

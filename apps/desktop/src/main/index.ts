@@ -654,6 +654,7 @@ function registerSettingsHandlers() {
     liveKeyStore(kind).save(String(key)),
   );
   handleGuarded(SETTINGS_IPC.clearLiveKey, (_e, kind: unknown) => liveKeyStore(kind).clear());
+  ipcMain.handle(SETTINGS_IPC.liveSessionsLeft, () => live.sessionsLeft());
   handleGuarded(SETTINGS_IPC.forgetLiveMemory, () => {
     writeMemory(memoryFile(), undefined);
     // The overlay starts over with the empty memory (it would save its copy back otherwise).
@@ -930,9 +931,10 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
       }),
     );
   });
-  ipcMain.on(IPC.request, (_e, what: unknown) => {
+  ipcMain.on(IPC.request, (_e, what: unknown, prompt: unknown) => {
     if (what === 'question' || what === 'lesson') {
-      socket.send(JSON.stringify({ type: 'request', what }));
+      const again = typeof prompt === 'string' && prompt ? { prompt: prompt.slice(0, 500) } : {};
+      socket.send(JSON.stringify({ type: 'request', what, ...again }));
     }
   });
   return socket;

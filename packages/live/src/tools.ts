@@ -15,6 +15,7 @@ export const TOOL = {
   myProgress: 'my_progress',
   myMistakes: 'my_mistakes',
   remember: 'remember',
+  retryMistake: 'retry_mistake',
 } as const;
 
 export interface ToolOptions {
@@ -96,6 +97,20 @@ export function toolDeclarations(options: ToolOptions = {}): FunctionDeclaration
     },
   ];
   if (options.memory) {
+    tools.push({
+      name: TOOL.retryMistake,
+      description:
+        'The player wants to try again a question they got wrong before ("quiz me on what I got wrong", "let me try the shark one again"). The game opens one of their old mistakes. Also offer it yourself now and then when no question is open.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          about: {
+            type: 'STRING',
+            description: 'Optional: words from the question they mean, e.g. "shark".',
+          },
+        },
+      },
+    });
     tools.push({
       name: TOOL.remember,
       description:

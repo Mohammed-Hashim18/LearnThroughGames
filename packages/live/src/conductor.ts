@@ -6,6 +6,7 @@ import type {
   HintMessage,
   HubToClient,
   LessonMessage,
+  MomentMessage,
   StateMessage,
 } from '@game-learning/protocol';
 import { pcm16ToBase64 } from './audio.ts';
@@ -43,7 +44,7 @@ export interface ConductorOptions {
   /** Search the pack (the look_up tool); without it, look_up says it cannot. */
   lookUp?(topic: string): Promise<Snippet[]>;
   /** Ask the hub for a question or a lesson now (quiz_me, teach_me). */
-  request?(what: 'question' | 'lesson'): void;
+  request?(what: 'question' | 'lesson', prompt?: string): void;
   /** What it remembers between sessions (the remember tool, earlier mistakes). */
   memory?: CompanionMemory;
   /** Teach bench lessons out loud (a short spoken lesson, then the question). */
@@ -63,6 +64,15 @@ export interface ConductorOptions {
   feedbackTimeoutMs?: number;
   /** Close the session after this long with nothing going on (saves the free minutes). */
   idleCloseMs?: number;
+  /**
+   * While a game is being played, keep the session this long instead, so the next question is
+   * asked at once, with no "Connecting…" (default 4 minutes). Nothing is sent while it waits.
+   */
+  playingIdleCloseMs?: number;
+  /** Say a short line at game moments (a boss, a new area) while a session is open. */
+  reactToGame?: boolean;
+  /** At most one reaction this often (default 45 s). */
+  reactEveryMs?: number;
   /** Keep listening this long after the companion speaks (for "wait, why?"). */
   followUpMs?: number;
   /** After a failed connection, wait this long before trying again. */
@@ -89,6 +99,31 @@ interface OpenQuestion {
  * "lesson done" for the hub. One session is opened when there is something to talk about and
  * closed after a quiet while.
  */
+const shortData = (value: unknown) =>
+  typeof value === 'string' ? value.replace(/[_-]+/g, ' ').slice(0, 60) : '';
+
+/** The note for a game moment, or nothing for moments the companion lets pass. */
+export function reactionNote(moment: MomentMessage): string | undefined {
+  const rule =
+    'Say ONE short, natural line (a few words) like a friend watching, in the language you are speaking. No question, no quiz, no tool. If it would interrupt, say nothing.';
+  switch (moment.name) {
+    case 'boss.started': {
+      const enemy = shortData(moment.data?.enemy);
+      return `[GAME] A boss fight is starting${enemy ? ` (${enemy})` : ''}. Cheer the player on. ${rule}`;
+    }
+    case 'boss.ended':
+      return `[GAME] The boss fight just ended. React warmly (they may have won). ${rule}`;
+    case 'area.entered': {
+      const area = shortData(moment.data?.area);
+      return `[GAME] The player just reached a new area${area ? `: ${area}` : ''}. React with a little excitement; you may name the place. ${rule}`;
+    }
+    case 'player.died':
+      return `[GAME] The player just died in the game (no question this time). Comfort or tease them kindly. ${rule}`;
+    default:
+      return undefined;
+  }
+}
+
 export class LiveConductor {
   readonly #o: ConductorOptions;
   readonly #t: Timers;
@@ -124,6 +159,16 @@ export class LiveConductor {
   /** Questions the model was already reminded to submit (once each). */
   readonly #reminded = new Set<string>();
   #idleTimer: unknown;
+  /** The open link answered setupComplete. */
+  #linkReady = false;
+  /** Notes sent to a link that is not set up yet (sent again if it fails before that). */
+  #unconfirmed: string[] = [];
+  /** A failed setup was already tried again once (until a session works). */
+  #retried = false;
+  /** A game is in play (from the hub's state and play.started / play.stopped). */
+  #gamePlaying = false;
+  #reactedAt = -Infinity;
+  #reactTimer: unknown;
   #failedAt = -Infinity;
   #disposed = false;
 
@@ -210,6 +255,7 @@ export class LiveConductor {
       case 'state': {
         this.#lastState = message;
         const game = message.games.find((g) => g.playing) ?? message.games[0];
+        this.#gamePlaying = message.games.some((g) => g.playing);
         const next: PromptOptions = {
           ...this.#prompt,
           ...(game ? { gameName: game.gameName } : {}),
@@ -221,6 +267,9 @@ export class LiveConductor {
       }
       case 'challenge':
         this.#onChallenge(message);
+        return;
+      case 'moment':
+        this.#onMoment(message);
         return;
       case 'feedback':
         this.#onFeedback(message);
@@ -262,6 +311,7 @@ export class LiveConductor {
     this.#clearGrading();
     this.#clearHinting();
     if (this.#idleTimer !== undefined) this.#t.clearTimeout(this.#idleTimer);
+    if (this.#reactTimer !== undefined) this.#t.clearTimeout(this.#reactTimer);
     this.#link?.close();
     this.#link = undefined;
   }
@@ -416,6 +466,10 @@ export class LiveConductor {
     }
     if (call.name === TOOL.lookUp) {
       this.#lookUp(call);
+      return;
+    }
+    if (call.name === TOOL.retryMistake) {
+      this.#retryMistake(call);
       return;
     }
     if (call.name === TOOL.quizMe) {
@@ -641,9 +695,40 @@ ${lesson.body.slice(0, 4000)}`,
   }
 
   /** Sends a note to the model, opening a session when `open` (or one is already open). */
+  /** "Quiz me on what I got wrong": the game opens a remembered mistake again. */
+  #retryMistake(call: ToolCall) {
+    if (this.#question) {
+      this.#reply(fail(call, 'A question is already open: ask that one.'));
+      return;
+    }
+    const mistakes = this.#o.memory?.data.mistakes ?? [];
+    if (!this.#o.request || mistakes.length === 0) {
+      this.#reply(fail(call, 'No old mistakes to retry: say so happily and offer quiz_me.'));
+      return;
+    }
+    const about = typeof call.args.about === 'string' ? call.args.about.toLowerCase() : '';
+    const words = about.split(/\s+/).filter((w) => w.length > 2);
+    const matching = words.length
+      ? mistakes.find((m) => words.some((w) => m.question.toLowerCase().includes(w)))
+      : undefined;
+    // The oldest one first: it has waited longest.
+    const chosen = matching ?? mistakes[0];
+    if (!chosen) return;
+    this.#o.request('question', chosen.question);
+    this.#reply({
+      id: call.id,
+      name: call.name,
+      response: {
+        ok: true,
+        note: 'The game opens that question again now: wait for it, then ask it like any question, with a cheerful "let’s try this one again".',
+      },
+    });
+  }
+
   #say(text: string, open = false) {
     this.#touch();
     if (this.#link) {
+      if (!this.#linkReady) this.#unconfirmed.push(text);
       this.#link.sendText(text);
       return;
     }
@@ -662,7 +747,12 @@ ${lesson.body.slice(0, 4000)}`,
     this.#connecting = true;
     this.#setState({ phase: 'connecting', error: undefined });
     const events: LinkEvents = {
-      onReady: () => this.#setState({ phase: 'ready' }),
+      onReady: () => {
+        this.#linkReady = true;
+        this.#unconfirmed = [];
+        this.#retried = false;
+        this.#setState({ phase: 'ready' });
+      },
       onAudio: (data, rate) => {
         this.#replied();
         if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking' });
@@ -708,6 +798,19 @@ ${lesson.body.slice(0, 4000)}`,
         this.#connecting = false;
         this.#clearGrading();
         this.#clearHinting();
+        const neverReady = !this.#linkReady;
+        this.#linkReady = false;
+        // It failed before it was set up (a hung or refused connection): try once more at once,
+        // with the same notes, before showing an error.
+        if (error && neverReady && !this.#retried && !this.#disposed) {
+          this.#retried = true;
+          this.#o.log?.(`live: setup failed (${reason}), trying again`);
+          this.#pending = [...this.#unconfirmed, ...this.#pending];
+          this.#unconfirmed = [];
+          this.#ensureLink(true);
+          return;
+        }
+        this.#unconfirmed = [];
         if (error) {
           this.#failedAt = this.#t.now();
           this.#o.log?.(`live: session ended: ${reason}`);
@@ -729,7 +832,11 @@ ${lesson.body.slice(0, 4000)}`,
             return;
           }
           this.#link = opened;
-          for (const text of this.#pending.splice(0)) opened.sendText(text);
+          this.#linkReady = false;
+          for (const text of this.#pending.splice(0)) {
+            this.#unconfirmed.push(text);
+            opened.sendText(text);
+          }
           for (const chunk of this.#pendingAudio.splice(0)) opened.sendAudio(chunk);
         },
         (error: unknown) => {
@@ -754,7 +861,45 @@ ${lesson.body.slice(0, 4000)}`,
         return;
       }
       this.#link?.close();
-    }, this.#o.idleCloseMs ?? 90_000);
+    }, this.#idleMs());
+  }
+
+  #idleMs(): number {
+    return this.#gamePlaying
+      ? (this.#o.playingIdleCloseMs ?? 240_000)
+      : (this.#o.idleCloseMs ?? 90_000);
+  }
+
+  /**
+   * A game moment: the companion may say one short line, only when a session is already open
+   * (a reaction never opens one), nothing else is going on, and not too often.
+   */
+  #onMoment(moment: MomentMessage) {
+    if (moment.name === 'play.started') this.#gamePlaying = true;
+    if (moment.name === 'play.stopped') this.#gamePlaying = false;
+    if (!this.#o.reactToGame) return;
+    const note = reactionNote(moment);
+    if (!note) return;
+    if (this.#reactTimer !== undefined) this.#t.clearTimeout(this.#reactTimer);
+    // A death or a bench usually opens a question in the same moment: wait a little, and react
+    // only if nothing came.
+    const wait = moment.name === 'player.died' || moment.name === 'player.rested' ? 1_500 : 300;
+    this.#reactTimer = this.#t.setTimeout(() => {
+      this.#reactTimer = undefined;
+      const now = this.#t.now();
+      const quiet =
+        this.#link !== undefined &&
+        this.#state.phase === 'ready' &&
+        !this.#question &&
+        !this.#lesson &&
+        !this.#grading &&
+        now - this.#lastTurnAt > 3_000 &&
+        now - this.#reactedAt > (this.#o.reactEveryMs ?? 45_000);
+      if (!quiet) return;
+      this.#reactedAt = now;
+      this.#o.log?.(`live: react to ${moment.name}`);
+      this.#say(note);
+    }, wait);
   }
 
   #clearGrading() {

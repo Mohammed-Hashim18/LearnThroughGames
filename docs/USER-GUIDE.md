@@ -99,6 +99,8 @@ Turn it on in **Settings → Live voice**:
 
 **In Hollow Knight:** while the companion listens or talks, the game's sound fades down (**Game sound while it listens or talks**, 30% by default; 100 leaves it alone), and a small **● Listening…** sign shows at the top, also in full screen.
 
+**More it does:** it stays connected for a few minutes while you play, so the next question comes at once. It says a few words at game moments (a boss, a new area; **React out loud to game moments** turns it off). Say "quiz me on what I got wrong" to try a missed question again. With our free minutes, Settings shows how many sessions are left today, and the caption warns when only a few are left.
+
 **In the web demo:** press **Talk to the companion** during play (it asks first). It uses our free minutes; press **Talk** or `T` to ask anything.
 
 A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.

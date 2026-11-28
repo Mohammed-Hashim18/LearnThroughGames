@@ -241,3 +241,31 @@ describe('companion memory file', () => {
     expect(liveConfigOf({ ...on, liveVoiceMemory: false }).memory).toBe(false);
   });
 });
+
+describe('free minutes left', () => {
+  const hosted = { liveVoice: 'hosted', liveVoiceAgreed: true, liveVoiceServer: 'https://s.dev' };
+  const server = (async (url: string) =>
+    new Response(
+      JSON.stringify(
+        url.endsWith('/left')
+          ? { sessionsLeftToday: 7, perDay: 20 }
+          : { token: 'auth_tokens/t', model: 'gemini-3.8-live', sessionsLeftToday: 6 },
+      ),
+    )) as unknown as typeof fetch;
+
+  it('asks the server without using a session, and passes the count on with each token', async () => {
+    const { live } = service(hosted, server);
+    expect(await live.sessionsLeft()).toEqual({ left: 7, perDay: 20 });
+    expect((await live.token()).sessionsLeftToday).toBe(6);
+  });
+
+  it('says nothing for your own key or when the server does not answer', async () => {
+    expect(await service({ liveVoice: 'own-key', liveVoiceAgreed: true }).live.sessionsLeft()).toBe(
+      undefined,
+    );
+    const down = (async () => {
+      throw new Error('offline');
+    }) as unknown as typeof fetch;
+    expect(await service(hosted, down).live.sessionsLeft()).toBe(undefined);
+  });
+});

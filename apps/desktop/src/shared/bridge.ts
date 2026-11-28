@@ -29,7 +29,7 @@ export interface OverlayBridge {
   /** Saves what it remembers (on this PC). */
   saveLiveMemory(data: MemoryData): void;
   /** Ask the hub for a question or a lesson now ("quiz me", "teach me something"). */
-  request(what: 'question' | 'lesson'): void;
+  request(what: 'question' | 'lesson', prompt?: string): void;
   /** Live voice: the companion talks, or the microphone is open for it (games show it). */
   companionVoice(voice: { speaking: boolean; listening: boolean }): void;
   /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
@@ -54,6 +54,8 @@ export interface LiveConfig {
   facts: boolean;
   /** Remember the player between sessions (notes and old mistakes, on this PC). */
   memory: boolean;
+  /** Say a short line at game moments (a boss, a new area). */
+  react: boolean;
   model: string;
   /** As shown to the player, e.g. "Ctrl+Shift+V". */
   hotkey: string;
@@ -62,6 +64,8 @@ export interface LiveConfig {
 export interface LiveTokenReply {
   token: string;
   model: string;
+  /** Our free minutes: sessions this PC has left today (after this one). */
+  sessionsLeftToday?: number;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';

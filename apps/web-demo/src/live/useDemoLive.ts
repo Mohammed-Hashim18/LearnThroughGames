@@ -29,6 +29,8 @@ const MIC_IDLE_MS = 4_000;
 export interface DemoLiveView extends LiveState {
   micOn: boolean;
   micProblem: boolean;
+  /** Free sessions left today for this browser, once the server said. */
+  left?: number;
 }
 
 /** A random id for this browser, so the free minutes are shared fairly. */
@@ -62,7 +64,7 @@ export function forgetDemoMemory(): void {
 }
 
 /** Asks the Worker for a one-session Gemini Live token. */
-async function liveToken(): Promise<{ token: string; model: string }> {
+async function liveToken(): Promise<{ token: string; model: string; left?: number }> {
   const response = await fetch(`${LIVE_SERVER.replace(/\/$/, '')}/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -72,11 +74,16 @@ async function liveToken(): Promise<{ token: string; model: string }> {
     token?: string;
     model?: string;
     error?: string;
+    sessionsLeftToday?: number;
   };
   if (!response.ok || !body.token || !body.model) {
     throw new Error(body.error ?? `The voice service answered ${response.status}.`);
   }
-  return { token: body.token, model: body.model };
+  return {
+    token: body.token,
+    model: body.model,
+    ...(typeof body.sessionsLeftToday === 'number' ? { left: body.sessionsLeftToday } : {}),
+  };
 }
 
 /**
@@ -118,6 +125,8 @@ export function useDemoLive(
     const live = new LiveConductor({
       connect: async (prompt, events): Promise<LiveLink> => {
         const token = await liveToken();
+        const { left } = token;
+        if (left !== undefined) setView((v) => ({ ...v, left }));
         return new GeminiLiveLink(
           {
             auth: { kind: 'token', token: token.token },
@@ -131,9 +140,10 @@ export function useDemoLive(
       answer: (id, answer) => session.answer(id, answer),
       hint: (id) => session.hint(id),
       lessonDone: (id) => session.lessonDone(id),
-      request: (what) => session.request(what),
+      request: (what, prompt) => session.request(what, prompt),
       lookUp: async (topic) => searchSnippets(snippets, topic.slice(0, 200), 3),
       memory,
+      reactToGame: true,
       teachLessons: true,
       speakFacts: false,
       keepPlaying: false,

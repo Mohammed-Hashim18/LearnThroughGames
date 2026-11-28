@@ -663,3 +663,127 @@ describe('LiveConductor memory', () => {
     expect(link.results.at(-1)).toMatchObject({ response: { ok: false } });
   });
 });
+
+describe('LiveConductor retry mistakes', () => {
+  it('asks the hub for a remembered mistake again, the matching one when named', async () => {
+    const memory = new CompanionMemory();
+    memory.mistake('Which planet has rings?', 'Saturn');
+    memory.mistake('Which animal is the biggest?', 'The blue whale');
+    const requests: [string, string | undefined][] = [];
+    const { conductor, links } = setup({
+      memory,
+      request: (what, prompt) => requests.push([what, prompt]),
+    });
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(true));
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'a', name: 'retry_mistake', args: {} });
+    link.events.onToolCall?.({ id: 'b', name: 'retry_mistake', args: { about: 'the whale one' } });
+    expect(requests).toEqual([
+      ['question', 'Which planet has rings?'],
+      ['question', 'Which animal is the biggest?'],
+    ]);
+    expect(link.results.at(-1)).toMatchObject({ id: 'b', response: { ok: true } });
+  });
+
+  it('says so when there is nothing to retry', async () => {
+    const { conductor, links } = setup({ memory: new CompanionMemory(), request: () => {} });
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(true));
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'a', name: 'retry_mistake', args: {} });
+    expect(link.results.at(-1)).toMatchObject({
+      response: { error: expect.stringContaining('No old mistakes') },
+    });
+  });
+});
+
+describe('LiveConductor game moments', () => {
+  const playingState = (playing: boolean): HubToClient => ({
+    type: 'state',
+    games: [{ integrationId: 'hk', gameName: 'Hollow Knight', effects: [], playing }],
+    xp: 0,
+    streak: 0,
+  });
+
+  async function openSession(over: Partial<ConductorOptions> = {}) {
+    const ctx = setup({ reactToGame: true, ...over });
+    ctx.conductor.hub(playingState(true));
+    ctx.conductor.hub(challenge());
+    await flush();
+    const link = ctx.links[0] as FakeLink;
+    link.events.onReady?.();
+    ctx.conductor.hub(feedback(true));
+    link.events.onTurnComplete?.();
+    ctx.timers.advance(5_000);
+    return { ...ctx, link };
+  }
+
+  it('says one short line at a boss or a new area while a session is open, not too often', async () => {
+    const { conductor, link, timers } = await openSession();
+    const before = link.texts.length;
+    conductor.hub({ type: 'moment', name: 'boss.started', data: { enemy: 'False_Knight' } });
+    timers.advance(400);
+    expect(link.texts.slice(before).join()).toContain('boss fight is starting (False Knight)');
+    conductor.hub({ type: 'moment', name: 'area.entered', data: { area: 'Greenpath' } });
+    timers.advance(400);
+    expect(link.texts.slice(before)).toHaveLength(1); // too soon after the last one
+    timers.advance(45_000);
+    conductor.hub({ type: 'moment', name: 'area.entered', data: { area: 'Greenpath' } });
+    timers.advance(400);
+    expect(link.texts.at(-1)).toContain('Greenpath');
+  });
+
+  it('never opens a session to react, and lets a death pass when a question came', async () => {
+    const { conductor, links, timers } = setup({ reactToGame: true });
+    conductor.hub({ type: 'moment', name: 'boss.started' });
+    timers.advance(1_000);
+    await flush();
+    expect(links).toHaveLength(0);
+    const open = await openSession();
+    const before = open.link.texts.length;
+    open.conductor.hub({ type: 'moment', name: 'player.died' });
+    open.conductor.hub(challenge({ id: 'q2' }));
+    open.timers.advance(2_000);
+    expect(open.link.texts.slice(before).join()).not.toContain('no question this time');
+  });
+
+  it('stays quiet when reactions are off', async () => {
+    const { conductor, link, timers } = await openSession({ reactToGame: false });
+    const before = link.texts.length;
+    conductor.hub({ type: 'moment', name: 'boss.started' });
+    timers.advance(1_000);
+    expect(link.texts.length).toBe(before);
+  });
+
+  it('keeps the session open longer while a game is being played', async () => {
+    const { link, timers, conductor } = await openSession();
+    timers.advance(120_000);
+    expect(link.closed).toBe(false);
+    conductor.hub(playingState(false));
+    conductor.hub({ type: 'moment', name: 'play.stopped' });
+    timers.advance(240_000);
+    expect(link.closed).toBe(true);
+  });
+});
+
+describe('LiveConductor failed setup', () => {
+  it('tries once more with the same notes when a session fails before it is set up', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const first = links[0] as FakeLink;
+    first.events.onClose?.('The voice service did not answer in time.', true);
+    await flush();
+    expect(links).toHaveLength(2);
+    expect((links[1] as FakeLink).texts.join()).toContain('Which organ pumps blood?');
+    expect(conductor.state.phase).toBe('connecting');
+    // A second failure shows the error.
+    (links[1] as FakeLink).events.onClose?.('refused', true);
+    await flush();
+    expect(links).toHaveLength(2);
+    expect(conductor.state.phase).toBe('error');
+  });
+});

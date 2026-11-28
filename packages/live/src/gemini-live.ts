@@ -27,6 +27,11 @@ export interface GeminiLiveOptions {
   openSocket?: (url: string) => SocketLike;
   /** Defaults to the Gemini API host; tests and proxies can change it. */
   host?: string;
+  /**
+   * Give up when the session is not set up within this long (default 10 s): a connection that
+   * hangs would otherwise leave "Connecting…" on screen forever. 0: wait forever.
+   */
+  setupTimeoutMs?: number;
 }
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
@@ -96,9 +101,24 @@ export class GeminiLiveLink implements LiveLink {
   #closed = false;
   readonly #queue: string[] = [];
   readonly #audioQueue: string[] = [];
+  #setupTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: GeminiLiveOptions, events: LinkEvents) {
     this.#events = events;
+    const limit = options.setupTimeoutMs ?? 10_000;
+    if (limit > 0) {
+      this.#setupTimer = setTimeout(() => {
+        this.#setupTimer = undefined;
+        if (this.#ready || this.#closed) return;
+        // Finish first: the socket's own close event then changes nothing.
+        this.#finish('The voice service did not answer in time.', true);
+        try {
+          this.#socket.close(1000, 'setup timeout');
+        } catch {
+          // already closing
+        }
+      }, limit);
+    }
     const open =
       options.openSocket ?? ((url: string) => new WebSocket(url) as unknown as SocketLike);
     this.#socket = open(liveUrl(options.auth, options.host));
@@ -169,6 +189,7 @@ export class GeminiLiveLink implements LiveLink {
     if (message.error) return this.#finish(message.error.message ?? 'error', true);
     if (message.setupComplete !== undefined && !this.#ready) {
       this.#ready = true;
+      clearTimeout(this.#setupTimer);
       for (const queued of this.#queue.splice(0)) this.#socket.send(queued);
       for (const queued of this.#audioQueue.splice(0)) this.#socket.send(queued);
       this.#events.onReady?.();
@@ -201,6 +222,7 @@ export class GeminiLiveLink implements LiveLink {
     if (this.#closed) return;
     this.#closed = true;
     this.#ready = false;
+    clearTimeout(this.#setupTimer);
     this.#events.onClose?.(reason, error);
   }
 }

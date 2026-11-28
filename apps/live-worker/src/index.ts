@@ -79,7 +79,9 @@ async function used(kv: KvLike, key: string): Promise<number> {
 async function answer(request: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return json(200, { ok: true });
-  if (url.pathname !== '/token') return json(404, { error: 'Not found.' });
+  if (url.pathname !== '/token' && url.pathname !== '/left') {
+    return json(404, { error: 'Not found.' });
+  }
   if (request.method !== 'POST') return json(405, { error: 'Use POST.' });
   if (!env.GEMINI_API_KEY) return json(503, { error: 'The free minutes are not set up yet.' });
 
@@ -111,6 +113,19 @@ async function answer(request: Request, env: Env, deps: Deps): Promise<Response>
     used(env.LIMITS, keys.ip),
     used(env.LIMITS, keys.install),
   ]);
+  const perInstallLimit = number(env.SESSIONS_PER_INSTALL, 20);
+  // How many are left today, without using one (the app's settings, the web demo).
+  if (url.pathname === '/left') {
+    const left = Math.max(
+      0,
+      Math.min(
+        perInstallLimit - mine,
+        number(env.SESSIONS_PER_IP, 60) - network,
+        number(env.SESSIONS_TOTAL, 2000) - total,
+      ),
+    );
+    return json(200, { sessionsLeftToday: left, perDay: perInstallLimit });
+  }
   // The total first: when everyone's minutes are used up, say so plainly.
   if (total >= number(env.SESSIONS_TOTAL, 2000)) {
     return json(429, {
@@ -124,7 +139,7 @@ async function answer(request: Request, env: Env, deps: Deps): Promise<Response>
         'Today’s free minutes for this network are used up. Try again tomorrow, or use your own free key.',
     });
   }
-  const perInstall = number(env.SESSIONS_PER_INSTALL, 20);
+  const perInstall = perInstallLimit;
   if (mine >= perInstall) {
     return json(429, {
       error:

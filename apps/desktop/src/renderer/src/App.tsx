@@ -484,6 +484,7 @@ const LIVE_OFF: LiveConfig = {
   teach: false,
   facts: false,
   memory: false,
+  react: false,
   model: '',
   hotkey: '',
 };
@@ -531,6 +532,11 @@ function LiveCaption(props: {
             .replace('{wake}', wakeFor(config.wakeWords, language))
             .replace('{hotkey}', config.hotkey)
         : t(language, 'liveTalkHint').replace('{hotkey}', config.hotkey);
+  }
+  // Our free minutes running low: say so (once a session is open and nothing else shows).
+  const low = live.left !== undefined && live.left <= 3;
+  if (!text && low && live.phase === 'ready') {
+    text = t(language, 'liveLeft').replace('{n}', String(live.left));
   }
   if (!text) return null;
   return (

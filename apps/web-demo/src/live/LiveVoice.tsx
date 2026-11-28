@@ -27,6 +27,7 @@ const TEXT = {
     listening: 'Listening…',
     hint: 'Answer out loud, or press Talk (T) and ask anything.',
     micProblem: 'The microphone could not be opened. Check the browser’s permission.',
+    left: '{n} free voice sessions left today',
   },
   ar: {
     turnOn: 'تحدّث مع الرفيق',
@@ -49,6 +50,7 @@ const TEXT = {
     listening: 'أسمعك…',
     hint: 'أجب بصوتك، أو اضغط «تحدّث» (T) واسأل عن أي شيء.',
     micProblem: 'تعذّر فتح الميكروفون. تحقّق من إذن المتصفح.',
+    left: 'بقي {n} من جلسات الصوت المجانية اليوم',
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -87,7 +89,11 @@ export function LiveButton(props: {
         className={`live-button${props.view.micOn ? ' listening' : ''}`}
         onClick={onTalk}
         data-testid="live-talk"
-        title={`${text.talk} (${text.talkKey})`}
+        title={
+          props.view.left === undefined
+            ? `${text.talk} (${text.talkKey})`
+            : `${text.talk} (${text.talkKey}) · ${text.left.replace('{n}', String(props.view.left))}`
+        }
       >
         {props.view.micProblem ? <MicOff size="1em" aria-hidden /> : <Mic size="1em" aria-hidden />}{' '}
         {text.talk} <kbd>{text.talkKey}</kbd>
@@ -123,7 +129,9 @@ export function LiveCaption(props: { lang: Lang; view: DemoLiveView; rtl: boolea
     line = view.heard;
     kind = 'heard';
   } else if (view.micOn) line = text.listening;
-  else if (view.phase === 'off') line = text.hint;
+  else if (view.phase === 'ready' && view.left !== undefined && view.left <= 3) {
+    line = text.left.replace('{n}', String(view.left));
+  } else if (view.phase === 'off') line = text.hint;
   if (!line) return null;
   return (
     <div
