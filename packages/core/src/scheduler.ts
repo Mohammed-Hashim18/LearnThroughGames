@@ -13,6 +13,13 @@ export interface CardStore {
 /** How the scheduler varies its picks (tests pass a fixed one). */
 export interface SchedulerOptions {
   random?: () => number;
+  /**
+   * Open debts (see debts.ts): for a missed question whose reward is held, when it was missed
+   * (ms) and whether enough time has passed to ask it again. A ready one is asked first among
+   * the due questions; one that is not ready yet waits instead of coming back after a few
+   * others. Only the order changes: FSRS still decides what is due.
+   */
+  debt?: (questionId: string, now: Date) => { since: number; ready: boolean } | undefined;
 }
 
 /** A question answered wrong comes back after this many other questions (same play session). */
@@ -27,6 +34,7 @@ export class QuestionScheduler {
   readonly #questions: Question[];
   readonly #store: CardStore;
   readonly #random: () => number;
+  readonly #debt: SchedulerOptions['debt'];
   /** Questions asked this session, most recent last. */
   readonly #recent: string[] = [];
   /** Answered wrong this session: question id → questions asked since then. */
@@ -37,12 +45,14 @@ export class QuestionScheduler {
     this.#questions = questions;
     this.#store = store;
     this.#random = options.random ?? Math.random;
+    this.#debt = options.debt;
   }
 
   /**
    * Picks the next question, so that nothing repeats too soon:
    * 1. a question answered wrong this session, once a few others were asked in between;
-   * 2. a question due for review (you are likely to forget it), one of the most overdue;
+   * 2. a question due for review (you are likely to forget it): one with an open debt first
+   *    (oldest debt first), else one of the most overdue;
    * 3. a new question, at random among the next few in pack order;
    * 4. otherwise the one seen longest ago.
    * Questions asked recently this session are skipped while there are others to ask.
@@ -54,14 +64,20 @@ export class QuestionScheduler {
     const notLast = usable.filter((q) => q.id !== exclude);
     const pool = notLast.length > 0 ? notLast : usable;
 
-    // 1. Wrong answers come back after RETRY_AFTER other questions.
-    const retry = pool.find((q) => (this.#toRetry.get(q.id) ?? -1) >= RETRY_AFTER);
+    const debt = (q: Question) => this.#debt?.(q.id, now);
+    // 1. Wrong answers come back after RETRY_AFTER other questions (a held reward: not before
+    // its gap, so it is remembered, not repeated).
+    const retry = pool.find(
+      (q) => (this.#toRetry.get(q.id) ?? -1) >= RETRY_AFTER && debt(q)?.ready !== false,
+    );
     if (retry) return retry;
 
     // Not recently asked (the last half of the pool, at most 20), when possible.
     const memory = Math.min(20, Math.floor(pool.length / 2));
     const recent = new Set(this.#recent.slice(-memory));
-    const fresh = pool.filter((q) => !recent.has(q.id) && !this.#toRetry.has(q.id));
+    const fresh = pool.filter(
+      (q) => !recent.has(q.id) && !this.#toRetry.has(q.id) && debt(q)?.ready !== false,
+    );
     const choices = fresh.length > 0 ? fresh : pool;
 
     // 2. Due for review: one of the three most overdue.
@@ -69,6 +85,11 @@ export class QuestionScheduler {
       .map((q) => ({ q, card: this.#store.getCard(q.id) }))
       .filter((x) => x.card && new Date(x.card.due).getTime() <= now.getTime())
       .sort((a, b) => new Date(a.card?.due ?? 0).getTime() - new Date(b.card?.due ?? 0).getTime());
+    const owed = due
+      .map((x) => ({ q: x.q, debt: debt(x.q) }))
+      .filter((x) => x.debt?.ready)
+      .sort((a, b) => (a.debt?.since ?? 0) - (b.debt?.since ?? 0));
+    if (owed[0]) return owed[0].q;
     if (due.length > 0) return this.#pick(due.slice(0, 3).map((x) => x.q));
 
     // 3. New questions, a little shuffled.

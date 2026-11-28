@@ -1,4 +1,18 @@
 export {
+  clearDebt,
+  DEFAULT_REDEMPTION,
+  type Debt,
+  findDebt,
+  type HeldReward,
+  holdDebt,
+  latestDebt,
+  type RedemptionRules,
+  redeemAmount,
+  redeemable,
+  returnToDebt,
+  validDebts,
+} from './debts.ts';
+export {
   Engine,
   type EngineOptions,
   knowledgeMultiplier,

@@ -9,6 +9,16 @@ import type {
   HubToClient,
   StateMessage,
 } from '@game-learning/protocol';
+import {
+  clearDebt,
+  type Debt,
+  findDebt,
+  type HeldReward,
+  holdDebt,
+  type RedemptionRules,
+  redeemAmount,
+  returnToDebt,
+} from './debts.ts';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
@@ -27,12 +37,18 @@ export interface ProgressStore extends CardStore {
   answeredOn?(at: Date): number;
   /** Adds play time (a game connected) to the given day, for the weekly summary. */
   addPlayTime?(ms: number, at: Date): void;
+  /** Open debts: missed questions whose reward is held (see debts.ts). Optional. */
+  debts?(): readonly Debt[];
+  setDebts?(debts: Debt[]): void;
 }
 
 export interface RewardRules {
   xpForCorrect: number;
-  /** In-game rewards, offered only when the connected game supports the effect. */
-  effects: { name: string; amount: number }[];
+  /**
+   * In-game rewards, offered only when the connected game supports the effect. `hold: false`:
+   * not held after a wrong answer (a power for the moment, like a short shield, not a prize).
+   */
+  effects: { name: string; amount: number; hold?: boolean }[];
   /**
    * Knowledge bonus: in-game rewards grow with the answer streak (+10% per right answer in a
    * row, up to +100%) and with mastery (+ the share of questions in long-term review, up to
@@ -79,6 +95,12 @@ export interface EngineOptions {
   hints?: number;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
+  /**
+   * Redemption, not loss (see debts.ts): a wrong answer holds the reward it would have paid; a
+   * right answer to that question later pays it back × the multiplier. Off when absent. Needs a
+   * store that keeps debts.
+   */
+  redemption?: RedemptionRules | undefined;
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
@@ -112,12 +134,21 @@ interface ActiveChallenge {
   /** Hints this question can still give, and the ones already given. */
   hints: HintStep[];
   hintsUsed: number;
+  /** The question's open debt when it was asked: its offer pays the held reward back. */
+  debt?: Debt;
 }
 
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'redemption'
 >;
 
 export class Engine {
@@ -129,7 +160,13 @@ export class Engine {
   readonly #seenEvents: string[] = [];
   readonly #pendingEffects = new Map<
     string,
-    { challengeId: string; name: string; amount: number }
+    {
+      challengeId: string;
+      name: string;
+      amount: number;
+      /** Paying back a held reward: if the game does not apply it, it is held again. */
+      redeem?: { debt: Debt; held: HeldReward };
+    }
   >();
   #active: ActiveChallenge | undefined;
   /** Play time since the last study break (counted on ticks while a game is connected). */
@@ -154,6 +191,13 @@ export class Engine {
     this.#options = options;
     this.#scheduler = new QuestionScheduler(options.questions, options.store, {
       ...(options.random ? { random: options.random } : {}),
+      debt: (questionId, now) => {
+        const rules = this.#options.redemption;
+        const debt = rules ? this.#debt(questionId) : undefined;
+        if (!rules || !debt) return undefined;
+        const since = new Date(debt.missedAt).getTime();
+        return { since, ready: now.getTime() - since >= rules.minGapMs };
+      },
     });
     this.#clock = options.clock ?? (() => new Date());
     this.#newId = options.newId ?? (() => crypto.randomUUID());
@@ -204,12 +248,32 @@ export class Engine {
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,
       ...this.#today(),
+      ...(this.#ledgerOn() ? { debts: this.#ledger().length } : {}),
       pack: {
         id: this.#options.pack.id,
         title: this.#options.pack.title,
         questions: this.#options.questions.length,
       },
     };
+  }
+
+  /** Redemption is on and the store keeps debts. */
+  #ledgerOn(): boolean {
+    const store = this.#options.store;
+    return this.#options.redemption !== undefined && !!store.debts && !!store.setDebts;
+  }
+
+  #ledger(): readonly Debt[] {
+    return this.#options.store.debts?.() ?? [];
+  }
+
+  #setLedger(debts: Debt[]) {
+    this.#options.store.setDebts?.(debts);
+  }
+
+  /** The question's open debt, when redemption is on. */
+  #debt(questionId: string): Debt | undefined {
+    return this.#ledgerOn() ? findDebt(this.#ledger(), questionId) : undefined;
   }
 
   #today(): { today: { answered: number; goal: number } } | Record<string, never> {
@@ -534,14 +598,19 @@ export class Engine {
 
     const out: Outbound[] = [];
     const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
+    const debt = active.debt;
+    /** Held rewards paid back now (XP at once, effects once sent to the game). */
+    const paid = new Set<string>();
     if (correct) {
       const offers = active.message.offer.map((o) =>
         hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
       );
       for (const offer of offers) {
+        const held = debt?.heldReward.find((h) => h.name === offer.name);
         if (offer.kind === 'xp') {
           store.addXp(offer.amount);
           rewards.push(offer);
+          if (held) paid.add(held.name);
         } else if (
           active.integrationId &&
           this.#games.get(active.integrationId)?.effects.has(offer.name)
@@ -551,7 +620,9 @@ export class Engine {
             challengeId: active.message.id,
             name: offer.name,
             amount: offer.amount,
+            ...(debt && held ? { redeem: { debt, held } } : {}),
           });
+          if (held) paid.add(held.name);
           out.push({
             to: 'game',
             integrationId: active.integrationId,
@@ -565,6 +636,7 @@ export class Engine {
         }
       }
     }
+    const redemption = this.#settleDebt(active, correct, paid);
 
     out.unshift({
       to: 'clients',
@@ -577,11 +649,58 @@ export class Engine {
         rewards,
         ...(timedOut ? { timedOut: true } : {}),
         ...(correct ? {} : learnMoreFor(question, this.#options.lessons ?? [])),
+        ...redemption,
       },
     });
     out.push({ to: 'clients', message: this.state() });
     out.push(...this.#studyBreakAnswer(correct));
     return out;
+  }
+
+  /**
+   * Updates the debt ledger after an answer. Right with a debt: what was paid back is cleared
+   * (anything the game could not take now stays held). Wrong: the reward this question offered
+   * is held, once (a wrong answer again keeps the debt as it is). Returns the feedback fields.
+   */
+  #settleDebt(
+    active: ActiveChallenge,
+    correct: boolean,
+    paid: ReadonlySet<string>,
+  ):
+    | { redeemed: { multiplier: number } }
+    | { held: { rewards: HeldReward[]; multiplier: number } }
+    | Record<string, never> {
+    const { debt, question } = active;
+    const rules = this.#options.redemption;
+    const store = this.#options.store;
+    if (!store.debts || !store.setDebts) return {};
+    if (correct) {
+      if (!debt || paid.size === 0) return {};
+      const left = debt.heldReward.filter((h) => !paid.has(h.name));
+      let ledger = clearDebt(this.#ledger(), question.id);
+      if (left.length > 0) {
+        ledger = returnToDebt(ledger, debt, left, rules?.maxDebts ?? Number.POSITIVE_INFINITY);
+      }
+      this.#setLedger(ledger);
+      return { redeemed: { multiplier: active.message.redeem?.multiplier ?? 1 } };
+    }
+    if (!rules) return {};
+    const holdable = (o: HeldReward) =>
+      o.kind === 'xp' ||
+      this.#options.rewards.effects.some((e) => e.name === o.name && e.hold !== false);
+    const ledger = holdDebt(
+      this.#ledger(),
+      debt ?? {
+        questionId: question.id,
+        missedAt: this.#clock().toISOString(),
+        heldReward: active.message.offer.filter(holdable).map((o) => ({ ...o })),
+        reason: active.message.reason,
+      },
+      rules.maxDebts,
+    );
+    this.#setLedger(ledger);
+    const open = findDebt(ledger, question.id);
+    return open ? { held: { rewards: open.heldReward, multiplier: rules.multiplier } } : {};
   }
 
   handleDismiss(challengeId: string): Outbound[] {
@@ -594,7 +713,20 @@ export class Engine {
     const pending = this.#pendingEffects.get(result.effectId);
     if (!pending) return [];
     this.#pendingEffects.delete(result.effectId);
-    return [
+    // A paid-back reward the game did not apply: the Shade keeps holding it.
+    const store = this.#options.store;
+    const back = result.status !== 'applied' && pending.redeem !== undefined && !!store.setDebts;
+    if (back && pending.redeem) {
+      store.setDebts?.(
+        returnToDebt(
+          this.#ledger(),
+          pending.redeem.debt,
+          [pending.redeem.held],
+          this.#options.redemption?.maxDebts ?? Number.POSITIVE_INFINITY,
+        ),
+      );
+    }
+    const out: Outbound[] = [
       {
         to: 'clients',
         message: {
@@ -603,9 +735,12 @@ export class Engine {
           name: pending.name,
           amount: pending.amount,
           status: result.status,
+          ...(pending.redeem ? { redeemed: true } : {}),
         },
       },
     ];
+    if (back) out.push({ to: 'clients', message: this.state() });
+    return out;
   }
 
   /** Share of questions the player knows long-term (scheduler state "review"). */
@@ -648,6 +783,19 @@ export class Engine {
           )
         : [];
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
+    const offer: ChallengeMessage['offer'] = [
+      { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
+      ...rewards.effects
+        .filter((e) => game?.effects.has(e.name))
+        .map((e) => ({
+          kind: 'effect' as const,
+          name: e.name,
+          amount: rewards.knowledgeBonus ? Math.round(e.amount * this.#bonus()) : e.amount,
+        })),
+    ];
+    // A question with a held reward offers it back, multiplied (what the game can take now).
+    const debt = this.#debt(question.id);
+    const multiplier = this.#options.redemption?.multiplier ?? 1;
     const message: ChallengeMessage = {
       type: 'challenge',
       id: this.#newId(),
@@ -659,16 +807,13 @@ export class Engine {
         ? { timeLimitSeconds: this.#options.answerSeconds }
         : {}),
       ...(hintCount > 0 ? { hints: hintCount } : {}),
-      offer: [
-        { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
-        ...rewards.effects
-          .filter((e) => game?.effects.has(e.name))
-          .map((e) => ({
-            kind: 'effect' as const,
-            name: e.name,
-            amount: rewards.knowledgeBonus ? Math.round(e.amount * this.#bonus()) : e.amount,
-          })),
-      ],
+      offer: debt
+        ? offer.map((o) => {
+            const held = debt.heldReward.find((h) => h.name === o.name);
+            return held ? { ...o, amount: redeemAmount(held.amount, multiplier) } : o;
+          })
+        : offer,
+      ...(debt ? { redeem: { multiplier } } : {}),
     };
     this.#active = {
       message,
@@ -677,6 +822,7 @@ export class Engine {
       askedAt: now.getTime(),
       hints,
       hintsUsed: 0,
+      ...(debt ? { debt } : {}),
     };
     return [{ to: 'clients', message }];
   }
@@ -698,6 +844,13 @@ export class MemoryProgressStore implements ProgressStore {
   }
   setStreak(streak: number) {
     this.streak = streak;
+  }
+  ledger: Debt[] = [];
+  debts() {
+    return this.ledger;
+  }
+  setDebts(debts: Debt[]) {
+    this.ledger = debts;
   }
   recordAnswer(id: string, correct: boolean, at: Date) {
     this.answers.set(id, addAnswer(this.answers.get(id), correct, at));
