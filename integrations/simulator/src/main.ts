@@ -1,5 +1,5 @@
 // A fake game and a terminal client, so anyone can work on the project without owning a game.
-//   pnpm --filter @game-learning/simulator start          → fake game: press d = die, b = bench, q = quit
+//   pnpm --filter @game-learning/simulator start          → fake game: d = die, b = bench, o = boss, a = new area, q = quit
 //   pnpm --filter @game-learning/simulator start --client → terminal overlay: answer with number keys
 import { readFileSync } from 'node:fs';
 import { emitKeypressEvents } from 'node:readline';
@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { HubToClient, HubToGame, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import WebSocket from 'ws';
+import { checkEffect, HOLLOW_KNIGHT_EFFECTS, SIMULATOR_EVENTS } from './game.ts';
 
 const { values } = parseArgs({
   allowPositionals: true,
@@ -33,7 +34,8 @@ socket.on('open', () => {
       token: discovery.token,
       integration: { id: 'simulator', name: 'Simulator', version: '0.0.0' },
       game: { id: 'simulator', name: 'Simulated game' },
-      capabilities: { events: ['player.died', 'player.rested'], effects: ['currency.grant'] },
+      // It pretends to be Hollow Knight for rewards, so every moment's reward can be tried.
+      capabilities: { events: SIMULATOR_EVENTS, effects: HOLLOW_KNIGHT_EFFECTS },
     });
   }
 });
@@ -60,7 +62,9 @@ socket.on('message', (raw) => {
     } else if (message.type === 'feedback') {
       console.log(`${message.correct ? '✅' : '❌'} ${message.explanation}`);
     } else if (message.type === 'reward') {
-      console.log(`🎁 ${message.amount} ${message.name}: ${message.status}`);
+      console.log(
+        `🎁 ${message.amount} ${message.name}: ${message.status}${message.line ? ` (${message.line})` : ''}`,
+      );
     } else if (message.type === 'state') {
       console.log(
         `state: xp ${message.xp}, streak ${message.streak}, games: ${message.games.map((g) => g.gameName).join(', ') || 'none'}`,
@@ -72,8 +76,14 @@ socket.on('message', (raw) => {
     const message = HubToGame.parse(data);
     console.log(message);
     if (message.type === 'effect') {
-      // A real game would apply it; the simulator just confirms.
-      send({ type: 'effect.result', effectId: message.id, status: 'applied' });
+      // A real game would apply it; the simulator checks the params and confirms.
+      const problem = checkEffect(message.name, message.params);
+      send({
+        type: 'effect.result',
+        effectId: message.id,
+        status: problem ? 'failed' : 'applied',
+        ...(problem ? { message: problem } : {}),
+      });
     }
   }
 });
@@ -93,7 +103,13 @@ process.stdin.on('keypress', (_text: string, key: { name?: string; ctrl?: boolea
     currentChallenge = undefined;
     return;
   }
-  const name = key.name === 'd' ? 'player.died' : key.name === 'b' ? 'player.rested' : undefined;
+  const keys: Record<string, string> = {
+    d: 'player.died',
+    b: 'player.rested',
+    o: 'boss.started',
+    a: 'area.entered',
+  };
+  const name = key.name ? keys[key.name] : undefined;
   if (!name) return;
   send({ type: 'event', id: crypto.randomUUID(), name, at: new Date().toISOString() });
   console.log(`sent ${name}`);
@@ -101,5 +117,5 @@ process.stdin.on('keypress', (_text: string, key: { name?: string; ctrl?: boolea
 console.log(
   values.client
     ? 'terminal client: answer with 1-4, q quits'
-    : 'simulator: d = die, b = bench, q = quit',
+    : 'simulator: d = die, b = bench, o = boss, a = new area, q = quit',
 );
