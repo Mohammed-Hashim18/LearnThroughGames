@@ -4,6 +4,8 @@ Players who have no key of their own can still use live voice: the app asks this
 
 Limits (per UTC day, set in `wrangler.toml`): 20 sessions per install, 60 per network (IP address), 300 for everyone together (Cloudflare's free KV allows about 1000 writes a day, 3 per session). Only the models in `ALLOWED_MODELS` are handed out.
 
+**Live at:** https://game-learning-live.mohammed-web.workers.dev (the app's default `liveVoiceServer`). The key behind it is the maintainer's second Gemini key.
+
 ## Deploy (once)
 
 Needs a free Cloudflare account. From this folder:
@@ -22,7 +24,8 @@ Then set that address as the app's `liveVoiceServer` (Settings → Live voice), 
 ```sh
 curl https://game-learning-live.<you>.workers.dev/health
 pnpm --filter @game-learning/live-worker test
-pnpm --filter @game-learning/live-worker exec tsx bench/real.ts   # the Worker logic against the real Gemini API (uses the repo .env)
+pnpm --filter @game-learning/live-worker exec tsx bench/real.ts       # the Worker logic against the real Gemini API (uses the repo .env)
+pnpm --filter @game-learning/live-worker exec tsx bench/deployed.ts   # the deployed Worker: a token from it opens a Live session
 ```
 
 ## Costs and abuse

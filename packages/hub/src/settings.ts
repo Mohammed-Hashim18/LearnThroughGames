@@ -124,7 +124,10 @@ export const Settings = z.object({
   /** Groq text model for the "groq" engine. */
   liveVoiceGroqModel: z.string().min(1).max(80).default('llama-3.3-70b-versatile'),
   /** The free-minutes server for "hosted" (a Cloudflare Worker, see apps/live-worker). */
-  liveVoiceServer: z.string().max(200).default(''),
+  liveVoiceServer: z
+    .string()
+    .max(200)
+    .default('https://game-learning-live.mohammed-web.workers.dev'),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**

@@ -89,13 +89,13 @@ Real test: "Hey buddy, which planet is the biggest?" → heard locally → sessi
 
 Without the app: `packages/live/bench/conductor-live.ts [en|ar|why]` (conductor + real Live) and `apps/live-worker/bench/real.ts` (a Worker token opens a session).
 
-**Not tested yet:** a real microphone with Hollow Knight running (game sound), the Groq chain against the real Groq API (no key here; unit tests only), the Worker deployed on Cloudflare, and Arabic speech in the app (the Arabic bench passed without the app).
+**Not tested yet:** a real microphone with Hollow Knight running (game sound), the Groq chain against the real Groq API (no key here; unit tests only), and Arabic speech in the app (the Arabic bench passed without the app).
 
 ## Plan
 
 1. ✅ Speed test.
 2. ✅ Voice session layer + Gemini Live in the app (own key, paused mode).
-3. ✅ Free-minutes Worker + agreement screen. Needs a deploy (see `apps/live-worker/README.md`) and its address in `liveVoiceServer`.
+3. ✅ Free-minutes Worker + agreement screen. Deployed 28 Nov at https://game-learning-live.mohammed-web.workers.dev (the default `liveVoiceServer`); a token from it opens a real Live session.
 4. ✅ Keep-playing mode: voice hotkey, a short answer window after the companion asks, listening when asked, by wake word, or always.
 5. ✅ Teach along the way: spoken bench lessons; "why?" and hints during questions; the reason after a wrong answer.
 6. ✅ Groq chain (unit-tested; needs a real Groq run).

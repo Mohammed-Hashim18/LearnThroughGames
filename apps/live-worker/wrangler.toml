@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 # and paste the id it prints here.
 [[kv_namespaces]]
 binding = "LIMITS"
-id = "PASTE_THE_KV_ID_HERE"
+id = "02e459112e9d4c0daedf8a28288187e2"
 
 [vars]
 # Models the app may ask for (comma list); the first is used when the asked one is not allowed.
