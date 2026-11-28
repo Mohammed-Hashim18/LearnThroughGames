@@ -44,6 +44,27 @@ export const Settings = z.object({
   /** The companion's powers for right answers, in games that support them (Hollow Knight: soul and a shield). */
   companionPowers: z.boolean().default(true),
   /**
+   * Reward after a death: "respawn" (back on your feet with full soul, and half the Geo) or
+   * "standard" (the same as any question). Needs the companion's powers.
+   */
+  rewardOnDeath: z.enum(['respawn', 'standard']).default('respawn'),
+  /**
+   * Reward before a boss: "shield" (a shield for the start of the fight, a spell of soul and half
+   * the Geo) or "standard". Needs the companion's powers.
+   */
+  rewardBeforeBoss: z.enum(['shield', 'standard']).default('shield'),
+  /**
+   * Reward at a bench: "calm" (XP and half the Geo; resting already heals) or "standard".
+   */
+  rewardAtBench: z.enum(['calm', 'standard']).default('calm'),
+  /**
+   * Every N right answers in a row add a blue Lifeblood mask (0 = never). Needs the companion's
+   * powers; Lifeblood goes away at the next bench, as in the game.
+   */
+  rewardStreakLifeblood: z.number().int().min(0).max(20).default(5),
+  /** How many Lifeblood masks a streak gives (1 to 3). */
+  lifebloodMasks: z.number().int().min(1).max(3).default(1),
+  /**
    * When to show the small XP badge: "always", "with-questions" (only while a question is on
    * screen) or "never". Ctrl+Shift+H hides or shows it at any time.
    */

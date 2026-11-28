@@ -7,7 +7,10 @@ import {
   type LiveEngineOptions,
   LoadingFacts,
   type Mechanic,
+  type MomentRewardSettings,
+  momentRewardTable,
   NpcFacts,
+  type RewardRules,
   TimedQuestions,
   WarmUp,
 } from '@game-learning/core';
@@ -29,6 +32,16 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   companionPowers?: boolean;
   /** Geo grows with the answer streak and mastery (default false). */
   knowledgeBonus?: boolean;
+  /**
+   * Rewards that fit the moment (core rewards.ts): after a death, before a boss, at a bench, and
+   * Lifeblood for a streak. Missing fields use the defaults.
+   */
+  momentRewards?: Partial<
+    Pick<
+      MomentRewardSettings,
+      'onDeath' | 'beforeBoss' | 'atBench' | 'streakLifeblood' | 'lifebloodMasks'
+    >
+  >;
   /** Read questions aloud when the pack has audio (default true). */
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
@@ -92,13 +105,21 @@ export async function createHub(options: CreateHubOptions) {
 }
 
 /**
- * The companion's powers: offered with every right answer, used only by games that support them
- * (the engine skips effects a game did not announce). Amounts: soul (33 = one spell), seconds.
+ * The reward rules from the settings: XP, and the in-game rewards that fit the moment (see
+ * momentRewardTable). Effects a game did not announce are skipped by the engine.
  */
-export const COMPANION_POWERS = [
-  { name: 'hollow-knight:soul.grant', amount: 33 },
-  { name: 'hollow-knight:shield', amount: 5 },
-];
+export function rewardRulesFor(options: Omit<CreateHubOptions, 'port' | 'packDir'>): RewardRules {
+  return {
+    xpForCorrect: 10,
+    ...momentRewardTable({
+      ...options.momentRewards,
+      currency: options.currencyReward ?? 50,
+      rewardsInGame: options.rewardsInGame ?? true,
+      companionPowers: options.companionPowers ?? true,
+    }),
+    knowledgeBonus: options.knowledgeBonus ?? false,
+  };
+}
 
 /** The engine options that follow the settings, and can change while the app runs. */
 function liveOptions(
@@ -125,17 +146,7 @@ function liveOptions(
         : undefined,
     audioUrl: (id) => (options.voice === false ? undefined : audioUrl(id)),
     mechanics: mechanicsFor(triggers, options.cooldownSeconds),
-    rewards: {
-      xpForCorrect: 10,
-      effects:
-        options.rewardsInGame === false
-          ? []
-          : [
-              { name: 'currency.grant', amount: options.currencyReward ?? 50 },
-              ...(options.companionPowers === false ? [] : COMPANION_POWERS),
-            ],
-      knowledgeBonus: options.knowledgeBonus ?? false,
-    },
+    rewards: rewardRulesFor(options),
   };
 }
 

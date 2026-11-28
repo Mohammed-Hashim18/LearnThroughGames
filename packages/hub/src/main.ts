@@ -30,6 +30,14 @@ const running = await createHub({
   currencyReward: settings.currencyReward,
   rewardsInGame: settings.rewardsInGame,
   companionPowers: settings.companionPowers,
+  knowledgeBonus: settings.knowledgeBonus,
+  momentRewards: {
+    onDeath: settings.rewardOnDeath,
+    beforeBoss: settings.rewardBeforeBoss,
+    atBench: settings.rewardAtBench,
+    streakLifeblood: settings.rewardStreakLifeblood,
+    lifebloodMasks: settings.lifebloodMasks,
+  },
   log,
 });
 log(`hub: studying "${running.manifest.title}" (${running.questions} questions)`);

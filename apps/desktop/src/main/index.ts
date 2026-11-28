@@ -1157,6 +1157,17 @@ function displayOf(settings: Settings) {
   };
 }
 
+/** Rewards that fit the moment, from the settings. */
+function momentRewardsOf(settings: Settings) {
+  return {
+    onDeath: settings.rewardOnDeath,
+    beforeBoss: settings.rewardBeforeBoss,
+    atBench: settings.rewardAtBench,
+    streakLifeblood: settings.rewardStreakLifeblood,
+    lifebloodMasks: settings.lifebloodMasks,
+  };
+}
+
 /** The hub's options from the settings. */
 function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
   return {
@@ -1166,6 +1177,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     rewardsInGame: settings.rewardsInGame,
     companionPowers: settings.companionPowers,
     knowledgeBonus: settings.knowledgeBonus,
+    momentRewards: momentRewardsOf(settings),
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
