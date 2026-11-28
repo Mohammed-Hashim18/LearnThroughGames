@@ -115,6 +115,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            },
+            "askEverySeconds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600
             }
           },
           "additionalProperties": false

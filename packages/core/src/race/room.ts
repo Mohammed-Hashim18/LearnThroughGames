@@ -126,8 +126,8 @@ export interface Room {
 
 /** Seconds of grace after a defend question's time limit, for the network round trip. */
 export const DEFEND_GRACE_MS = 3000;
-/** How long the room waits for a race.effect before forgetting it. */
-export const EFFECT_WAIT_MS = 15000;
+/** How long the room waits for a race.effect before forgetting it (games may hold a sabotage 20 s). */
+export const EFFECT_WAIT_MS = 30_000;
 const MIN_PLAYERS = 2;
 
 function defaultToken(): string {

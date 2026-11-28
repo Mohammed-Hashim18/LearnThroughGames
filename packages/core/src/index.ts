@@ -1,4 +1,5 @@
 export {
+  type AskNowOptions,
   Engine,
   type EngineOptions,
   knowledgeMultiplier,

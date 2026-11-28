@@ -212,3 +212,48 @@ describe('Engine', () => {
     expect(right[0]?.message).not.toHaveProperty('learnMore');
   });
 });
+
+describe('Engine.askNow (Study race)', () => {
+  it('asks a question of the wanted kind with its own time limit, XP only', () => {
+    const { engine } = setup(['currency.grant']);
+    const out = engine.askNow('race.defend', {
+      kinds: ['true-false'],
+      timeLimitSeconds: 10,
+      xpOnly: true,
+    });
+    const message = out[0]?.message;
+    if (message?.type !== 'challenge') throw new Error('expected challenge');
+    expect(message.view.kind).toBe('true-false');
+    expect(message.reason).toBe('race.defend');
+    expect(message.timeLimitSeconds).toBe(10);
+    expect(message.offer).toEqual([{ kind: 'xp', name: 'xp', amount: 10 }]);
+    expect(engine.busy).toBe(true);
+  });
+
+  it('waits while busy unless forced; the own time limit times out', () => {
+    const { engine, advance } = setup();
+    engine.handleGameEvent('sim', died());
+    expect(engine.askNow('race')).toEqual([]);
+    const forced = engine.askNow('race.defend', { force: true, timeLimitSeconds: 5 });
+    const challenge = forced[0]?.message;
+    if (challenge?.type !== 'challenge') throw new Error('expected challenge');
+    advance(5_500);
+    expect(engine.tick().some((o) => o.message.type === 'feedback')).toBe(false);
+    advance(1_000);
+    const feedback = engine.tick().find((o) => o.message.type === 'feedback')?.message;
+    expect(feedback).toMatchObject({ challengeId: challenge.id, correct: false, timedOut: true });
+  });
+
+  it('falls back to any kind when the pack has none of the wanted kinds', () => {
+    const { engine } = setup();
+    const message = engine.askNow('race', { kinds: ['ordering'] })[0]?.message;
+    expect(message?.type).toBe('challenge');
+  });
+
+  it('addXp adds XP and sends the new state', () => {
+    const { engine, store } = setup();
+    const out = engine.addXp(15);
+    expect(store.xp).toBe(15);
+    expect(out[0]?.message).toMatchObject({ type: 'state', xp: 15 });
+  });
+});
