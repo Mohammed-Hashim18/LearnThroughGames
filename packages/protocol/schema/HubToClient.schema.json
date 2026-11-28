@@ -95,6 +95,11 @@
           "required": ["answered", "goal"],
           "additionalProperties": false
         },
+        "debts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "pack": {
           "type": "object",
           "properties": {
@@ -262,6 +267,17 @@
             "required": ["kind", "name", "amount"],
             "additionalProperties": false
           }
+        },
+        "redeem": {
+          "type": "object",
+          "properties": {
+            "multiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": ["multiplier"],
+          "additionalProperties": false
         }
       },
       "required": ["type", "id", "reason", "language", "view", "offer"],
@@ -403,6 +419,48 @@
           },
           "required": ["title", "body"],
           "additionalProperties": false
+        },
+        "held": {
+          "type": "object",
+          "properties": {
+            "rewards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["xp", "effect"]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                },
+                "required": ["kind", "name", "amount"],
+                "additionalProperties": false
+              }
+            },
+            "multiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": ["rewards", "multiplier"],
+          "additionalProperties": false
+        },
+        "redeemed": {
+          "type": "object",
+          "properties": {
+            "multiplier": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": ["multiplier"],
+          "additionalProperties": false
         }
       },
       "required": ["type", "challengeId", "correct", "correctAnswer", "explanation", "rewards"],
@@ -429,6 +487,9 @@
         "status": {
           "type": "string",
           "enum": ["applied", "rejected", "failed"]
+        },
+        "redeemed": {
+          "type": "boolean"
         }
       },
       "required": ["type", "challengeId", "name", "amount", "status"],

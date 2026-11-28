@@ -215,6 +215,11 @@ export const ChallengeMessage = z.object({
   offer: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
   ),
+  /**
+   * This question was missed before and its reward is held (the Shade keeps it). The offer
+   * already pays the held part back × `multiplier`. Screens may say "win it back".
+   */
+  redeem: z.object({ multiplier: z.number().positive() }).optional(),
 });
 
 export const Answer = z.discriminatedUnion('kind', [
@@ -249,6 +254,23 @@ export const FeedbackMessage = z.object({
   timedOut: z.boolean().optional(),
   /** After a wrong answer: the part of the lesson that teaches it (Markdown). */
   learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
+  /**
+   * After a wrong answer: nothing is lost, the reward is held ("Held by your Shade: +50 Geo").
+   * A right answer to this question later wins it back × `multiplier`.
+   */
+  held: z
+    .object({
+      rewards: z.array(
+        z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
+      ),
+      multiplier: z.number().positive(),
+    })
+    .optional(),
+  /**
+   * A right answer that won back a held reward. `rewards` lists the XP already paid; in-game
+   * rewards come as "reward" messages (with `redeemed`) once the game confirms them.
+   */
+  redeemed: z.object({ multiplier: z.number().positive() }).optional(),
 });
 
 /**
@@ -345,6 +367,8 @@ export const RewardMessage = z.object({
   name: z.string(),
   amount: z.number(),
   status: z.enum(['applied', 'rejected', 'failed']),
+  /** A held reward won back. If not applied, it stays held. */
+  redeemed: z.boolean().optional(),
 });
 
 export const StateMessage = z.object({
@@ -366,6 +390,8 @@ export const StateMessage = z.object({
   streak: z.number(),
   /** Today's answers toward the daily goal, when there is one. */
   today: z.object({ answered: z.number(), goal: z.number() }).optional(),
+  /** Open debts: missed questions whose reward waits to be won back (when redemption is on). */
+  debts: z.number().int().min(0).optional(),
   pack: z.object({ id: z.string(), title: z.string(), questions: z.number() }).optional(),
 });
 
