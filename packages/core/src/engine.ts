@@ -11,7 +11,14 @@ import type {
 } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
-import type { Mechanic, MechanicContext } from './mechanics.ts';
+import type { AskOptions, Mechanic, MechanicContext } from './mechanics.ts';
+import {
+  CalmQueue,
+  DEFAULT_PACING,
+  type PacingOptions,
+  QuestionBudget,
+  SkipBackOff,
+} from './pacing.ts';
 import { type AnswerStats, addAnswer, addDay, type DayStats, dayKey } from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 
@@ -79,6 +86,11 @@ export interface EngineOptions {
   hints?: number;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
+  /**
+   * When questions may appear: calm moments, an hourly budget, backing off after "Later"
+   * (pacing.ts). Missing fields keep the old behaviour (no budget, no back-off).
+   */
+  pacing?: Partial<PacingOptions>;
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
@@ -102,6 +114,17 @@ interface ConnectedGame {
   effects: Set<string>;
   /** In actual play, not at a menu (always true for games that do not report it). */
   playing: boolean;
+  /** It reports calm moments ("player.calm" in its hello). */
+  reportsCalm: boolean;
+  /** The player can take a question (last "player.calm"/"player.busy"; true until told). */
+  calm: boolean;
+}
+
+/** A question that waits for a calm moment. */
+interface WaitingAsk {
+  reason: string;
+  integrationId: string | undefined;
+  teach: boolean;
 }
 
 interface ActiveChallenge {
@@ -117,7 +140,14 @@ interface ActiveChallenge {
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'pacing'
 >;
 
 export class Engine {
@@ -149,6 +179,9 @@ export class Engine {
       }
     | undefined;
   #lastQuestionId: string | undefined;
+  readonly #calmQueue = new CalmQueue<WaitingAsk>();
+  readonly #budget = new QuestionBudget();
+  readonly #backOff = new SkipBackOff();
 
   constructor(options: EngineOptions) {
     this.#options = options;
@@ -169,6 +202,7 @@ export class Engine {
     const out =
       this.#break && 'studyBreak' in changes && !changes.studyBreak ? this.#endBreak() : [];
     this.#options = { ...this.#options, ...changes };
+    if (!this.#pacing().backOffOnSkip) this.#backOff.reset();
     out.push({ to: 'clients', message: this.state() });
     return out;
   }
@@ -228,12 +262,15 @@ export class Engine {
       hello,
       effects: new Set(hello.capabilities.effects),
       playing: !hello.capabilities.events.includes('play.started'),
+      reportsCalm: hello.capabilities.events.includes('player.calm'),
+      calm: true,
     });
     return [{ to: 'clients', message: this.state() }];
   }
 
   gameDisconnected(integrationId: string): Outbound[] {
     this.#games.delete(integrationId);
+    if (this.#calmQueue.waiting?.integrationId === integrationId) this.#calmQueue.clear();
     return [{ to: 'clients', message: this.state() }];
   }
 
@@ -249,12 +286,72 @@ export class Engine {
       // Screens learn it at once (the companion greets the player when a save loads).
       out.push({ to: 'clients', message: this.state() });
     }
+    if (game && (event.name === 'player.calm' || event.name === 'player.busy')) {
+      game.calm = event.name === 'player.calm';
+    }
     const now = this.#clock();
     this.#dropStale(now);
     for (const mechanic of this.#options.mechanics) {
       mechanic.onEvent(event, this.#context(now, integrationId, game, out));
     }
+    out.push(...this.#releaseWaiting(now));
     return out;
+  }
+
+  #pacing(): PacingOptions {
+    return { ...DEFAULT_PACING, ...this.#options.pacing };
+  }
+
+  /** The player can take an interrupting question in this game now. */
+  #calm(integrationId: string | undefined): boolean {
+    const game = integrationId ? this.#games.get(integrationId) : undefined;
+    if (!game?.reportsCalm || !this.#pacing().waitForCalm) return true;
+    return game.calm;
+  }
+
+  /** A question, lesson or break is on screen. */
+  #busy(): boolean {
+    return (
+      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined
+    );
+  }
+
+  /** Asks or teaches now, when the hourly budget allows it. */
+  #askNow(wait: WaitingAsk, now: Date): Outbound[] {
+    const perHour = this.#pacing().maxQuestionsPerHour;
+    if (!this.#budget.allows(wait.reason, now.getTime(), perHour)) return [];
+    this.#budget.record(wait.reason, now.getTime());
+    return wait.teach
+      ? this.#teach(wait.reason, wait.integrationId, now)
+      : this.#ask(wait.reason, wait.integrationId, now);
+  }
+
+  /** A mechanic wants a question: now, or at the next calm moment when it interrupts. */
+  #request(wait: WaitingAsk, options: AskOptions | undefined, now: Date): Outbound[] {
+    if (this.#busy()) return [];
+    if (options?.interrupts && !this.#calm(wait.integrationId)) {
+      this.#calmQueue.request(wait, now.getTime());
+      return [];
+    }
+    return this.#askNow(wait, now);
+  }
+
+  /** The waiting question comes when the player is calm, or is dropped after the longest wait. */
+  #releaseWaiting(now: Date): Outbound[] {
+    const waiting = this.#calmQueue.waiting;
+    if (!waiting) return [];
+    // Back at a menu: the moment has passed.
+    if (!this.#playing()) {
+      this.#calmQueue.clear();
+      return [];
+    }
+    const decision = this.#calmQueue.poll(
+      now.getTime(),
+      this.#calm(waiting.integrationId),
+      !this.#busy(),
+      this.#pacing(),
+    );
+    return decision.kind === 'ask' ? this.#askNow(decision.item, now) : [];
   }
 
   #context(
@@ -263,21 +360,21 @@ export class Engine {
     game: ConnectedGame | undefined,
     out: Outbound[],
   ): MechanicContext {
-    const busy = () =>
-      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined;
     return {
       now,
-      challengeActive: busy(),
+      challengeActive: this.#busy(),
       gameEffects: game?.effects ?? new Set(),
       gameConnected: this.#playing(),
-      ask: (reason) => {
-        if (!busy()) out.push(...this.#ask(reason, integrationId, now));
+      calm: this.#calm(integrationId),
+      cooldownScale: this.#pacing().backOffOnSkip ? this.#backOff.scale(now.getTime()) : 1,
+      ask: (reason, options) => {
+        out.push(...this.#request({ reason, integrationId, teach: false }, options, now));
       },
-      teach: (reason) => {
-        if (!busy()) out.push(...this.#teach(reason, integrationId, now));
+      teach: (reason, options) => {
+        out.push(...this.#request({ reason, integrationId, teach: true }, options, now));
       },
       showFact: (reason) => {
-        if (!busy()) out.push(...this.#fact(reason));
+        if (!this.#busy()) out.push(...this.#fact(reason));
       },
     };
   }
@@ -307,7 +404,8 @@ export class Engine {
       if (!this.#playing()) return [];
       this.#playMs += delta;
       const busy = this.#active !== undefined || this.#pendingLesson !== undefined;
-      if (this.#playMs < options.everyMs || busy) return [];
+      // A break does not start in the middle of a fight (games that report calm moments).
+      if (this.#playMs < options.everyMs || busy || !this.#calm(integrationId)) return [];
       this.#playMs = 0;
       this.#break = {
         id: this.#newId(),
@@ -449,6 +547,7 @@ export class Engine {
       mechanic.onTick?.(this.#context(now, integrationId, game, out));
     }
     out.push(...this.#studyBreakTick(now, integrationId));
+    out.push(...this.#releaseWaiting(now));
     return out;
   }
 
@@ -584,10 +683,27 @@ export class Engine {
     return out;
   }
 
+  /** The player put the question off ("Later"). Several in a row: the moments wait longer. */
   handleDismiss(challengeId: string): Outbound[] {
     if (this.#active?.message.id !== challengeId) return [];
+    const reason = this.#active.message.reason;
     this.#active = undefined;
-    return [{ to: 'clients', message: this.state() }];
+    const out: Outbound[] = [{ to: 'clients', message: this.state() }];
+    // Study breaks and the warm-up were chosen by the player; putting them off is no sign.
+    const counts = reason !== 'study-break' && reason !== 'warm-up';
+    if (counts && this.#pacing().backOffOnSkip && this.#backOff.skip(this.#clock().getTime())) {
+      // Said once, when the back-off starts.
+      out.push({
+        to: 'clients',
+        message: {
+          type: 'notice',
+          id: this.#newId(),
+          kind: 'back-off',
+          language: this.#options.pack.language,
+        },
+      });
+    }
+    return out;
   }
 
   handleEffectResult(result: EffectResult): Outbound[] {
@@ -636,6 +752,8 @@ export class Engine {
   ): Outbound[] {
     const question = chosen ?? this.#nextQuestion(now);
     this.#lastQuestionId = question.id;
+    // Any question stands in for one that waited for a calm moment (never two in a row).
+    this.#calmQueue.clear();
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     const { rewards } = this.#options;
     const hints =

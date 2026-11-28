@@ -19,12 +19,31 @@ export interface MechanicContext {
   gameEffects: ReadonlySet<string>;
   /** A game is connected and in actual play (not at a menu). Clock-based questions wait for it. */
   gameConnected: boolean;
-  /** Ask the next question. `reason` is shown to the player (usually the event name). */
-  ask(reason: string): void;
+  /**
+   * The player can take a question now: not fighting, in control (games that report
+   * "player.calm"/"player.busy"; always true for other games, or with waitForCalm off).
+   */
+  calm: boolean;
+  /**
+   * How much longer cooldowns are right now: 1 normally, 2 while the player keeps pressing
+   * "Later" (back-off). Mechanics multiply their waits by it.
+   */
+  cooldownScale: number;
+  /**
+   * Ask the next question. `reason` is shown to the player (usually the event name).
+   * `interrupts`: the moment comes from the clock or the map, not from a pause in play, so the
+   * question waits for a calm moment in games that report it (see pacing.ts).
+   */
+  ask(reason: string, options?: AskOptions): void;
   /** Show a short lesson section first, then ask a question about it (falls back to ask). */
-  teach(reason: string): void;
+  teach(reason: string, options?: AskOptions): void;
   /** Show one fact without stopping play (e.g. while loading). */
   showFact(reason: string): void;
+}
+
+export interface AskOptions {
+  /** Wait for a calm moment before asking (games that report it). */
+  interrupts?: boolean;
 }
 
 export interface DeathRecoveryOptions {
@@ -44,7 +63,7 @@ export class DeathRecovery implements Mechanic {
 
   onEvent(event: GameEvent, ctx: MechanicContext): void {
     if (event.name !== 'player.died' || ctx.challengeActive) return;
-    if (ctx.now.getTime() - this.#lastAsked < this.#options.cooldownMs) return;
+    if (ctx.now.getTime() - this.#lastAsked < this.#options.cooldownMs * ctx.cooldownScale) return;
     this.#lastAsked = ctx.now.getTime();
     ctx.ask(event.name);
   }
@@ -57,6 +76,11 @@ export interface EventQuestionsOptions {
   events: string[];
   /** Minimum time between two questions from this trigger. */
   cooldownMs: number;
+  /**
+   * The moment can come in the middle of action (a new area): wait for a calm moment. Moments
+   * that are calm already (a bench) or must be immediate (a boss arena door) leave it off.
+   */
+  interrupts?: boolean;
 }
 
 /** Ask a question when one of the given events happens (a bench rest, a new area, a boss). */
@@ -72,9 +96,9 @@ export class EventQuestions implements Mechanic {
 
   onEvent(event: GameEvent, ctx: MechanicContext): void {
     if (!this.#options.events.includes(event.name) || ctx.challengeActive) return;
-    if (ctx.now.getTime() - this.#lastAsked < this.#options.cooldownMs) return;
+    if (ctx.now.getTime() - this.#lastAsked < this.#options.cooldownMs * ctx.cooldownScale) return;
     this.#lastAsked = ctx.now.getTime();
-    ctx.ask(event.name);
+    ctx.ask(event.name, this.#options.interrupts ? { interrupts: true } : undefined);
   }
 }
 
@@ -100,9 +124,10 @@ export class TimedQuestions implements Mechanic {
     }
     const now = ctx.now.getTime();
     this.#lastAsked ??= now;
-    if (ctx.challengeActive || now - this.#lastAsked < this.#everyMs) return;
+    if (ctx.challengeActive || now - this.#lastAsked < this.#everyMs * ctx.cooldownScale) return;
     this.#lastAsked = now;
-    ctx.ask('timer');
+    // The clock does not know what the player is doing: wait for a calm moment.
+    ctx.ask('timer', { interrupts: true });
   }
 }
 
@@ -130,7 +155,8 @@ export class WarmUp implements Mechanic {
       this.#lastBusy = now;
       return;
     }
-    if (this.#asked >= this.#count || !ctx.gameConnected) return;
+    // In games that report it, the warm-up waits until the player is not fighting.
+    if (this.#asked >= this.#count || !ctx.gameConnected || !ctx.calm) return;
     if (now - this.#lastBusy < this.#gapMs) return;
     this.#asked++;
     this.#lastBusy = now;
@@ -150,7 +176,7 @@ export class BenchLesson implements Mechanic {
 
   onEvent(event: GameEvent, ctx: MechanicContext): void {
     if (event.name !== 'player.rested' || ctx.challengeActive) return;
-    if (ctx.now.getTime() - this.#lastAsked < this.#cooldownMs) return;
+    if (ctx.now.getTime() - this.#lastAsked < this.#cooldownMs * ctx.cooldownScale) return;
     this.#lastAsked = ctx.now.getTime();
     ctx.teach(event.name);
   }

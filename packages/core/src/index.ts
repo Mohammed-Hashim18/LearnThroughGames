@@ -13,6 +13,7 @@ export {
 export { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './grading.ts';
 export { type HintStep, hintSteps } from './hints.ts';
 export {
+  type AskOptions,
   BenchLesson,
   DeathRecovery,
   type DeathRecoveryOptions,
@@ -25,6 +26,18 @@ export {
   TimedQuestions,
   WarmUp,
 } from './mechanics.ts';
+export {
+  type BackOffOptions,
+  BUDGET_EXEMPT,
+  type CalmDecision,
+  CalmQueue,
+  DEFAULT_BACK_OFF,
+  DEFAULT_PACING,
+  type PacingOptions,
+  QuestionBudget,
+  RollingWindow,
+  SkipBackOff,
+} from './pacing.ts';
 export {
   type AnswerStats,
   addAnswer,
