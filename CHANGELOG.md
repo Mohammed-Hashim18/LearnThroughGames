@@ -6,6 +6,11 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Calm-moment timing: no question in the middle of a fight.** The Hollow Knight mod reports when the player is calm or busy (new protocol events `player.calm` / `player.busy`; busy when just hit, in a boss fight, enemies close, in the air or not in control). Questions from the clock and new areas wait for the next calm moment, up to `calmMaxWaitSeconds` (60), then are dropped (`calmFallback: "ask"` asks anyway). The warm-up and study breaks wait too; deaths, benches and "before a boss" stay immediate. Other games behave as before. The mod also sends `boss.ended`.
+- **Question budget:** `maxQuestionsPerHour` (20 by default, per preset) across all moments; the warm-up and study breaks are not counted.
+- **Back-off after "Later":** pressing "Later" 3 times in 10 minutes doubles the waits between questions for 15 minutes, and the companion says "I'll give you some space" (`backOffOnSkip`, on by default; new protocol message `notice`).
+- Simulator: keys for calm and busy (`c` / `f`), a new area (`a`), a boss (`s`), and "Later" (`l`) in the terminal client.
+
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
