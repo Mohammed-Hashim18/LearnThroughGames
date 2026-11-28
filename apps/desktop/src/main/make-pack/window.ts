@@ -15,6 +15,7 @@ import {
 import { isTestMode, runMakePackJob, voiceAvailable } from './job.ts';
 import { KeyStore } from './key-store.ts';
 import { isInside } from './my-packs.ts';
+import { checkTranslation, makeTranslation, partPrompt, translateSources } from './translate.ts';
 
 /** Notes files above this size are surely not notes (a pack takes up to about 36 pages). */
 const MAX_NOTES_CHARS = 200_000;
@@ -34,6 +35,8 @@ export interface MakePackDeps {
   study: (dir: string) => void;
   /** A pack was made (the main window lists it). */
   onMade: () => void;
+  /** Packs that may be translated: the studied one first, then the examples and "My packs". */
+  translatable: () => { dirs: string[]; studying: string | undefined };
   /** Sets up a window like the others (text size, font). */
   prepare: (win: BrowserWindow) => void;
   icon: string;
@@ -43,7 +46,11 @@ export interface MakePackDeps {
  * The "Make a pack from my notes" window and its IPC. The pipeline runs here, in the main
  * process: its work is waiting on Google, so the windows stay responsive.
  */
-export function setUpMakePack(deps: MakePackDeps): { open(): void } {
+export function setUpMakePack(deps: MakePackDeps): {
+  open(): void;
+  /** Opens the window on "Translate a pack". */
+  openTranslate(): void;
+} {
   const keys = new KeyStore(deps.keyFile, safeStorage);
   let win: BrowserWindow | undefined;
   let pdfFile: string | undefined;
@@ -155,6 +162,46 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
     deps.log('make pack: prompt copied for the own-AI mode');
     return { ok: true, words: r.notes.split(/\s+/).filter(Boolean).length };
   });
+  // "Translate a pack": only packs from the offered list, checked again on every call.
+  const offered = async (dir: unknown) => {
+    const { dirs, studying } = deps.translatable();
+    const sources = await translateSources(dirs, studying);
+    return sources.find((s) => s.dir === dir);
+  };
+  handle(MAKE_PACK_IPC.translateSources, () => {
+    const { dirs, studying } = deps.translatable();
+    return translateSources(dirs, studying);
+  });
+  handle(MAKE_PACK_IPC.translateCopy, async (dir: string, part: number) => {
+    const source = await offered(dir);
+    if (!source) return false;
+    const prompt = await partPrompt(source.dir, Number(part));
+    if (!prompt) return false;
+    clipboard.writeText(prompt);
+    deps.log(`translate: prompt part ${part}/${source.parts} copied (${source.title})`);
+    return true;
+  });
+  handle(MAKE_PACK_IPC.translateCheck, async (dir: string, answers: string[]) => {
+    const source = await offered(dir);
+    if (!source) return { ok: false, problem: 'unknown-pack', detail: '' };
+    return checkTranslation(source.dir, answers);
+  });
+  handle(MAKE_PACK_IPC.translateMake, async (dir: string, answers: string[]) => {
+    if (deps.locked()) return { ok: false, code: 'locked' };
+    const source = await offered(dir);
+    if (!source) return { ok: false, code: 'unknown-pack' };
+    try {
+      const result = await makeTranslation(source.dir, answers, deps.packsRoot);
+      if (result.ok) {
+        deps.log(`translate: made ${result.dir} (${result.questions} questions)`);
+        deps.onMade();
+      }
+      return result;
+    } catch (error) {
+      deps.log(`translate: failed: ${(error as Error).message}`);
+      return { ok: false, code: 'failed' };
+    }
+  });
   handle(MAKE_PACK_IPC.checkAnswer, (answer: string, language: string): AnswerCheck => {
     const read = readOwnAiAnswer(
       String(answer ?? '').slice(0, MAX_ANSWER_CHARS),
@@ -171,40 +218,40 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
     };
   });
 
-  return {
-    open() {
-      if (win && !win.isDestroyed()) {
-        win.show();
-        win.focus();
-        return;
-      }
-      win = new BrowserWindow({
-        width: 780,
-        height: 900,
-        autoHideMenuBar: true,
-        backgroundColor: '#14161c',
-        title: 'Game Learning: Make a pack',
-        icon: deps.icon,
-        webPreferences: {
-          preload: join(import.meta.dirname, '../preload/make-pack.cjs'),
-          contextIsolation: true,
-          sandbox: true,
-        },
-      });
-      deps.prepare(win);
-      // Closing the window stops a pack being made (nothing half-made is kept).
-      win.on('closed', () => {
-        job?.abort();
-        win = undefined;
-        pdfFile = undefined;
-      });
-      if (process.env.ELECTRON_RENDERER_URL) {
-        void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/make-pack.html`);
-      } else {
-        void win.loadFile(join(import.meta.dirname, '../renderer/make-pack.html'));
-      }
-    },
+  const open = (view: '' | 'translate') => {
+    if (win && !win.isDestroyed()) {
+      void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(view)}`);
+      win.show();
+      win.focus();
+      return;
+    }
+    win = new BrowserWindow({
+      width: 780,
+      height: 900,
+      autoHideMenuBar: true,
+      backgroundColor: '#14161c',
+      title: 'Game Learning: Make a pack',
+      icon: deps.icon,
+      webPreferences: {
+        preload: join(import.meta.dirname, '../preload/make-pack.cjs'),
+        contextIsolation: true,
+        sandbox: true,
+      },
+    });
+    deps.prepare(win);
+    // Closing the window stops a pack being made (nothing half-made is kept).
+    win.on('closed', () => {
+      job?.abort();
+      win = undefined;
+      pdfFile = undefined;
+    });
+    if (process.env.ELECTRON_RENDERER_URL) {
+      void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/make-pack.html#${view}`);
+    } else {
+      void win.loadFile(join(import.meta.dirname, '../renderer/make-pack.html'), { hash: view });
+    }
   };
+  return { open: () => open(''), openTranslate: () => open('translate') };
 }
 
 /** The form comes from our own page, but its values still get checked. */

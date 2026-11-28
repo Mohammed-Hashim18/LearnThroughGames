@@ -123,6 +123,40 @@ export interface MyPack {
   made: string;
 }
 
+/** A pack that can be translated (the one being studied, the examples, the packs made here). */
+export interface TranslateSource {
+  dir: string;
+  title: string;
+  language: NotesLanguage;
+  /** The language it would be translated into. */
+  to: NotesLanguage;
+  questions: number;
+  /** Prompts needed (long packs are split so each fits in one chat answer). */
+  parts: number;
+  /** The pack being studied now. */
+  studying: boolean;
+}
+
+/** Pasted translations, checked against the original (nothing is written). */
+export type TranslateCheck =
+  | { ok: true; questions: number; leftOut: string[] }
+  | {
+      ok: false;
+      problem: 'empty' | 'no-json' | 'bad-json' | 'missing' | 'wrong-shape' | 'unknown-pack';
+      detail: string;
+    };
+
+export type TranslateResult =
+  | {
+      ok: true;
+      dir: string;
+      title: string;
+      language: NotesLanguage;
+      questions: number;
+      leftOut: string[];
+    }
+  | { ok: false; code: 'locked' | 'unknown-pack' | 'bad-answer' | 'failed'; detail?: string };
+
 export const MAKE_PACK_IPC = {
   status: 'gl-make:status',
   chooseFile: 'gl-make:choose-file',
@@ -135,6 +169,10 @@ export const MAKE_PACK_IPC = {
   getKeyPage: 'gl-make:get-key-page',
   copyPrompt: 'gl-make:copy-prompt',
   checkAnswer: 'gl-make:check-answer',
+  translateSources: 'gl-make:translate-sources',
+  translateCopy: 'gl-make:translate-copy',
+  translateCheck: 'gl-make:translate-check',
+  translateMake: 'gl-make:translate-make',
   progress: 'gl-make:progress',
 } as const;
 
@@ -155,5 +193,13 @@ export interface MakePackBridge {
   copyPrompt(request: MakePackRequest): Promise<CopyPromptResult>;
   /** "Use your own AI": checks a pasted answer (nothing is written). */
   checkAnswer(answer: string, language: NotesLanguage): Promise<AnswerCheck>;
+  /** "Translate a pack": the packs that can be translated. */
+  translateSources(): Promise<TranslateSource[]>;
+  /** Puts the prompt for one part (1, 2, …) on the clipboard. */
+  translateCopy(dir: string, part: number): Promise<boolean>;
+  /** Checks the pasted answers, one per part (nothing is written). */
+  translateCheck(dir: string, answers: string[]): Promise<TranslateCheck>;
+  /** Writes the translated pack into "My packs". */
+  translateMake(dir: string, answers: string[]): Promise<TranslateResult>;
   onProgress(listener: (progress: MakePackProgress) => void): () => void;
 }

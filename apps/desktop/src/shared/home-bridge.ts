@@ -29,6 +29,8 @@ export type HomeAction =
   | 'phone'
   | 'choosePack'
   | 'makePack'
+  /** "Translate a pack" (Arabic ↔ English) with the person's own AI. */
+  | 'translatePack'
   /** Study one of "My packs" (value: its folder). */
   | 'usePack'
   | 'openLog'

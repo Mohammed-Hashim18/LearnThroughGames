@@ -176,6 +176,10 @@ export function HomeApp() {
           <Sparkles size="1em" aria-hidden className="icon" /> {t.makePack}
           {lock}
         </button>
+        <button type="button" disabled={status.locked} onClick={() => act('translatePack')}>
+          <Languages size="1em" aria-hidden className="icon" /> {t.translatePack}
+          {lock}
+        </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>

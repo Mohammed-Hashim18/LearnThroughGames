@@ -26,6 +26,7 @@ import type {
   MakePackSummary,
   NotesLanguage,
 } from '../../shared/make-pack-bridge.ts';
+import { TranslatePack } from './TranslatePack.tsx';
 
 declare global {
   interface Window {
@@ -87,6 +88,13 @@ export function MakePackApp() {
   const [now, setNow] = useState(Date.now());
   const withAudio = useRef(false);
   const ownRun = useRef(false);
+  // "#translate": the same window shows "Translate a pack" (main window button, tray menu).
+  const [view, setView] = useState(location.hash === '#translate' ? 'translate' : 'make');
+  useEffect(() => {
+    const onHash = () => setView(location.hash === '#translate' ? 'translate' : 'make');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     void api.status().then((s) => {
@@ -135,6 +143,20 @@ export function MakePackApp() {
   const lang = status.language;
   const t = TEXT[lang];
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  if (view === 'translate') {
+    return (
+      <main dir={dir} lang={lang} className="make-pack">
+        <TranslatePack
+          api={api}
+          lang={lang}
+          locked={status.locked}
+          onBack={() => {
+            location.hash = '';
+          }}
+        />
+      </main>
+    );
+  }
   const own = mode === 'own-ai';
   const needKey = !own && !status.testMode && (status.key === 'none' || changingKey);
   const hasSource = pdf !== undefined || wordCount(notes) > 0;
