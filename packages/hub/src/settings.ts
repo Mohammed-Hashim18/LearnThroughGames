@@ -108,6 +108,13 @@ export const Settings = z.object({
    * letter, then the lesson part. A right answer after a hint earns half.
    */
   hints: z.number().int().min(0).max(3).default(0),
+  /**
+   * "Why?" after a right answer: the chance, in percent, of a quick second step that asks for the
+   * reason (never twice in a row, never in a study break). 0 = never.
+   */
+  whyChance: z.number().int().min(0).max(100).default(25),
+  /** Extra reward for knowing why, in percent of the question's reward. */
+  whyBonus: z.number().int().min(0).max(200).default(50),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
@@ -176,6 +183,7 @@ export const TEMPLATES = {
       lessonAtBench: true,
       factsOnLoading: true,
       hints: 1,
+      whyChance: 40,
       studyBreakEveryMinutes: 25,
       studyBreakUnlock: 'right-answers',
       studyBreakAmount: 5,

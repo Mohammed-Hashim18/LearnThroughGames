@@ -15,6 +15,7 @@ import {
   BookOpen,
   CalendarDays,
   CircleCheck,
+  CircleQuestionMark,
   Flame,
   Gift,
   Lightbulb,
@@ -504,9 +505,14 @@ function ChallengeCard(props: {
   };
 
   return (
-    <div className="card enter">
+    <div className={`card enter${challenge.followUp === 'why' ? ' why' : ''}`}>
       <div className="reason">
-        {reasonText(lang, challenge.reason)}
+        <span>
+          {challenge.followUp === 'why' && (
+            <CircleQuestionMark size="1em" aria-hidden className="icon" />
+          )}{' '}
+          {reasonText(lang, challenge.reason)}
+        </span>
         {challenge.audioUrl && (
           <button
             type="button"
@@ -618,12 +624,14 @@ function FeedbackCard(props: {
   const { challenge, feedback } = props;
   const lang = challenge.language;
   const right = answerLabel(challenge, feedback.correctAnswer);
+  const why = challenge.followUp === 'why';
   return (
     <div className={`card enter ${feedback.correct ? 'good' : 'bad'}`}>
       <div className="verdict">
         {feedback.correct ? (
           <>
-            <CircleCheck size="1em" aria-hidden className="icon" /> {t(lang, 'correct')}
+            <CircleCheck size="1em" aria-hidden className="icon" />{' '}
+            {t(lang, why ? 'whyRight' : 'correct')}
           </>
         ) : feedback.timedOut ? (
           <>
@@ -631,11 +639,12 @@ function FeedbackCard(props: {
           </>
         ) : (
           <>
-            <Lightbulb size="1em" aria-hidden className="icon" /> {t(lang, 'wrong')}
+            <Lightbulb size="1em" aria-hidden className="icon" />{' '}
+            {t(lang, why ? 'whyWrong' : 'wrong')}
           </>
         )}
       </div>
-      {!feedback.correct && right && (
+      {!feedback.correct && !why && right && (
         <div className="right-answer">
           {t(lang, 'rightAnswer')}: <strong>{right}</strong>
         </div>
@@ -652,6 +661,7 @@ function FeedbackCard(props: {
       )}
       {(feedback.rewards.length > 0 || props.rewards.length > 0) && (
         <div className="rewards">
+          {why && feedback.correct && <span>{t(lang, 'whyBonus')}:</span>}
           {feedback.rewards.map((r) => (
             <span key={r.name}>
               +{r.amount} {t(lang, r.name)}

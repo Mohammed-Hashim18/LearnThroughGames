@@ -10,6 +10,7 @@ import {
   NpcFacts,
   TimedQuestions,
   WarmUp,
+  WHY_DEFAULTS,
 } from '@game-learning/core';
 import { FileProgressStore, progressFile } from './progress-store.ts';
 import { Hub, type HubOptions } from './server.ts';
@@ -39,6 +40,10 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   dailyGoal?: number;
   /** Hints per question (0 = none). */
   hints?: number;
+  /** "Why?" after a right answer: chance in percent (default 25; 0 = never). */
+  whyChance?: number;
+  /** Extra reward for a right "why", in percent of the reward (default 50). */
+  whyBonus?: number;
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -114,6 +119,10 @@ function liveOptions(
     dailyGoal: options.dailyGoal ?? 0,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
+    why: {
+      chance: (options.whyChance ?? WHY_DEFAULTS.chance * 100) / 100,
+      bonusPercent: options.whyBonus ?? WHY_DEFAULTS.bonusPercent,
+    },
     studyBreak:
       options.studyBreak && options.studyBreak.everyMinutes > 0
         ? {

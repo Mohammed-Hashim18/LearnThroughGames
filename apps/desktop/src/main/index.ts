@@ -1171,6 +1171,8 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     dailyGoal: settings.dailyGoal,
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
+    whyChance: settings.whyChance,
+    whyBonus: settings.whyBonus,
     studyBreak: {
       everyMinutes: settings.studyBreakEveryMinutes,
       unlock: settings.studyBreakUnlock,
