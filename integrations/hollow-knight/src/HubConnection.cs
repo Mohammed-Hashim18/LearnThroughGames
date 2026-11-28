@@ -100,7 +100,7 @@ internal sealed class HubConnection
 
     public bool TryDequeueEffect(out PendingEffect effect) => _effectsInbox.TryDequeue(out effect);
 
-    /// <summary>Questions and feedback to show in the game ("challenge", "feedback").</summary>
+    /// <summary>Questions and feedback to show in the game ("challenge", "feedback", "reward"...).</summary>
     public bool TryDequeueUi(out JObject message) => _uiInbox.TryDequeue(out message);
 
     /// <summary>The same messages plus "reward", for the companion to react to.</summary>
@@ -222,6 +222,8 @@ internal sealed class HubConnection
                         _companionInbox.Enqueue(message);
                         break;
                     case "reward":
+                        // The card names a reward that fits the moment ("A shield for the fight!").
+                        _uiInbox.Enqueue(message);
                         _companionInbox.Enqueue(message);
                         break;
                     case "settings":

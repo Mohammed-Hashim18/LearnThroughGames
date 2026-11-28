@@ -77,6 +77,29 @@ public class CompanionBrainTests
     }
 
     [Fact]
+    public void ARewardThatFitsTheMomentSaysItsOwnLineEvenRightAfterAnAnswer()
+    {
+        var brain = Brain();
+        brain.Answered(correct: true, timedOut: false, now: 1f);
+        brain.Reward("hollow-knight:shield", 8, 1.2f, "boss");
+        Assert.Equal(CompanionMood.Cheering, brain.Mood);
+        Assert.Equal("A shield for the fight!", brain.Line);
+        brain.Reward("hollow-knight:lifeblood", 1, 5f, "streak");
+        Assert.Equal("Lifeblood for your streak!", brain.Line);
+        // An unknown line: the usual words.
+        brain.Reward("currency.grant", 25, 20f, "something-new");
+        Assert.Equal("Here you go: 25 Geo!", brain.Line);
+    }
+
+    [Fact]
+    public void RespawnLineInArabic()
+    {
+        var brain = Brain("ar");
+        brain.Reward("hollow-knight:soul.grant", 99, 1f, "respawn");
+        Assert.Equal("عدت إلى قدميك بروح كاملة!", brain.Line);
+    }
+
+    [Fact]
     public void SaysDidYouKnowForAFactButNeverOverAQuestion()
     {
         var brain = Brain();
@@ -446,6 +469,12 @@ public class CompanionFilesTests
         foreach (var (effect, name) in CompanionLines.RewardNames)
         {
             Assert.Equal(overlay.GetProperty(effect).GetString(), language == "ar" ? name.Ar : name.En);
+        }
+        var rewardLines = companion.GetProperty("rewardLines");
+        Assert.Equal(rewardLines.EnumerateObject().Count(), CompanionLines.RewardLines.Count);
+        foreach (var (key, text) in CompanionLines.RewardLines)
+        {
+            Assert.Equal(rewardLines.GetProperty(key).GetString(), language == "ar" ? text.Ar : text.En);
         }
     }
 

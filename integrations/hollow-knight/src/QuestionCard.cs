@@ -66,6 +66,8 @@ internal sealed class QuestionCard : MonoBehaviour
     private string _verdict = "";
     private string _answerText = "";
     private string _explanation = "";
+    /// <summary>The question whose answer is on the card (for its rewards, which come later).</summary>
+    private string? _feedbackFor;
     private string _tip = "";
     private float _feedbackUntil;
 
@@ -166,6 +168,9 @@ internal sealed class QuestionCard : MonoBehaviour
                 break;
             case "break":
                 UpdateBreak(message);
+                break;
+            case "reward" when _showingFeedback && _correct && _lessonId == null && (string?)message["challengeId"] == _feedbackFor:
+                ShowRewardLine(message);
                 break;
             case "hint" when (string?)message["challengeId"] == _challengeId:
                 ShowHint(message);
@@ -290,8 +295,22 @@ internal sealed class QuestionCard : MonoBehaviour
         Pause();
     }
 
+    /// <summary>
+    /// A reward that fits the moment, confirmed by the game: the card says so under the verdict
+    /// (the same line as the companion). Rewards that wait for a respawn arrive after the card closed.
+    /// </summary>
+    private void ShowRewardLine(JObject message)
+    {
+        if ((string?)message["status"] != "applied") return;
+        var line = CompanionLines.RewardLine((string?)message["line"], _language);
+        if (line == null) return;
+        _answerText = line;
+        _layoutFor = -1;
+    }
+
     private void ShowFeedback(JObject message)
     {
+        _feedbackFor = (string?)message["challengeId"];
         _correct = (bool?)message["correct"] ?? false;
         _verdict = _correct ? Word("right") : (bool?)message["timedOut"] == true ? Word("timeUp") : Word("wrong");
         _answerText = _correct ? "" : Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
