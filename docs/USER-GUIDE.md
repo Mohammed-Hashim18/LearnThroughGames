@@ -49,6 +49,17 @@ pnpm report --pack <dir> --all   # also list learning and strong facts
 pnpm report --json               # for other tools
 ```
 
+## Knowledge map
+
+**Knowledge map** in the main window (or the tray) draws the pack as a game map on parchment. Each lesson is an area and each fact is a room, joined by corridors:
+
+- **Dark fog**: not explored yet (no question about it so far).
+- **Dashed outline**: seen, but still weak.
+- **Hatched**: learning; the more right answers, the fuller.
+- **Full colour with a bench**: mastered.
+
+Each area shows how much of it is mastered. Point at a room, or move to it with Tab or the arrow keys, to see the fact, when you last saw it, the next review and your right and wrong answers (fog rooms stay hidden). Choose an area and press **Practise this area**: your next questions come from it until each of its facts was asked once (questions you got wrong still come back first). **Stop practising** ends it early. It follows the high contrast, less motion and text size settings, and draws right to left in Arabic.
+
 ## Voice answers
 
 Answer by speaking, in Arabic or English. Turn on **Answer by voice** in Settings (group **Voice answers**).

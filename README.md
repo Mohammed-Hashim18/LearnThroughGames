@@ -40,6 +40,7 @@
 |               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
+|               | Knowledge map: your pack as a game map; practise one area                            | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                  | ✅     |
 |               | A free game anyone can try, more games                                               | 🗺️     |
 

@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Knowledge map** (desktop app, «خريطة المعرفة»): the pack drawn like a Hollow Knight map on parchment. Each lesson is an area, each fact a room: fog when not seen, a dashed outline when weak, hatched while learning, full colour with a bench when mastered; each area shows its % mastered. Point at or Tab to a room to see the fact, last seen, next review and right/wrong counts. **Practise this area** makes the next questions come from that lesson until each fact was asked once. Keyboard and screen reader friendly, high contrast, less motion, text size, right to left in Arabic. Core: `buildKnowledgeMap()` (pure, deterministic layout) and `Engine.practise()`.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
