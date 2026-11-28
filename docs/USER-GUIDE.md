@@ -72,6 +72,22 @@ With number choices ("4", "8"), a bare number means the value ("eight" picks "8"
 
 **Speed:** on a typical PC the `base` model needs about 2 seconds to understand a short answer (`tiny`: about 1 second but less accurate, especially in Arabic; `small`: about 10 seconds, best for Arabic). The model loads in the background when the app starts.
 
+## Live voice: talk with the companion (experimental, online)
+
+Talk with the companion like a voice chat. When a question opens, it asks it out loud. You answer in your own words ("hmm, I think it's the heart"), and it replies in about a second. You can interrupt it, ask "why?", or ask for a hint. At a bench it teaches the lesson out loud first. The game still grades every answer, so the companion cannot be talked into giving rewards.
+
+Turn it on in **Settings → Live voice**:
+
+1. **Live voice:** choose **My own key** (a free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey), entered once below and saved encrypted) or **Our free minutes** (no key; a few sessions a day, when the server is set up). A screen explains what is sent before it turns on. For a child, a parent agrees, and a settings PIN keeps it that way.
+2. **While it talks:**
+   - **Pause the game:** the game shows the question and waits while you talk. The microphone is open only while the question or lesson is open, and for a few seconds after the companion speaks.
+   - **Keep playing:** the game never pauses. The companion asks out loud and the question appears on the overlay. Answer right after it asks, or press **Ctrl+Shift+V** to talk. With **I wear headphones**, the microphone stays open while you play, so no hotkey is needed (without headphones, game sound would reach it).
+3. **Service:** **Gemini Live** is the fastest. **Groq** uses open models and the Windows voices; it is slower and needs a free Groq key.
+
+A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.
+
+**Privacy:** live voice is the only feature that sends your voice online, and only after you agree. What goes out and where: [PRIVACY.md](PRIVACY.md).
+
 ## Settings
 
 Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving applies the changes at once, while you play; only the content pack, the language, where questions appear and the readable font restart the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.

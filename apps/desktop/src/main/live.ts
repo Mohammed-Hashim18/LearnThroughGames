@@ -195,7 +195,13 @@ export class LiveService {
       return await brain.step(input);
     } catch (error) {
       const { key } = this.#d.groqKeys.get();
-      throw new Error(redact(error instanceof Error ? error.message : String(error), key));
+      let message = redact(error instanceof Error ? error.message : String(error), key);
+      // Groq retires models from time to time: say where to change it.
+      if (/Groq 40[04]/.test(message) && /model/i.test(message)) {
+        message +=
+          ' (change "Groq text model" in Settings → Live voice; see console.groq.com/docs/models)';
+      }
+      throw new Error(message);
     }
   }
 

@@ -79,6 +79,34 @@ test('the main window opens with the pack and no game', async () => {
   await expect(main.getByText(/No game yet/)).toBeVisible();
 });
 
+test('live voice asks for agreement before it turns on, and saves it', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Settings/ }).click();
+  const settings = await windowTitled('Game Learning: Settings');
+  const choose = settings.locator('#field-liveVoice');
+  await expect(choose).toHaveValue('off');
+  // The agreement field is never shown as a checkbox.
+  await expect(settings.locator('#field-liveVoiceAgreed')).toHaveCount(0);
+  await choose.selectOption('own-key');
+  const dialog = settings.getByRole('dialog');
+  await expect(dialog).toContainText('What is sent');
+  // "Not now" leaves it off.
+  await dialog.getByRole('button', { name: 'Not now' }).click();
+  await expect(choose).toHaveValue('off');
+  await choose.selectOption('own-key');
+  await settings
+    .getByRole('dialog')
+    .getByRole('button', { name: /I agree/ })
+    .click();
+  await expect(choose).toHaveValue('own-key');
+  // The key rows show where a key would come from, never the key.
+  await expect(settings.getByText('Gemini key · none yet')).toBeVisible();
+  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(() => JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')), { timeout: 10_000 })
+    .toMatchObject({ liveVoice: 'own-key', liveVoiceAgreed: true });
+});
+
 test('the settings window opens from the main window', async () => {
   const main = await windowTitled('Game Learning');
   await main.getByRole('button', { name: /Settings/ }).click();

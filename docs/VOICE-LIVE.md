@@ -45,11 +45,51 @@ Findings:
 
 Still to measure: with Hollow Knight running and a real microphone (game sound bleeding in), and the Groq chain (needs a Groq key).
 
+## How it is built
+
+| Part         | Where                                 | What it does                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conductor    | `packages/live/src/conductor.ts`      | Turns hub messages into short `[GAME]` notes for the model (question opened, answered with a button, lesson to teach…). Turns the model's tool calls (`submit_answer`, `get_hint`, `lesson_done`) into hub messages and sends back the engine's grade. Opens a session when there is something to talk about and closes it after 90 s of quiet. Says when the microphone should be open. |
+| Links        | `gemini-live.ts`, `chain.ts`          | Gemini Live over one WebSocket. The chain (Groq): sentence detection, speech-to-text, then a text model with the same tools, spoken with the Windows voices.                                                                                                                                                                                                                             |
+| Prompt       | `prompt.ts`                           | The companion's personality and rules: short spoken turns, fillers, silent tools, no answer before grading, grounded in the pack, no disclaimers.                                                                                                                                                                                                                                        |
+| Tokens       | `token.ts`                            | One-session Gemini Live tokens. Only the model and audio replies are locked (`fieldMask`); without the mask, the app's prompt and tools are ignored.                                                                                                                                                                                                                                     |
+| Main process | `apps/desktop/src/main/live.ts`       | Holds the keys and mints tokens (keeping one spare, so a session opens about 1 s sooner), asks the Worker for free minutes, and runs the Groq chain.                                                                                                                                                                                                                                     |
+| Overlay      | `apps/desktop/src/renderer/src/live/` | Microphone (16 kHz, echo cancelling), gapless playback that stops when interrupted, and the caption.                                                                                                                                                                                                                                                                                     |
+| Worker       | `apps/live-worker`                    | Free minutes: daily limits per install, per network and in total. The voice never passes through it.                                                                                                                                                                                                                                                                                     |
+
+Safety nets found in real tests:
+
+- **Submit reminder:** `gemini-3.1-flash-live-preview` sometimes says "got it, sending that in" and forgets the tool call. When the player's words clearly name an answer (the offline matcher from voice answers) and the turn ends without `submit_answer`, the conductor reminds the model once. In every real run since, the answer reached the game.
+- **Silent tools:** without a rule, the model sometimes read the call aloud ("submit answer one!").
+
+## Real end-to-end tests
+
+`GL_LIVE_REAL=1 npx playwright test live-real` (in `apps/desktop`, after a build). These run the real app against the real Gemini Live. Chromium's fake microphone plays a sentence spoken by Windows. Results, 28 Nov:
+
+| Test                             | Result                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Paused mode, 3.1-flash-live (×4) | 4/4 graded; the companion asks, hears "my answer is the first one", says a filler ("Hmm… one sec…"), submits        |
+| Paused mode, 3.8-live (×2)       | 2/2 graded, submitted without a reminder                                                                            |
+| Keep playing (×3)                | 3/3 graded after the fix above (1 failure before it)                                                                |
+| Bench lesson                     | Teaches the lesson out loud, asks "questions at all?", and calls `lesson_done` on "I'm ready"; the question follows |
+
+Without the app: `packages/live/bench/conductor-live.ts [en|ar|why]` (conductor + real Live) and `apps/live-worker/bench/real.ts` (a Worker token opens a session).
+
+**Not tested yet:** a real microphone with Hollow Knight running (game sound), the Groq chain against the real Groq API (no key here; unit tests only), the Worker deployed on Cloudflare, and Arabic speech in the app (the Arabic bench passed without the app).
+
 ## Plan
 
 1. ✅ Speed test.
-2. Voice session layer in the desktop app (one interface for every provider) + Gemini Live with the player's own key, in paused mode: the companion asks aloud, you answer, it calls `submit_answer`.
-3. Cloudflare Worker that mints short-lived Live tokens with a daily limit per install (hosted free minutes), plus the opt-in screen (what is sent, to whom, parent approval).
-4. No-pause mode: hold a controller button to talk; open mic only as a "headphones on" setting.
-5. Teach along the way: short spoken lessons at benches, which you can interrupt with "why?".
-6. Groq chain as the second provider.
+2. ✅ Voice session layer + Gemini Live in the app (own key, paused mode).
+3. ✅ Free-minutes Worker + agreement screen. Needs a deploy (see `apps/live-worker/README.md`) and its address in `liveVoiceServer`.
+4. ✅ Keep-playing mode: voice hotkey, a short answer window after the companion asks, open mic with headphones.
+5. ✅ Teach along the way: spoken bench lessons; "why?" and hints during questions; the reason after a wrong answer.
+6. ✅ Groq chain (unit-tested; needs a real Groq run).
+
+## Next ideas (parking lot)
+
+- **Work in the background while talking:** a `look_up` tool marked NON_BLOCKING that searches the pack's lessons and facts while the companion keeps talking ("let me check my notes…"), then uses what it found. Needs a pack search in the main process, and a check of which Live models support NON_BLOCKING.
+- **Controller button to talk** in Hollow Knight (the mod sends a "talk" event; the hub forwards it to the overlay).
+- The companion's mouth moving with its voice (the Talking mood), in the overlay and in the game.
+- Talk without a question open ("quiz me", "explain the last lesson again") as a voice menu.
+- Session resumption across Gemini's 15-minute limit, so long study breaks keep their context.
