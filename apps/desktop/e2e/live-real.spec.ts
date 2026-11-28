@@ -715,7 +715,8 @@ test('voice menu: look up the notes, how am I doing, quiz me', async () => {
       // The last words of each thing the companion said.
       const ends = captions.filter((c, i) => {
         const next = captions[i + 1];
-        return !next || !next.split(' ms ')[1]?.startsWith((c.split(' ms ')[1] ?? '').slice(0, 20));
+        const start = (c.split(' ms ')[1] ?? '').slice(0, 20);
+        return !next?.split(' ms ')[1]?.startsWith(start);
       });
       console.log(`companion said:\n  ${ends.join('\n  ')}`);
       console.log(
