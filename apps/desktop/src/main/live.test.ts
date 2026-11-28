@@ -163,9 +163,15 @@ describe('LiveService', () => {
     await expect(live.token()).rejects.toThrow('free minutes are used up');
   });
 
+  it('uses our deployed server by default', () => {
+    expect(Settings.parse({}).liveVoiceServer).toBe(
+      'https://game-learning-live.mohammed-web.workers.dev',
+    );
+  });
+
   it('needs a server address for the free minutes', async () => {
     await expect(
-      service({ liveVoice: 'hosted', liveVoiceAgreed: true }).live.token(),
+      service({ liveVoice: 'hosted', liveVoiceAgreed: true, liveVoiceServer: '' }).live.token(),
     ).rejects.toThrow('No free-minutes server');
   });
 
