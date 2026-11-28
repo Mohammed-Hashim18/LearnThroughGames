@@ -17,13 +17,18 @@ internal static class Effects
     public static readonly string[] All =
     {
         CurrencyGrant, HealthRestore, SoulGrant, ShieldGrant,
-        RaceEffects.Darkness, RaceEffects.SoulDrain, RaceEffects.Slow,
+        RaceEffects.MessageShow,
+        RaceEffects.Darkness, RaceEffects.SoulDrain, RaceEffects.Slow, RaceEffects.RaceStatus,
     };
 
     public static EffectOutcome Apply(string name, JObject parameters)
     {
         switch (name)
         {
+            case RaceEffects.MessageShow:
+                return ShowMessage(parameters);
+            case RaceEffects.RaceStatus:
+                return RaceStatus(parameters);
             case RaceEffects.Darkness:
             case RaceEffects.SoulDrain:
             case RaceEffects.Slow:
@@ -78,5 +83,23 @@ internal static class Effects
             RaceEffects.SoulDrain => Sabotage.DrainSoul(amount),
             _ => sabotage.Slow(seconds, factor),
         };
+    }
+
+    private static EffectOutcome ShowMessage(JObject parameters)
+    {
+        var problem = RaceEffects.ReadMessage(parameters, out var text, out var arabic);
+        if (problem != null) return EffectOutcome.Rejected(problem);
+        if (QuestionCard.Instance == null) return EffectOutcome.Failed("The banner is not ready.");
+        QuestionCard.Instance.ShowMessage(text, arabic);
+        return EffectOutcome.Applied();
+    }
+
+    private static EffectOutcome RaceStatus(JObject parameters)
+    {
+        var problem = RaceEffects.ReadRaceStatus(parameters, out var status);
+        if (problem != null) return EffectOutcome.Rejected(problem);
+        if (RaceBar.Instance == null) return EffectOutcome.Failed("The race bar is not ready.");
+        RaceBar.Instance.Show(status);
+        return EffectOutcome.Applied(status == null ? "hidden" : null);
     }
 }

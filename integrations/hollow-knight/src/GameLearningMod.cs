@@ -48,6 +48,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         runner.AddComponent<QuestionCard>().Init(_hub, Log);
         runner.AddComponent<Shield>();
         runner.AddComponent<Sabotage>().Init(Log);
+        runner.AddComponent<RaceBar>().Init(_hub, Log);
         runner.AddComponent<Companion>().Init(_hub, Log);
 
         _hub.Start();
