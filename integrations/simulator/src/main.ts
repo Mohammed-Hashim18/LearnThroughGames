@@ -1,12 +1,15 @@
 // A fake game and a terminal client, so anyone can work on the project without owning a game.
 //   pnpm --filter @game-learning/simulator start          → fake game: press d = die, b = bench, q = quit
 //   pnpm --filter @game-learning/simulator start --client → terminal overlay: answer with number keys
+// It "applies" the Study race effects too (prints them). Two on one PC: give each hub and its
+// simulator its own GAME_LEARNING_HOME folder.
 import { readFileSync } from 'node:fs';
 import { emitKeypressEvents } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { HubToClient, HubToGame, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import WebSocket from 'ws';
+import { describeEffect, SIMULATOR_EFFECTS } from './game.ts';
 
 const { values } = parseArgs({
   allowPositionals: true,
@@ -33,7 +36,7 @@ socket.on('open', () => {
       token: discovery.token,
       integration: { id: 'simulator', name: 'Simulator', version: '0.0.0' },
       game: { id: 'simulator', name: 'Simulated game' },
-      capabilities: { events: ['player.died', 'player.rested'], effects: ['currency.grant'] },
+      capabilities: { events: ['player.died', 'player.rested'], effects: SIMULATOR_EFFECTS },
     });
   }
 });
@@ -70,10 +73,12 @@ socket.on('message', (raw) => {
     }
   } else {
     const message = HubToGame.parse(data);
-    console.log(message);
     if (message.type === 'effect') {
-      // A real game would apply it; the simulator just confirms.
+      // A real game would apply it; the simulator prints it and confirms.
+      console.log(describeEffect(message.name, message.params));
       send({ type: 'effect.result', effectId: message.id, status: 'applied' });
+    } else {
+      console.log(message);
     }
   }
 });
