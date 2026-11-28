@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
+import { AskPanel } from './AskPanel.tsx';
 
 declare global {
   interface Window {
@@ -84,6 +85,13 @@ export function HomeApp() {
           </div>
         )}
       </div>
+
+      <AskPanel
+        className="home-ask"
+        language={lang}
+        hotkey={status.ask.hotkey}
+        reduceMotion={status.ask.reduceMotion}
+      />
 
       <div className="field">
         <span className="label">

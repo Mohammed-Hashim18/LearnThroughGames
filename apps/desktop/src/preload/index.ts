@@ -1,5 +1,6 @@
 import type { HubToClient } from '@game-learning/protocol';
 import { contextBridge, ipcRenderer } from 'electron';
+import type { AskBridge, AskOpen } from '../shared/ask-bridge.ts';
 import {
   type DisplaySettings,
   IPC,
@@ -17,6 +18,7 @@ const bridge: OverlayBridge & {
   onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
   onVoiceHotkey(listener: () => void): () => void;
   onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+  onAskOpen(listener: (open: AskOpen) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -58,6 +60,11 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.voiceDownload, handler);
     return () => ipcRenderer.off(IPC.voiceDownload, handler);
   },
+  onAskOpen(listener) {
+    const handler = (_: unknown, open: AskOpen) => listener(open);
+    ipcRenderer.on('gl-ask:open', handler);
+    return () => ipcRenderer.off('gl-ask:open', handler);
+  },
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),
@@ -69,3 +76,11 @@ const bridge: OverlayBridge & {
 };
 
 contextBridge.exposeInMainWorld('gameLearning', bridge);
+
+// "Ask the companion" (the search runs in the main process). The channel names are written out
+// (see ASK_IPC) so this preload shares no code chunk with the other windows' preloads.
+const ask: AskBridge = {
+  ask: (question) => ipcRenderer.invoke('gl-ask:ask', question),
+  copyPrompt: (question) => ipcRenderer.invoke('gl-ask:copy-prompt', question),
+};
+contextBridge.exposeInMainWorld('gameLearningAsk', ask);

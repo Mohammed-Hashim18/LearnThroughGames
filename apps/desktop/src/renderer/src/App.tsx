@@ -18,12 +18,14 @@ import {
   Flame,
   Gift,
   Lightbulb,
+  MessageCircleQuestion,
   Mic,
   Star,
   Timer,
   Volume2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AskOpen } from '../../shared/ask-bridge.ts';
 import type {
   DisplaySettings,
   OverlayBridge,
@@ -31,8 +33,9 @@ import type {
   VoiceDownload,
   XpBadgeMode,
 } from '../../shared/bridge.ts';
+import { AskPanel } from './AskPanel.tsx';
 import { Companion } from './Companion.tsx';
-import { isRtl, reasonText, t } from './i18n.ts';
+import { isRtl, messages, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
 import { useCompanion } from './useCompanion.ts';
@@ -48,6 +51,7 @@ declare global {
       onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
       onVoiceHotkey(listener: () => void): () => void;
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+      onAskOpen(listener: (open: AskOpen) => void): () => void;
     };
   }
 }
@@ -90,8 +94,18 @@ export function App() {
     soundVolume: 0,
     companion: false,
     companionInGame: true,
+    askHotkey: '',
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
+  // "Ask the companion": the hotkey opens (or closes) the box; a question on screen wins.
+  const [ask, setAsk] = useState<AskOpen | undefined>();
+  useEffect(() => bridge.onAskOpen((open) => setAsk((now) => (now ? undefined : open))), []);
+  const askVisible = ask !== undefined && card === undefined && studyBreak === undefined;
+  useEffect(() => {
+    if (!askVisible) return;
+    bridge.setKeyboard(true);
+    return () => bridge.setKeyboard(false);
+  }, [askVisible]);
   // The message listener is set up once; it reads the current volume through a ref.
   const soundVolume = useRef(0);
   soundVolume.current = display.soundVolume;
@@ -213,8 +227,8 @@ export function App() {
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
   useEffect(
-    () => bridge.setInteractive(card !== undefined || studyBreak !== undefined),
-    [card, studyBreak],
+    () => bridge.setInteractive(card !== undefined || studyBreak !== undefined || askVisible),
+    [card, studyBreak, askVisible],
   );
 
   const answer = useCallback(
@@ -391,6 +405,20 @@ export function App() {
           feedback={card.feedback}
           rewards={card.rewards}
           onClose={() => setCard(undefined)}
+          onAsk={() => {
+            setAsk({ language: card.challenge.language, hotkey: display.askHotkey });
+            setCard(undefined);
+          }}
+        />
+      )}
+      {askVisible && (
+        <AskPanel
+          className="card enter ask-card"
+          language={ask.language}
+          hotkey={ask.hotkey || display.askHotkey}
+          reduceMotion={display.reduceMotion}
+          autoFocus
+          onClose={() => setAsk(undefined)}
         />
       )}
     </div>
@@ -614,6 +642,8 @@ function FeedbackCard(props: {
   feedback: FeedbackMessage;
   rewards: RewardMessage[];
   onClose: () => void;
+  /** "Ask the companion" about it. */
+  onAsk: () => void;
 }) {
   const { challenge, feedback } = props;
   const lang = challenge.language;
@@ -664,9 +694,15 @@ function FeedbackCard(props: {
           ))}
         </div>
       )}
-      <button type="button" className="continue" onClick={props.onClose}>
-        {t(lang, 'continue')}
-      </button>
+      <div className="feedback-actions">
+        <button type="button" className="continue" onClick={props.onClose}>
+          {t(lang, 'continue')}
+        </button>
+        <button type="button" className="later ask-open" onClick={props.onAsk}>
+          <MessageCircleQuestion size="1em" aria-hidden className="icon" />{' '}
+          {messages(lang).ask.askAbout}
+        </button>
+      </div>
     </div>
   );
 }

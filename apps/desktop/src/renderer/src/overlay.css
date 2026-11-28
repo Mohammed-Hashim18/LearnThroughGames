@@ -132,6 +132,17 @@ body,
   font-size: 18px;
 }
 
+/* Feedback card: "Continue" and "Ask a question". */
+.feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.feedback-actions .ask-open {
+  margin-block-start: 16px;
+}
+
 .hint {
   margin-block-start: 8px;
   font-size: 13px;

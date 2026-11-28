@@ -20,6 +20,8 @@ export interface HomeStatus {
   updateReady?: string;
   /** Packs made on this PC from notes ("Make a pack from my notes"), newest first. */
   myPacks: { dir: string; title: string; questions: number; current: boolean }[];
+  /** "Ask the companion": the overlay hotkey as shown ("" = none), and reduce motion. */
+  ask: { hotkey: string; reduceMotion: boolean };
 }
 
 export type HomeAction =
