@@ -1,6 +1,8 @@
 // A fake game and a terminal client, so anyone can work on the project without owning a game.
-//   pnpm --filter @game-learning/simulator start          → fake game: press d = die, b = bench, q = quit
-//   pnpm --filter @game-learning/simulator start --client → terminal overlay: answer with number keys
+//   pnpm --filter @game-learning/simulator start          → fake game: d = die, b = bench,
+//        a = new area, s = boss, f = fight (player.busy), c = calm (player.calm), q = quit
+//   pnpm --filter @game-learning/simulator start --client → terminal overlay: answer with number keys,
+//        l = "Later" (put the question off; 3 times in 10 minutes and the hub backs off)
 import { readFileSync } from 'node:fs';
 import { emitKeypressEvents } from 'node:readline';
 import { parseArgs } from 'node:util';
@@ -33,7 +35,18 @@ socket.on('open', () => {
       token: discovery.token,
       integration: { id: 'simulator', name: 'Simulator', version: '0.0.0' },
       game: { id: 'simulator', name: 'Simulated game' },
-      capabilities: { events: ['player.died', 'player.rested'], effects: ['currency.grant'] },
+      // It reports calm moments, so the hub's calm-moment timing can be tried by hand (f / c).
+      capabilities: {
+        events: [
+          'player.died',
+          'player.rested',
+          'area.entered',
+          'boss.started',
+          'player.calm',
+          'player.busy',
+        ],
+        effects: ['currency.grant'],
+      },
     });
   }
 });
@@ -43,6 +56,7 @@ socket.on('close', (code, reason) => {
 });
 
 let currentChallenge: Extract<HubToClient, { type: 'challenge' }> | undefined;
+let calm = true;
 
 socket.on('message', (raw) => {
   const data: unknown = JSON.parse(String(raw));
@@ -59,6 +73,10 @@ socket.on('message', (raw) => {
       console.log(`   reward: ${message.offer.map((o) => `${o.amount} ${o.name}`).join(' + ')}`);
     } else if (message.type === 'feedback') {
       console.log(`${message.correct ? '✅' : '❌'} ${message.explanation}`);
+    } else if (message.type === 'notice') {
+      console.log(
+        `💬 companion: ${message.kind === 'back-off' ? "I'll give you some space." : message.kind}`,
+      );
     } else if (message.type === 'reward') {
       console.log(`🎁 ${message.amount} ${message.name}: ${message.status}`);
     } else if (message.type === 'state') {
@@ -78,11 +96,26 @@ socket.on('message', (raw) => {
   }
 });
 
+const KEYS: Record<string, string> = {
+  d: 'player.died',
+  b: 'player.rested',
+  a: 'area.entered',
+  s: 'boss.started',
+  f: 'player.busy',
+  c: 'player.calm',
+};
+
 emitKeypressEvents(process.stdin);
 if (process.stdin.isTTY) process.stdin.setRawMode(true);
 process.stdin.on('keypress', (_text: string, key: { name?: string; ctrl?: boolean }) => {
   if (key.name === 'q' || (key.ctrl && key.name === 'c')) process.exit(0);
   if (values.client) {
+    if (key.name === 'l' && currentChallenge) {
+      send({ type: 'dismiss', challengeId: currentChallenge.id });
+      console.log('later');
+      currentChallenge = undefined;
+      return;
+    }
     const n = Number(key.name);
     if (!currentChallenge || !Number.isInteger(n) || n < 1) return;
     const answer =
@@ -93,13 +126,20 @@ process.stdin.on('keypress', (_text: string, key: { name?: string; ctrl?: boolea
     currentChallenge = undefined;
     return;
   }
-  const name = key.name === 'd' ? 'player.died' : key.name === 'b' ? 'player.rested' : undefined;
+  const name = KEYS[key.name ?? ''];
   if (!name) return;
-  send({ type: 'event', id: crypto.randomUUID(), name, at: new Date().toISOString() });
-  console.log(`sent ${name}`);
+  if (name === 'player.calm' || name === 'player.busy') calm = name === 'player.calm';
+  send({
+    type: 'event',
+    id: crypto.randomUUID(),
+    name,
+    at: new Date().toISOString(),
+    ...(name === 'player.busy' ? { data: { reason: 'fight' } } : {}),
+  });
+  console.log(`sent ${name}${calm ? '' : ' (busy: timer and new-area questions wait)'}`);
 });
 console.log(
   values.client
-    ? 'terminal client: answer with 1-4, q quits'
-    : 'simulator: d = die, b = bench, q = quit',
+    ? 'terminal client: answer with 1-4, l = later, q quits'
+    : 'simulator: d = die, b = bench, a = new area, s = boss, f = fight (busy), c = calm, q = quit',
 );
