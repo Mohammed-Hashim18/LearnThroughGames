@@ -12,6 +12,7 @@ import {
   WarmUp,
 } from '@game-learning/core';
 import { FileProgressStore, progressFile } from './progress-store.ts';
+import { readReviewedPack } from './review.ts';
 import { Hub, type HubOptions } from './server.ts';
 
 export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
@@ -51,10 +52,10 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
 /** Wires a hub from a content pack with the default mechanics and rewards. */
 export async function createHub(options: CreateHubOptions) {
   const pack = new Pack(options.packDir);
-  const manifest = await pack.manifest();
-  const questions = await pack.readQuestions();
+  // A teacher's review (review.json) applies: removed questions are never asked.
+  const reviewed = await readReviewedPack(options.packDir, options.log);
+  const { manifest, questions, facts } = reviewed;
   const lessons = await pack.readLessons();
-  const facts = pack.has('facts.json') ? await pack.readFacts() : [];
   const store = new FileProgressStore(progressFile(manifest.id));
   // `hub` is created below; questions are only asked after it has started.
   const audioUrl = (id: string) => hub.audioUrl(id);
@@ -74,6 +75,8 @@ export async function createHub(options: CreateHubOptions) {
     manifest,
     packDir: options.packDir,
     questions: questions.length,
+    /** The "Checked by a teacher" badge of the pack. */
+    review: reviewed.badge,
     /**
      * Applies changed settings without a restart: moments, rewards, powers, hints, time limit,
      * daily goal, study breaks, voice. (The pack, the player and where questions appear still

@@ -1,4 +1,4 @@
-import { Pack } from '@game-learning/content/fs';
+import type { ReviewBadge } from '@game-learning/content';
 import {
   buildReport,
   dayKey,
@@ -7,8 +7,9 @@ import {
   lastDays,
   type ProgressReport,
 } from '@game-learning/core';
-import { messages } from '@game-learning/locales';
+import { format, messages } from '@game-learning/locales';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
+import { readReviewedPack } from './review.ts';
 
 /** Builds the progress report of one pack from its files and the saved progress. */
 export interface DailyReport {
@@ -24,9 +25,9 @@ export async function packReport(
   packDir: string,
   progress?: ProgressFile,
   options: { dailyGoal?: number; now?: Date } = {},
-): Promise<ProgressReport & { daily?: DailyReport }> {
-  const pack = new Pack(packDir);
-  const manifest = await pack.manifest();
+): Promise<ProgressReport & { daily?: DailyReport; review?: ReviewBadge }> {
+  const reviewed = await readReviewedPack(packDir);
+  const manifest = reviewed.manifest;
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
   const goal = options.dailyGoal ?? 0;
   const now = options.now ?? new Date();
@@ -44,13 +45,13 @@ export async function packReport(
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
     ),
-    facts: await pack.readFacts(),
-    questions: await pack.readQuestions(),
+    facts: reviewed.facts,
+    questions: reviewed.questions,
     cards: saved.cards as Record<string, { state?: number; reps?: number; lapses?: number }>,
     ...(saved.answers ? { answers: saved.answers } : {}),
     xp: saved.xp,
   });
-  return daily ? { ...report, daily } : report;
+  return { ...report, ...(daily ? { daily } : {}), review: reviewed.badge };
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -95,7 +96,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport & { daily?: DailyReport },
+  report: ProgressReport & { daily?: DailyReport; review?: ReviewBadge },
   options: { title: string; language: string },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
@@ -133,12 +134,28 @@ td{text-align:center;width:70px}.bar{width:30%}.bar div{display:flex;height:10px
 .bar .strong{background:#5fd38d}.bar .learning{background:#6fb3ff}.bar .weak{background:#ffb454}.bar .not-seen{background:#3a404c}
 li{margin:4px 0}small{color:#a7adbb}
 </style></head><body>
-<h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
+<h1>${text.heading}</h1>${report.review ? badgeHtml(report.review, lang) : ''}<p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
 ${report.daily ? dailyHtml(report.daily, text) : ''}
 <h2>${text.practise}</h2>${weakList}
 </body></html>`;
+}
+
+/** "Checked by a teacher" (or how many new questions are not reviewed). Nothing when unreviewed. */
+export function badgeHtml(badge: ReviewBadge, language: string): string {
+  const t = messages(language).review.badge;
+  const day = (iso: string) => escapeHtml(iso.slice(0, 10));
+  if (badge.state === 'checked') {
+    const by = badge.reviewer ? format(t.by, { name: escapeHtml(badge.reviewer) }) : '';
+    return `<p class="badge checked" role="note">✔ ${t.checked}${by ? ` · <bdi>${by}</bdi>` : ''} · <bdi>${day(badge.date)}</bdi></p>
+<style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.checked{background:#1d3a2a;color:#7be0a4}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
+  }
+  if (badge.state === 'outdated') {
+    return `<p class="badge outdated" role="note">⚠ ${format(t.outdated, { count: badge.notReviewed })}</p>
+<style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
+  }
+  return '';
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */
