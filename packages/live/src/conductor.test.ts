@@ -1,0 +1,354 @@
+import type { Answer, ChallengeMessage, HubToClient } from '@game-learning/protocol';
+import { describe, expect, it } from 'vitest';
+import { type ConductorOptions, LiveConductor } from './conductor.ts';
+import type { LinkEvents, LiveLink, ToolResult } from './link.ts';
+import type { PromptOptions } from './prompt.ts';
+
+class FakeTimers {
+  t = 0;
+  #next = 1;
+  readonly tasks = new Map<number, { at: number; fn: () => void }>();
+  setTimeout = (fn: () => void, ms: number) => {
+    const id = this.#next++;
+    this.tasks.set(id, { at: this.t + ms, fn });
+    return id;
+  };
+  clearTimeout = (id: unknown) => void this.tasks.delete(id as number);
+  now = () => this.t;
+  advance(ms: number) {
+    this.t += ms;
+    for (const [id, task] of [...this.tasks].sort((a, b) => a[1].at - b[1].at)) {
+      if (task.at <= this.t && this.tasks.has(id)) {
+        this.tasks.delete(id);
+        task.fn();
+      }
+    }
+  }
+}
+
+class FakeLink implements LiveLink {
+  texts: string[] = [];
+  results: ToolResult[] = [];
+  audio: string[] = [];
+  closed = false;
+  constructor(readonly events: LinkEvents) {}
+  sendAudio(data: string) {
+    this.audio.push(data);
+  }
+  sendText(text: string) {
+    this.texts.push(text);
+  }
+  sendToolResults(results: ToolResult[]) {
+    this.results.push(...results);
+  }
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.events.onClose?.('done', false);
+  }
+}
+
+const challenge = (over: Partial<ChallengeMessage> = {}): ChallengeMessage => ({
+  type: 'challenge',
+  id: 'q1',
+  reason: 'player.died',
+  language: 'ar',
+  view: {
+    kind: 'multiple-choice',
+    prompt: 'Which organ pumps blood?',
+    choices: ['Lungs', 'Heart', 'Liver'],
+  },
+  offer: [],
+  ...over,
+});
+
+const feedback = (correct: boolean, id = 'q1'): HubToClient => ({
+  type: 'feedback',
+  challengeId: id,
+  correct,
+  correctAnswer: { kind: 'choice', index: 1 },
+  explanation: 'The heart is a muscle that pumps blood.',
+  rewards: correct ? [{ kind: 'xp', name: 'xp', amount: 10 }] : [],
+});
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+function setup(over: Partial<ConductorOptions> = {}) {
+  const timers = new FakeTimers();
+  const links: FakeLink[] = [];
+  const prompts: PromptOptions[] = [];
+  const answers: [string, Answer][] = [];
+  const hints: string[] = [];
+  const lessonsDone: string[] = [];
+  const conductor = new LiveConductor({
+    connect: (prompt, events) => {
+      prompts.push(prompt);
+      const link = new FakeLink(events);
+      links.push(link);
+      return link;
+    },
+    answer: (id, a) => answers.push([id, a]),
+    hint: (id) => hints.push(id),
+    lessonDone: (id) => lessonsDone.push(id),
+    teachLessons: true,
+    speakFacts: false,
+    keepPlaying: false,
+    timers,
+    ...over,
+  });
+  return { conductor, timers, links, prompts, answers, hints, lessonsDone };
+}
+
+describe('LiveConductor', () => {
+  it('opens a session when a question arrives and asks the model to read it', async () => {
+    const { conductor, links, prompts } = setup();
+    conductor.hub({
+      type: 'state',
+      games: [{ integrationId: 'hk', gameName: 'Hollow Knight', effects: [], playing: true }],
+      xp: 0,
+      streak: 0,
+      pack: { id: 'p', title: 'Amazing animals', questions: 3 },
+    });
+    expect(links).toHaveLength(0); // nothing to talk about yet
+    conductor.hub(challenge());
+    await flush();
+    expect(links).toHaveLength(1);
+    expect(prompts[0]).toMatchObject({
+      language: 'ar',
+      gameName: 'Hollow Knight',
+      packTitle: 'Amazing animals',
+    });
+    const note = links[0]?.texts[0] ?? '';
+    expect(note).toContain('[GAME]');
+    expect(note).toContain('Which organ pumps blood?');
+    expect(note).toContain('2. Heart');
+    expect(note).toContain('died');
+  });
+
+  it('hands a spoken answer to the hub and reports the grade back as the tool result', async () => {
+    const { conductor, links, answers } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'c1', name: 'submit_answer', args: { choice: 2 } });
+    expect(answers).toEqual([['q1', { kind: 'choice', index: 1 }]]);
+    expect(link.results).toHaveLength(0); // waits for the engine
+    conductor.hub(feedback(true));
+    expect(link.results).toEqual([
+      {
+        id: 'c1',
+        name: 'submit_answer',
+        response: expect.objectContaining({
+          correct: true,
+          rightAnswer: '2. Heart',
+          rewards: '10 xp',
+        }),
+      },
+    ]);
+    // Not told a second time as a note.
+    expect(link.texts).toHaveLength(1);
+  });
+
+  it('refuses answers that do not fit, without bothering the hub', async () => {
+    const { conductor, links, answers } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'c1', name: 'submit_answer', args: { choice: 7 } });
+    expect(answers).toHaveLength(0);
+    expect(link.results[0]?.response).toEqual({ error: 'choice must be a number from 1 to 3' });
+  });
+
+  it('refuses to answer when no question is open', async () => {
+    const { conductor, links, answers } = setup();
+    conductor.talk();
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'c1', name: 'submit_answer', args: { choice: 1 } });
+    expect(answers).toHaveLength(0);
+    expect(links[0]?.results[0]?.response).toEqual({ error: 'No question is open right now.' });
+  });
+
+  it('tells the model when the game never graded the answer', async () => {
+    const { conductor, links, timers } = setup({ feedbackTimeoutMs: 1000 });
+    conductor.hub(challenge());
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'c1', name: 'submit_answer', args: { choice: 2 } });
+    timers.advance(1001);
+    expect(links[0]?.results[0]?.response).toMatchObject({
+      error: expect.stringContaining('did not answer'),
+    });
+  });
+
+  it('tells the model about an answer given with the buttons', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(false));
+    expect(links[0]?.texts[1]).toContain('answered on screen and was wrong');
+    expect(links[0]?.texts[1]).toContain('2. Heart');
+  });
+
+  it('gets a hint from the hub for the model', async () => {
+    const { conductor, links, hints } = setup();
+    conductor.hub(challenge({ hints: 2 }));
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'h1', name: 'get_hint', args: {} });
+    expect(hints).toEqual(['q1']);
+    conductor.hub({ type: 'hint', challengeId: 'q1', removeChoices: [0], remaining: 1 });
+    expect(links[0]?.results[0]?.response).toMatchObject({
+      removedWrongChoices: ['1. Lungs'],
+      hintsLeft: 1,
+    });
+    // The removed choice can no longer be picked.
+    links[0]?.events.onToolCall?.({ id: 'c1', name: 'submit_answer', args: { choice: 1 } });
+    expect(links[0]?.results[1]?.response).toMatchObject({
+      error: expect.stringContaining('removed'),
+    });
+  });
+
+  it('does not ask the hub for hints the question does not have', async () => {
+    const { conductor, links, hints } = setup();
+    conductor.hub(challenge());
+    await flush();
+    links[0]?.events.onToolCall?.({ id: 'h1', name: 'get_hint', args: {} });
+    expect(hints).toHaveLength(0);
+    expect(links[0]?.results[0]?.response).toEqual({ error: 'This question has no hints.' });
+  });
+
+  it('teaches a lesson and moves on when the player is ready', async () => {
+    const { conductor, links, lessonsDone } = setup();
+    conductor.hub({
+      type: 'lesson',
+      id: 'L1',
+      reason: 'player.rested',
+      language: 'en',
+      title: 'The heart',
+      body: 'The heart pumps blood.',
+    });
+    await flush();
+    expect(links[0]?.texts[0]).toContain('Teach this short lesson');
+    expect(conductor.busy).toBe(true);
+    links[0]?.events.onToolCall?.({ id: 'd1', name: 'lesson_done', args: {} });
+    expect(lessonsDone).toEqual(['L1']);
+    expect(conductor.busy).toBe(false);
+  });
+
+  it('leaves lessons to the screen when teaching is off', async () => {
+    const { conductor, links } = setup({ teachLessons: false });
+    conductor.hub({
+      type: 'lesson',
+      id: 'L1',
+      reason: 'player.rested',
+      language: 'en',
+      title: 'T',
+      body: 'B',
+    });
+    await flush();
+    expect(links).toHaveLength(0);
+  });
+
+  it('says facts only when asked to and a session is already open', async () => {
+    const fact: HubToClient = {
+      type: 'fact',
+      id: 'f',
+      language: 'en',
+      text: 'Octopuses have three hearts.',
+    };
+    const off = setup();
+    off.conductor.talk();
+    await flush();
+    off.conductor.hub(fact);
+    expect(off.links[0]?.texts).toHaveLength(0);
+    const on = setup({ speakFacts: true });
+    on.conductor.hub(fact);
+    await flush();
+    expect(on.links).toHaveLength(0); // never opens a session just for a fact
+    on.conductor.talk();
+    await flush();
+    on.conductor.hub(fact);
+    expect(on.links[0]?.texts[0]).toContain('three hearts');
+  });
+
+  it('asks the player to use the buttons for ordering questions', async () => {
+    const { conductor, links } = setup();
+    conductor.talk();
+    await flush();
+    conductor.hub(
+      challenge({ view: { kind: 'ordering', prompt: 'Order these', items: ['a', 'b'] } }),
+    );
+    expect(links[0]?.texts[0]).toContain('buttons');
+    expect(conductor.busy).toBe(false);
+  });
+
+  it('closes a quiet session and opens a new one for the next question', async () => {
+    const { conductor, links, timers } = setup({ idleCloseMs: 1000 });
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(true));
+    timers.advance(1001);
+    expect(links[0]?.closed).toBe(true);
+    expect(conductor.state.phase).toBe('off');
+    conductor.hub(challenge({ id: 'q2' }));
+    await flush();
+    expect(links).toHaveLength(2);
+  });
+
+  it('keeps the session while a question is open', async () => {
+    const { conductor, links, timers } = setup({ idleCloseMs: 1000 });
+    conductor.hub(challenge());
+    await flush();
+    timers.advance(5000);
+    expect(links[0]?.closed).toBe(false);
+  });
+
+  it('wants the microphone while a question is open and shortly after the companion talks', async () => {
+    const { conductor, links, timers } = setup({ followUpMs: 2000 });
+    expect(conductor.wantsMic()).toBe(false);
+    conductor.hub(challenge());
+    await flush();
+    expect(conductor.wantsMic()).toBe(true);
+    conductor.hub(feedback(true));
+    links[0]?.events.onTurnComplete?.();
+    expect(conductor.wantsMic()).toBe(true); // "wait, why?"
+    timers.advance(2001);
+    expect(conductor.wantsMic()).toBe(false);
+  });
+
+  it('shows an error when it cannot connect, and tries again for the next question', async () => {
+    let fail = true;
+    const links: FakeLink[] = [];
+    const { conductor } = setup({
+      connect: (_p, events) => {
+        if (fail) throw new Error('no key');
+        const link = new FakeLink(events);
+        links.push(link);
+        return link;
+      },
+    });
+    conductor.hub(challenge());
+    await flush();
+    expect(conductor.state).toMatchObject({ phase: 'error', error: 'no key' });
+    fail = false;
+    conductor.hub(challenge({ id: 'q2' }));
+    await flush();
+    expect(links).toHaveLength(1);
+    expect(links[0]?.texts[0]).toContain('Which organ');
+  });
+
+  it('passes audio and interruptions to the screen', async () => {
+    const audio: string[] = [];
+    let interrupted = 0;
+    const { conductor, links } = setup({
+      media: { onAudio: (d) => audio.push(d), onInterrupted: () => interrupted++ },
+    });
+    conductor.hub(challenge());
+    await flush();
+    links[0]?.events.onAudio?.('AAAA', 24000);
+    expect(conductor.state.phase).toBe('talking');
+    links[0]?.events.onInterrupted?.();
+    expect(audio).toEqual(['AAAA']);
+    expect(interrupted).toBe(1);
+    conductor.sendAudio('BBBB');
+    expect(links[0]?.audio).toEqual(['BBBB']);
+  });
+});

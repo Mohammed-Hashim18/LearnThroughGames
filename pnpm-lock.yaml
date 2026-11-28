@@ -264,6 +264,15 @@ importers:
         specifier: ^8.18.2
         version: 8.18.2
 
+  packages/live:
+    dependencies:
+      '@game-learning/core':
+        specifier: workspace:*
+        version: link:../core
+      '@game-learning/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+
   packages/locales: {}
 
   packages/protocol:

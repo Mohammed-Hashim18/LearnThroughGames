@@ -1,0 +1,499 @@
+import { canAnswerByVoice } from '@game-learning/core/voice';
+import type {
+  Answer,
+  ChallengeMessage,
+  FeedbackMessage,
+  HintMessage,
+  HubToClient,
+  LessonMessage,
+} from '@game-learning/protocol';
+import type { LinkEvents, LiveLink, ToolCall, ToolResult } from './link.ts';
+import type { PromptOptions } from './prompt.ts';
+import { answerText, TOOL, toolAnswer } from './tools.ts';
+
+export type LivePhase = 'off' | 'connecting' | 'ready' | 'talking' | 'error';
+
+export interface LiveState {
+  phase: LivePhase;
+  /** What the player said last (for the small caption). */
+  heard: string;
+  /** What the companion is saying (caption). */
+  said: string;
+  /** Why it stopped, when phase is "error". */
+  error?: string;
+}
+
+interface Timers {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+  now(): number;
+}
+
+export interface ConductorOptions {
+  /** Opens a session with this prompt; the conductor passes the events to wire up. */
+  connect(prompt: PromptOptions, events: LinkEvents): Promise<LiveLink> | LiveLink;
+  /** Send to the hub, like a click would. */
+  answer(challengeId: string, answer: Answer): void;
+  hint(challengeId: string): void;
+  lessonDone(lessonId: string): void;
+  /** Teach bench lessons out loud (a short spoken lesson, then the question). */
+  teachLessons: boolean;
+  /** Mention "did you know" facts out loud when nothing else is going on. */
+  speakFacts: boolean;
+  /** The game keeps running (no pause): shorter talk. */
+  keepPlaying: boolean;
+  /** Audio, voice and captions for the screen. */
+  media?: Pick<LinkEvents, 'onAudio' | 'onSpeak' | 'onInterrupted'>;
+  onState?(state: LiveState): void;
+  log?(message: string): void;
+  timers?: Timers;
+  /** How long to wait for the game's grade before telling the model it failed. */
+  feedbackTimeoutMs?: number;
+  /** Close the session after this long with nothing going on (saves the free minutes). */
+  idleCloseMs?: number;
+  /** Keep listening this long after the companion speaks (for "wait, why?"). */
+  followUpMs?: number;
+  /** After a failed connection, wait this long before trying again. */
+  retryAfterMs?: number;
+}
+
+const defaultTimers: Timers = {
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  now: () => Date.now(),
+};
+
+/** The open question, with choices a hint removed. */
+interface OpenQuestion {
+  challenge: ChallengeMessage;
+  removed: number[];
+}
+
+/**
+ * The live companion's brain, without any audio or network code: it turns what happens in the
+ * game into short notes for the model, and the model's tool calls into answers, hints and
+ * "lesson done" for the hub. One session is opened when there is something to talk about and
+ * closed after a quiet while.
+ */
+export class LiveConductor {
+  readonly #o: ConductorOptions;
+  readonly #t: Timers;
+  #link: LiveLink | undefined;
+  #connecting = false;
+  #pending: string[] = [];
+  #prompt: PromptOptions = { language: 'en' };
+  #question: OpenQuestion | undefined;
+  #lesson: LessonMessage | undefined;
+  /** submit_answer waiting for the game's grade. */
+  #grading: { callId: string; challengeId: string; timer: unknown } | undefined;
+  /** get_hint waiting for the hub's hint. */
+  #hinting: { callId: string; challengeId: string; timer: unknown } | undefined;
+  /** Challenge ids answered through submit_answer (so their feedback is not told twice). */
+  readonly #answeredByVoice = new Set<string>();
+  #state: LiveState = { phase: 'off', heard: '', said: '' };
+  #lastTurnAt = 0;
+  #idleTimer: unknown;
+  #failedAt = -Infinity;
+  #disposed = false;
+
+  constructor(options: ConductorOptions) {
+    this.#o = options;
+    this.#t = options.timers ?? defaultTimers;
+  }
+
+  get state(): LiveState {
+    return this.#state;
+  }
+
+  /** A question that can be answered by voice, or a lesson, is open. */
+  get busy(): boolean {
+    return (
+      (this.#question !== undefined && canAnswerByVoice(this.#question.challenge.view.kind)) ||
+      (this.#lesson !== undefined && this.#o.teachLessons)
+    );
+  }
+
+  /**
+   * Whether the microphone should be open (when the game is paused for a question): a session
+   * is up and a question or lesson is open, or the companion just spoke (a follow-up).
+   */
+  wantsMic(): boolean {
+    if (!this.#link || this.#state.phase === 'error') return false;
+    if (this.busy || this.#state.phase === 'talking') return true;
+    return this.#t.now() - this.#lastTurnAt < (this.#o.followUpMs ?? 10_000);
+  }
+
+  /** The player wants to talk now (hotkey): open a session if none is open. */
+  talk(): void {
+    if (this.#disposed) return;
+    this.#ensureLink(true);
+    this.#touch();
+  }
+
+  /** Audio from the microphone (16 kHz PCM16, base64). */
+  sendAudio(pcm16Base64: string): void {
+    this.#link?.sendAudio(pcm16Base64);
+  }
+
+  /** A message from the hub. */
+  hub(message: HubToClient): void {
+    if (this.#disposed) return;
+    switch (message.type) {
+      case 'state': {
+        const game = message.games.find((g) => g.playing) ?? message.games[0];
+        const next: PromptOptions = {
+          ...this.#prompt,
+          ...(game ? { gameName: game.gameName } : {}),
+          ...(message.pack ? { packTitle: message.pack.title } : {}),
+        };
+        // Takes effect with the next session (prompts cannot change mid-session).
+        this.#prompt = next;
+        return;
+      }
+      case 'challenge':
+        return this.#onChallenge(message);
+      case 'feedback':
+        return this.#onFeedback(message);
+      case 'hint':
+        return this.#onHint(message);
+      case 'lesson':
+        return this.#onLesson(message);
+      case 'fact':
+        if (this.#o.speakFacts && !this.#question && !this.#lesson && this.#link) {
+          this.#say(
+            `[GAME] A fun fact from the player's material. Mention it casually in one short sentence: ${message.text}`,
+          );
+        }
+        return;
+      case 'break':
+        if (message.state === 'started' && this.#link) {
+          const what =
+            message.unlock === 'right-answers'
+              ? `${message.needed} right answers`
+              : message.unlock === 'questions'
+                ? `${message.needed} answered questions`
+                : `${message.needed} minutes`;
+          this.#say(
+            `[GAME] A study break started: the game waits for ${what}. Cheer the player on in one short sentence.`,
+          );
+        }
+        return;
+      default:
+        return;
+    }
+  }
+
+  /** Ends everything (the setting was turned off, the window closes). */
+  dispose(): void {
+    this.#disposed = true;
+    this.#clearGrading();
+    this.#clearHinting();
+    if (this.#idleTimer !== undefined) this.#t.clearTimeout(this.#idleTimer);
+    this.#link?.close();
+    this.#link = undefined;
+  }
+
+  // ─── Game events ────────────────────────────────────────────────────────────
+
+  #onChallenge(challenge: ChallengeMessage) {
+    this.#lesson = undefined;
+    this.#question = { challenge, removed: [] };
+    this.#prompt = { ...this.#prompt, language: challenge.language };
+    const view = challenge.view;
+    if (!canAnswerByVoice(view.kind)) {
+      if (this.#link) {
+        this.#say(
+          `[GAME] A question opened that needs the buttons on screen (putting things in order or matching). Tell the player in one short sentence to use the buttons. Question: ${view.prompt}`,
+        );
+      }
+      return;
+    }
+    const lines = [
+      `[GAME] A new question is open${reasonNote(challenge.reason)}. Ask it out loud now in a short, natural way, then wait for the player's answer.`,
+      `Question: ${view.prompt}`,
+    ];
+    if (view.kind === 'multiple-choice') {
+      lines.push(
+        `Choices (read them briefly; the player may answer with the words or the number): ${view.choices.map((c, i) => `${i + 1}. ${c}`).join('; ')}`,
+      );
+    } else if (view.kind === 'true-false') {
+      lines.push('The player answers true or false.');
+    } else {
+      lines.push('The player answers in a few words.');
+    }
+    if (challenge.hints) lines.push(`Hints left: ${challenge.hints}.`);
+    if (challenge.timeLimitSeconds)
+      lines.push(`Time limit: ${challenge.timeLimitSeconds} seconds, so be quick.`);
+    this.#say(lines.join('\n'), true);
+  }
+
+  #onFeedback(feedback: FeedbackMessage) {
+    const question = this.#question;
+    if (question?.challenge.id === feedback.challengeId) this.#question = undefined;
+    if (this.#grading?.challengeId === feedback.challengeId) {
+      const { callId } = this.#grading;
+      this.#clearGrading();
+      this.#reply({
+        id: callId,
+        name: TOOL.submitAnswer,
+        response: gradeReport(feedback, question),
+      });
+      return;
+    }
+    if (this.#answeredByVoice.has(feedback.challengeId)) return;
+    // Answered with a button, a key, the phone or in the game.
+    if (!this.#link || !question) return;
+    const right = question ? answerText(feedback.correctAnswer, question.challenge.view) : '';
+    this.#say(
+      feedback.timedOut
+        ? `[GAME] Time ran out on the question. The right answer was: ${right}. ${feedback.explanation} Comfort the player in one short sentence and say the answer.`
+        : `[GAME] The player answered on screen and was ${feedback.correct ? 'right' : 'wrong'}. Right answer: ${right}. Explanation: ${feedback.explanation} React in one short sentence${feedback.correct ? '' : ' and say the right answer simply'}.`,
+    );
+  }
+
+  #onHint(hint: HintMessage) {
+    if (this.#question?.challenge.id === hint.challengeId) {
+      this.#question = { ...this.#question, removed: hint.removeChoices };
+    }
+    if (this.#hinting?.challengeId !== hint.challengeId) return;
+    const { callId } = this.#hinting;
+    this.#clearHinting();
+    const view = this.#question?.challenge.view;
+    const removed =
+      view?.kind === 'multiple-choice'
+        ? hint.removeChoices.map((i) => `${i + 1}. ${view.choices[i] ?? ''}`)
+        : [];
+    this.#reply({
+      id: callId,
+      name: TOOL.getHint,
+      response: {
+        ...(removed.length ? { removedWrongChoices: removed } : {}),
+        ...(hint.text ? { clue: hint.text } : {}),
+        hintsLeft: hint.remaining,
+        note: 'Give the player this hint in your own words, without giving the answer away.',
+      },
+    });
+  }
+
+  #onLesson(lesson: LessonMessage) {
+    this.#prompt = { ...this.#prompt, language: lesson.language };
+    if (!this.#o.teachLessons) return;
+    this.#question = undefined;
+    this.#lesson = lesson;
+    this.#say(
+      [
+        `[GAME] The player is resting${reasonNote(lesson.reason)}. Teach this short lesson out loud in your own words, like a friend: about three or four short spoken sentences (around 20 seconds), only the key ideas. Then ask if they have a question. Answer their questions briefly. When they say they are ready or have no questions, call lesson_done.`,
+        `Lesson: ${lesson.title}`,
+        lesson.body.slice(0, 4000),
+      ].join('\n'),
+      true,
+    );
+  }
+
+  // ─── Model events ───────────────────────────────────────────────────────────
+
+  #onToolCall(call: ToolCall) {
+    this.#touch();
+    if (call.name === TOOL.submitAnswer) return this.#submit(call);
+    if (call.name === TOOL.getHint) {
+      const question = this.#question;
+      if (!question) return this.#reply(fail(call, 'No question is open right now.'));
+      if (!question.challenge.hints) return this.#reply(fail(call, 'This question has no hints.'));
+      this.#clearHinting();
+      const timer = this.#t.setTimeout(() => {
+        if (this.#hinting?.callId !== call.id) return;
+        this.#hinting = undefined;
+        this.#reply(fail(call, 'No hints are left.'));
+      }, this.#o.feedbackTimeoutMs ?? 5000);
+      this.#hinting = { callId: call.id, challengeId: question.challenge.id, timer };
+      this.#o.hint(question.challenge.id);
+      return;
+    }
+    if (call.name === TOOL.lessonDone) {
+      const lesson = this.#lesson;
+      if (!lesson) return this.#reply({ id: call.id, name: call.name, response: { ok: true } });
+      this.#lesson = undefined;
+      this.#o.lessonDone(lesson.id);
+      return this.#reply({
+        id: call.id,
+        name: call.name,
+        response: { ok: true, note: 'The question about it opens now; wait for it.' },
+      });
+    }
+    this.#reply(fail(call, `Unknown tool ${call.name}.`));
+  }
+
+  #submit(call: ToolCall) {
+    const question = this.#question;
+    if (!question) return this.#reply(fail(call, 'No question is open right now.'));
+    const parsed = toolAnswer(call.args, question.challenge.view, question.removed);
+    if (!parsed.ok) return this.#reply(fail(call, parsed.problem));
+    if (this.#grading) return this.#reply(fail(call, 'An answer is already being graded.'));
+    const challengeId = question.challenge.id;
+    const timer = this.#t.setTimeout(() => {
+      if (this.#grading?.callId !== call.id) return;
+      this.#grading = undefined;
+      this.#reply(fail(call, 'The game did not answer. Ask the player to use the buttons.'));
+    }, this.#o.feedbackTimeoutMs ?? 5000);
+    this.#grading = { callId: call.id, challengeId, timer };
+    this.#answeredByVoice.add(challengeId);
+    this.#o.log?.(`live: answer ${answerText(parsed.answer, question.challenge.view)}`);
+    this.#o.answer(challengeId, parsed.answer);
+  }
+
+  // ─── Session ────────────────────────────────────────────────────────────────
+
+  /** Sends a note to the model, opening a session when `open` (or one is already open). */
+  #say(text: string, open = false) {
+    this.#touch();
+    if (this.#link) return this.#link.sendText(text);
+    if (!open && !this.#connecting) return;
+    this.#pending.push(text);
+    this.#ensureLink(open);
+  }
+
+  #reply(result: ToolResult) {
+    this.#link?.sendToolResults([result]);
+  }
+
+  #ensureLink(force: boolean) {
+    if (this.#link || this.#connecting) return;
+    if (!force && this.#t.now() - this.#failedAt < (this.#o.retryAfterMs ?? 15_000)) return;
+    this.#connecting = true;
+    this.#setState({ phase: 'connecting', error: undefined });
+    const events: LinkEvents = {
+      onReady: () => this.#setState({ phase: 'ready' }),
+      onAudio: (data, rate) => {
+        if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking', said: '' });
+        this.#o.media?.onAudio?.(data, rate);
+      },
+      onSpeak: (text) => {
+        this.#setState({ phase: 'talking', said: text });
+        this.#o.media?.onSpeak?.(text);
+      },
+      onInputText: (text) => {
+        this.#touch();
+        const heard = this.#state.phase === 'talking' ? text : this.#state.heard + text;
+        this.#setState({ heard: heard.slice(-200) });
+      },
+      onOutputText: (text) => this.#setState({ said: (this.#state.said + text).slice(-300) }),
+      onToolCall: (call) => this.#onToolCall(call),
+      onInterrupted: () => {
+        this.#o.media?.onInterrupted?.();
+        this.#setState({ phase: 'ready' });
+      },
+      onTurnComplete: () => {
+        this.#lastTurnAt = this.#t.now();
+        this.#touch();
+        this.#setState({ phase: 'ready', heard: '' });
+      },
+      onClose: (reason, error) => {
+        if (this.#link !== link && link !== undefined) return;
+        this.#link = undefined;
+        this.#connecting = false;
+        this.#clearGrading();
+        this.#clearHinting();
+        if (error) {
+          this.#failedAt = this.#t.now();
+          this.#o.log?.(`live: session ended: ${reason}`);
+        }
+        this.#setState(error ? { phase: 'error', error: reason } : { phase: 'off' });
+      },
+    };
+    let link: LiveLink | undefined;
+    Promise.resolve()
+      .then(() => this.#o.connect(this.#prompt, events))
+      .then(
+        (opened) => {
+          link = opened;
+          this.#connecting = false;
+          if (this.#disposed || this.#state.phase === 'error') {
+            opened.close();
+            return;
+          }
+          this.#link = opened;
+          for (const text of this.#pending.splice(0)) opened.sendText(text);
+        },
+        (error: unknown) => {
+          this.#connecting = false;
+          this.#pending = [];
+          this.#failedAt = this.#t.now();
+          const reason = error instanceof Error ? error.message : String(error);
+          this.#o.log?.(`live: could not connect: ${reason}`);
+          this.#setState({ phase: 'error', error: reason });
+        },
+      );
+  }
+
+  /** Something happened: push back the quiet-close. */
+  #touch() {
+    if (this.#idleTimer !== undefined) this.#t.clearTimeout(this.#idleTimer);
+    this.#idleTimer = this.#t.setTimeout(() => {
+      this.#idleTimer = undefined;
+      if (this.busy || this.#grading) return this.#touch();
+      this.#link?.close();
+    }, this.#o.idleCloseMs ?? 90_000);
+  }
+
+  #clearGrading() {
+    if (this.#grading) this.#t.clearTimeout(this.#grading.timer);
+    this.#grading = undefined;
+  }
+
+  #clearHinting() {
+    if (this.#hinting) this.#t.clearTimeout(this.#hinting.timer);
+    this.#hinting = undefined;
+  }
+
+  #setState(change: {
+    phase?: LivePhase;
+    heard?: string;
+    said?: string;
+    error?: string | undefined;
+  }) {
+    const { error, ...rest } = { ...this.#state, ...change };
+    const next: LiveState = error === undefined ? rest : { ...rest, error };
+    this.#state = next;
+    this.#o.onState?.(next);
+  }
+}
+
+function fail(call: ToolCall, error: string): ToolResult {
+  return { id: call.id, name: call.name, response: { error } };
+}
+
+function reasonNote(reason: string): string {
+  switch (reason) {
+    case 'player.died':
+      return ' because the player just died in the game (be kind about it)';
+    case 'player.rested':
+      return ' at a bench';
+    case 'boss.started':
+      return ' just before a boss fight';
+    case 'area.entered':
+      return ' as the player entered a new area';
+    case 'warm-up':
+      return ' as a warm-up before playing';
+    case 'study-break':
+      return ' during a study break';
+    default:
+      return '';
+  }
+}
+
+/** The game's grade, for the model. */
+function gradeReport(
+  feedback: FeedbackMessage,
+  question: OpenQuestion | undefined,
+): Record<string, unknown> {
+  const view = question?.challenge.view;
+  return {
+    correct: feedback.correct,
+    ...(view ? { rightAnswer: answerText(feedback.correctAnswer, view) } : {}),
+    explanation: feedback.explanation,
+    ...(feedback.rewards.length
+      ? { rewards: feedback.rewards.map((r) => `${r.amount} ${r.name}`).join(', ') }
+      : {}),
+    ...(feedback.learnMore ? { lessonPart: feedback.learnMore.body.slice(0, 1500) } : {}),
+  };
+}
