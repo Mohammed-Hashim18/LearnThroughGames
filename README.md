@@ -33,6 +33,7 @@
 | **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |
 |               | Powers: soul and a short shield for right answers                                    | 🧪     |
 |               | Fights beside you after a streak                                                     | 🗺️     |
+|               | Ask the companion: type a question, it answers from your notes (offline)             | 🧪     |
 | **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                        | ✅     |
 |               | Import Anki, Quizlet, CSV (no AI needed)                                             | 🧪     |
 |               | Example packs: Arabic (amazing animals), English (solar system, water cycle)         | ✅     |
