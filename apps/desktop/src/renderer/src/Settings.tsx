@@ -61,10 +61,12 @@ const FIELD_GROUP: Record<string, string> = {
   voiceAnswers: 'voice',
   voiceModel: 'voice',
   voiceHotkey: 'voice',
+  askHotkey: 'ask',
+  askOwnAi: 'ask',
 };
 
 // Voice answers are experimental (slow, strict about words): last, after everything else.
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more', 'voice'];
+const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'ask', 'pack', 'more', 'voice'];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };

@@ -82,6 +82,17 @@ export const Settings = z.object({
   voiceModel: z.enum(['tiny', 'base', 'small']).default('base'),
   /** Hotkey to answer by voice, also while the game shows the question (empty = none). */
   voiceHotkey: z.string().max(40).default('CommandOrControl+Shift+V'),
+  /**
+   * Hotkey that opens "Ask the companion" on the app window: type a question, the companion
+   * answers from the pack's own lessons and facts, offline (empty = none; the main window always
+   * has the box).
+   */
+  askHotkey: z.string().max(40).default('CommandOrControl+Shift+A'),
+  /**
+   * Offer "Ask your own AI" after an answer: copies a prompt with the question and the passages
+   * found, to paste into the player's own AI chat. No key; the app sends nothing.
+   */
+  askOwnAi: z.boolean().default(false),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**

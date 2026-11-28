@@ -157,7 +157,9 @@
       "companionPowers": "Companion's powers: soul and a short shield for right answers",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
       "voiceModel": "Speech model",
-      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)"
+      "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)",
+      "askHotkey": "Hotkey for “Ask the companion” (e.g. CommandOrControl+Shift+A; empty = none)",
+      "askOwnAi": "Offer “Ask your own AI” (copies a prompt; no key, nothing sent by the app)"
     },
     "groups": {
       "play": "How to play",
@@ -167,7 +169,8 @@
       "screen": "Screen and sound",
       "pack": "What to study",
       "more": "More",
-      "voice": "Experimental: voice answers (not ready yet)"
+      "voice": "Experimental: voice answers (not ready yet)",
+      "ask": "Ask the companion"
     },
     "options": {
       "gentle": "Gentle (default)",
@@ -399,5 +402,27 @@
       "failed": "Something went wrong while making the pack. Please try again.",
       "bad-answer": "This answer could not be used. Go back, check the answer, or ask your AI again."
     }
+  },
+  "ask": {
+    "title": "Ask the companion",
+    "placeholder": "Ask about your notes, e.g. “why do clouds form?”",
+    "ask": "Ask",
+    "close": "Close",
+    "searching": "Looking in your notes…",
+    "found": "Here is what your notes say:",
+    "from": "From",
+    "readSection": "Read the whole section",
+    "hideSection": "Hide the section",
+    "more": "Also in your notes",
+    "notFound": "I couldn’t find that in your notes.",
+    "closest": "Closest topics:",
+    "empty": "Ask with a few more words, like “how do clouds form?”",
+    "ownAi": "Ask your own AI",
+    "ownAiNote": "Copies a prompt with your question and these passages. Paste it into the AI chat you use; it answers from your notes.",
+    "copied": "Copied. Paste it into your AI chat.",
+    "copyFailed": "Could not copy the prompt.",
+    "hotkey": "Open this box any time with {hotkey}.",
+    "offline": "Searches your own lessons and facts on this PC. Nothing is sent anywhere.",
+    "askAbout": "Ask a question"
   }
 }
