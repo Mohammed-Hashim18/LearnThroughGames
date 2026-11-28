@@ -366,7 +366,72 @@ export const StateMessage = z.object({
   streak: z.number(),
   /** Today's answers toward the daily goal, when there is one. */
   today: z.object({ answered: z.number(), goal: z.number() }).optional(),
+  /** The question of the day and today's short review, when they are on. */
+  daily: z
+    .object({
+      /** The player's local day, e.g. "2026-11-28". */
+      day: z.string(),
+      /** The question of the day was answered today (right or wrong). */
+      answered: z.boolean(),
+      correct: z.boolean().optional(),
+      /** Review questions answered today (the question of the day is the first). */
+      done: z.number(),
+      /** How many make a review day (the streak shield). */
+      needed: z.number(),
+      /** XP for a right question of the day. */
+      xp: z.number(),
+      /** Streak shields are on: a review day keeps the streak without play. */
+      shields: z.boolean(),
+      /** Days in a row with the daily goal met or kept by a shield (0 without a daily goal). */
+      dayStreak: z.number(),
+    })
+    .optional(),
   pack: z.object({ id: z.string(), title: z.string(), questions: z.number() }).optional(),
+});
+
+/**
+ * A screen asks for the question of the day, or the next question of today's short review
+ * once it is answered. The hub answers this screen only, with "daily.question" (or a "state"
+ * when today's review is done or the feature is off).
+ */
+export const DailyAskMessage = z.object({ type: z.literal('daily.ask') });
+
+/** A question of today's review. Step 0 is the question of the day. */
+export const DailyQuestionMessage = z.object({
+  type: z.literal('daily.question'),
+  id: Id,
+  step: z.number().int().min(0),
+  /** Questions in the whole review (step + 1 of steps). */
+  steps: z.number().int().positive(),
+  language: z.string(),
+  view: ChallengeView,
+  audioUrl: z.string().optional(),
+  /** XP for a right answer. */
+  xp: z.number(),
+});
+
+export const DailyAnswerMessage = z.object({
+  type: z.literal('daily.answer'),
+  id: Id,
+  answer: Answer,
+});
+
+/** The result of a review answer, to the screen that answered. */
+export const DailyFeedbackMessage = z.object({
+  type: z.literal('daily.feedback'),
+  id: Id,
+  step: z.number().int().min(0),
+  correct: z.boolean(),
+  correctAnswer: Answer,
+  explanation: z.string(),
+  /** Rewards actually granted (XP only: no game needs to be running). */
+  rewards: z.array(
+    z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
+  ),
+  /** Review questions answered today, and how many make a review day. */
+  done: z.number(),
+  needed: z.number(),
+  learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
 });
 
 // ─── Unions per direction ─────────────────────────────────────────────────────
@@ -400,6 +465,8 @@ export const ClientToHub = z.discriminatedUnion('type', [
   LessonDoneMessage,
   BreakSkipMessage,
   HintRequestMessage,
+  DailyAskMessage,
+  DailyAnswerMessage,
 ]);
 export const HubToClient = z.discriminatedUnion('type', [
   Welcome,
@@ -412,6 +479,8 @@ export const HubToClient = z.discriminatedUnion('type', [
   FactMessage,
   StudyBreakMessage,
   HintMessage,
+  DailyQuestionMessage,
+  DailyFeedbackMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -442,3 +511,6 @@ export type HintMessage = z.infer<typeof HintMessage>;
 export type HintRequestMessage = z.infer<typeof HintRequestMessage>;
 export type SettingsMessage = z.infer<typeof SettingsMessage>;
 export type SettingsSetMessage = z.infer<typeof SettingsSetMessage>;
+export type DailyQuestionMessage = z.infer<typeof DailyQuestionMessage>;
+export type DailyFeedbackMessage = z.infer<typeof DailyFeedbackMessage>;
+export type DailyAnswerMessage = z.infer<typeof DailyAnswerMessage>;

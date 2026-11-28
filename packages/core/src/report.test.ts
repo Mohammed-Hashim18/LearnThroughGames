@@ -93,7 +93,7 @@ describe('daily goal', () => {
     const days = addDay({}, true, day(23));
     const calendar = lastDays(days, 1, day(23), 7);
     expect(calendar).toHaveLength(7);
-    expect(calendar.at(-1)).toEqual({ day: '2026-11-23', asked: 1, met: true });
+    expect(calendar.at(-1)).toMatchObject({ day: '2026-11-23', asked: 1, met: true });
     expect(calendar[0]?.met).toBe(false);
   });
 });

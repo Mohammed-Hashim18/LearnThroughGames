@@ -3,6 +3,8 @@
  * report can be printed by the CLI today and shown in a parent view or on a phone later.
  */
 
+import { addDays, type DayMark, dayMark, streakDays, utcOffset } from './daily.ts';
+
 /** Answer counts for one question. Stored next to the spaced-repetition card. */
 export interface AnswerStats {
   asked: number;
@@ -157,6 +159,14 @@ export interface DayStats {
   right: number;
   /** Time a game was connected that day, in ms. */
   playMs?: number;
+  /** The player's UTC offset in minutes when the day was first recorded (for travel). */
+  tz?: number;
+  /** The question of the day picked for this day (kept, so reopening shows the same one). */
+  qotd?: string;
+  /** Set once the question of the day was answered: right or wrong. */
+  qotdCorrect?: boolean;
+  /** Questions answered in the day's short review, the question of the day first. */
+  review?: string[];
 }
 
 /** The player's local calendar day, e.g. "2026-11-23" (a day ends at the player's midnight). */
@@ -173,7 +183,7 @@ export function addDay(
   at: Date,
 ): Record<string, DayStats> {
   const key = dayKey(at);
-  const today = days?.[key] ?? { asked: 0, right: 0 };
+  const today = days?.[key] ?? { asked: 0, right: 0, tz: utcOffset(at) };
   return {
     ...days,
     [key]: { ...today, asked: today.asked + 1, right: today.right + (correct ? 1 : 0) },
@@ -186,38 +196,52 @@ export function addPlayTime(
   at: Date,
 ): Record<string, DayStats> {
   const key = dayKey(at);
-  const today = days?.[key] ?? { asked: 0, right: 0 };
+  const today = days?.[key] ?? { asked: 0, right: 0, tz: utcOffset(at) };
   return { ...days, [key]: { ...today, playMs: (today.playMs ?? 0) + ms } };
+}
+
+/** Changes the record of the day `at` falls on (question of the day, review). */
+export function updateDay(
+  days: Record<string, DayStats> | undefined,
+  at: Date,
+  change: (today: DayStats) => DayStats,
+): Record<string, DayStats> {
+  const key = dayKey(at);
+  return { ...days, [key]: change(days?.[key] ?? { asked: 0, right: 0, tz: utcOffset(at) }) };
 }
 
 /**
  * Days in a row with the goal met, ending today, or yesterday when today is not done yet
- * (the streak is not lost before the day is over).
+ * (the streak is not lost before the day is over). With `reviewSize` (the streak shield), a
+ * day with the short review done also keeps the streak. See streakDays in daily.ts.
  */
-export function dayStreak(days: Record<string, DayStats>, goal: number, today: Date): number {
-  if (goal <= 0) return 0;
-  const met = (d: Date) => (days[dayKey(d)]?.asked ?? 0) >= goal;
-  const day = new Date(today);
-  if (!met(day)) day.setDate(day.getDate() - 1);
-  let streak = 0;
-  while (met(day)) {
-    streak++;
-    day.setDate(day.getDate() - 1);
-  }
-  return streak;
+export function dayStreak(
+  days: Record<string, DayStats>,
+  goal: number,
+  today: Date,
+  reviewSize = 0,
+): number {
+  return streakDays(days, { goal, reviewSize }, dayKey(today));
 }
 
-/** The last `count` days, oldest first, for a calendar. */
+/** The last `count` days, oldest first, for a calendar (`shield`: kept by a review). */
 export function lastDays(
   days: Record<string, DayStats>,
   goal: number,
   today: Date,
   count = 28,
-): { day: string; asked: number; met: boolean }[] {
+  reviewSize = 0,
+): { day: string; asked: number; met: boolean; shield: boolean; mark: DayMark }[] {
+  const end = dayKey(today);
   return Array.from({ length: count }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (count - 1 - i));
-    const asked = days[dayKey(d)]?.asked ?? 0;
-    return { day: dayKey(d), asked, met: goal > 0 && asked >= goal };
+    const day = addDays(end, -(count - 1 - i));
+    const mark = dayMark(days[day], { goal, reviewSize });
+    return {
+      day,
+      asked: days[day]?.asked ?? 0,
+      met: mark === 'met',
+      shield: mark === 'shield',
+      mark,
+    };
   });
 }

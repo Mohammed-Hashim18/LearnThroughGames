@@ -95,6 +95,37 @@
           "required": ["answered", "goal"],
           "additionalProperties": false
         },
+        "daily": {
+          "type": "object",
+          "properties": {
+            "day": {
+              "type": "string"
+            },
+            "answered": {
+              "type": "boolean"
+            },
+            "correct": {
+              "type": "boolean"
+            },
+            "done": {
+              "type": "number"
+            },
+            "needed": {
+              "type": "number"
+            },
+            "xp": {
+              "type": "number"
+            },
+            "shields": {
+              "type": "boolean"
+            },
+            "dayStreak": {
+              "type": "number"
+            }
+          },
+          "required": ["day", "answered", "done", "needed", "xp", "shields", "dayStreak"],
+          "additionalProperties": false
+        },
         "pack": {
           "type": "object",
           "properties": {
@@ -559,6 +590,298 @@
         }
       },
       "required": ["type", "challengeId", "removeChoices", "remaining"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "daily.question"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "steps": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "language": {
+          "type": "string"
+        },
+        "view": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "multiple-choice"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["kind", "prompt", "choices"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "true-false"
+                },
+                "prompt": {
+                  "type": "string"
+                }
+              },
+              "required": ["kind", "prompt"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "typed"
+                },
+                "prompt": {
+                  "type": "string"
+                }
+              },
+              "required": ["kind", "prompt"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "ordering"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["kind", "prompt", "items"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "matching"
+                },
+                "prompt": {
+                  "type": "string"
+                },
+                "left": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "right": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["kind", "prompt", "left", "right"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "audioUrl": {
+          "type": "string"
+        },
+        "xp": {
+          "type": "number"
+        }
+      },
+      "required": ["type", "id", "step", "steps", "language", "view", "xp"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "daily.feedback"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "correctAnswer": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "choice"
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": ["kind", "index"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "boolean"
+                },
+                "value": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["kind", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "text"
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": ["kind", "value"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "order"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["kind", "items"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "pairs"
+                },
+                "right": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": ["kind", "right"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "rewards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["xp", "effect"]
+              },
+              "name": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              }
+            },
+            "required": ["kind", "name", "amount"],
+            "additionalProperties": false
+          }
+        },
+        "done": {
+          "type": "number"
+        },
+        "needed": {
+          "type": "number"
+        },
+        "learnMore": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "body"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "step",
+        "correct",
+        "correctAnswer",
+        "explanation",
+        "rewards",
+        "done",
+        "needed"
+      ],
       "additionalProperties": false
     }
   ]

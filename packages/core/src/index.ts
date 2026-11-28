@@ -1,4 +1,19 @@
 export {
+  addDays,
+  type DailyPickInput,
+  type DailyProgress,
+  type DayMark,
+  dailyProgress,
+  dayMark,
+  dayNoon,
+  pickDailyQuestion,
+  rankForReview,
+  type StreakRules,
+  streakDays,
+  utcOffset,
+} from './daily.ts';
+export {
+  type DailyOptions,
   Engine,
   type EngineOptions,
   knowledgeMultiplier,
@@ -40,6 +55,7 @@ export {
   lastDays,
   type ProgressReport,
   type ReportInput,
+  updateDay,
 } from './report.ts';
 export { type CardStore, QuestionScheduler } from './scheduler.ts';
 export {
