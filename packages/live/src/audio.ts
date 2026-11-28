@@ -24,21 +24,23 @@ export function pcm16ToFloat(pcm: Int16Array): Float32Array {
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const ch = (n: number) => B64.charAt(n & 63);
+const val = (c: string | undefined) => (c ? B64.indexOf(c) : 0);
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let out = '';
   let i = 0;
   for (; i + 2 < bytes.length; i += 3) {
     const n = ((bytes[i] ?? 0) << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
-    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]! + B64[(n >> 6) & 63]! + B64[n & 63]!;
+    out += ch(n >> 18) + ch(n >> 12) + ch(n >> 6) + ch(n);
   }
   const rest = bytes.length - i;
   if (rest === 1) {
     const n = (bytes[i] ?? 0) << 16;
-    out += `${B64[(n >> 18) & 63]}${B64[(n >> 12) & 63]}==`;
+    out += `${ch(n >> 18)}${ch(n >> 12)}==`;
   } else if (rest === 2) {
     const n = ((bytes[i] ?? 0) << 16) | ((bytes[i + 1] ?? 0) << 8);
-    out += `${B64[(n >> 18) & 63]}${B64[(n >> 12) & 63]}${B64[(n >> 6) & 63]}=`;
+    out += `${ch(n >> 18)}${ch(n >> 12)}${ch(n >> 6)}=`;
   }
   return out;
 }
@@ -49,10 +51,10 @@ export function base64ToBytes(text: string): Uint8Array {
   let o = 0;
   for (let i = 0; i < clean.length; i += 4) {
     const n =
-      (B64.indexOf(clean[i] ?? 'A') << 18) |
-      (B64.indexOf(clean[i + 1] ?? 'A') << 12) |
-      ((clean[i + 2] ? B64.indexOf(clean[i + 2]!) : 0) << 6) |
-      (clean[i + 3] ? B64.indexOf(clean[i + 3]!) : 0);
+      (val(clean[i]) << 18) |
+      (val(clean[i + 1]) << 12) |
+      (val(clean[i + 2]) << 6) |
+      val(clean[i + 3]);
     if (o < out.length) out[o++] = (n >> 16) & 255;
     if (o < out.length) out[o++] = (n >> 8) & 255;
     if (o < out.length) out[o++] = n & 255;

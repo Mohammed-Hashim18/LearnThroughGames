@@ -151,13 +151,17 @@ export class LiveConductor {
         return;
       }
       case 'challenge':
-        return this.#onChallenge(message);
+        this.#onChallenge(message);
+        return;
       case 'feedback':
-        return this.#onFeedback(message);
+        this.#onFeedback(message);
+        return;
       case 'hint':
-        return this.#onHint(message);
+        this.#onHint(message);
+        return;
       case 'lesson':
-        return this.#onLesson(message);
+        this.#onLesson(message);
+        return;
       case 'fact':
         if (this.#o.speakFacts && !this.#question && !this.#lesson && this.#link) {
           this.#say(
@@ -294,11 +298,20 @@ export class LiveConductor {
 
   #onToolCall(call: ToolCall) {
     this.#touch();
-    if (call.name === TOOL.submitAnswer) return this.#submit(call);
+    if (call.name === TOOL.submitAnswer) {
+      this.#submit(call);
+      return;
+    }
     if (call.name === TOOL.getHint) {
       const question = this.#question;
-      if (!question) return this.#reply(fail(call, 'No question is open right now.'));
-      if (!question.challenge.hints) return this.#reply(fail(call, 'This question has no hints.'));
+      if (!question) {
+        this.#reply(fail(call, 'No question is open right now.'));
+        return;
+      }
+      if (!question.challenge.hints) {
+        this.#reply(fail(call, 'This question has no hints.'));
+        return;
+      }
       this.#clearHinting();
       const timer = this.#t.setTimeout(() => {
         if (this.#hinting?.callId !== call.id) return;
@@ -311,24 +324,37 @@ export class LiveConductor {
     }
     if (call.name === TOOL.lessonDone) {
       const lesson = this.#lesson;
-      if (!lesson) return this.#reply({ id: call.id, name: call.name, response: { ok: true } });
+      if (!lesson) {
+        this.#reply({ id: call.id, name: call.name, response: { ok: true } });
+        return;
+      }
       this.#lesson = undefined;
       this.#o.lessonDone(lesson.id);
-      return this.#reply({
+      this.#reply({
         id: call.id,
         name: call.name,
         response: { ok: true, note: 'The question about it opens now; wait for it.' },
       });
+      return;
     }
     this.#reply(fail(call, `Unknown tool ${call.name}.`));
   }
 
   #submit(call: ToolCall) {
     const question = this.#question;
-    if (!question) return this.#reply(fail(call, 'No question is open right now.'));
+    if (!question) {
+      this.#reply(fail(call, 'No question is open right now.'));
+      return;
+    }
     const parsed = toolAnswer(call.args, question.challenge.view, question.removed);
-    if (!parsed.ok) return this.#reply(fail(call, parsed.problem));
-    if (this.#grading) return this.#reply(fail(call, 'An answer is already being graded.'));
+    if (!parsed.ok) {
+      this.#reply(fail(call, parsed.problem));
+      return;
+    }
+    if (this.#grading) {
+      this.#reply(fail(call, 'An answer is already being graded.'));
+      return;
+    }
     const challengeId = question.challenge.id;
     const timer = this.#t.setTimeout(() => {
       if (this.#grading?.callId !== call.id) return;
@@ -346,7 +372,10 @@ export class LiveConductor {
   /** Sends a note to the model, opening a session when `open` (or one is already open). */
   #say(text: string, open = false) {
     this.#touch();
-    if (this.#link) return this.#link.sendText(text);
+    if (this.#link) {
+      this.#link.sendText(text);
+      return;
+    }
     if (!open && !this.#connecting) return;
     this.#pending.push(text);
     this.#ensureLink(open);
@@ -430,7 +459,10 @@ export class LiveConductor {
     if (this.#idleTimer !== undefined) this.#t.clearTimeout(this.#idleTimer);
     this.#idleTimer = this.#t.setTimeout(() => {
       this.#idleTimer = undefined;
-      if (this.busy || this.#grading) return this.#touch();
+      if (this.busy || this.#grading) {
+        this.#touch();
+        return;
+      }
       this.#link?.close();
     }, this.#o.idleCloseMs ?? 90_000);
   }
