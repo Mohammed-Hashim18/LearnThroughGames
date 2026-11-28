@@ -357,3 +357,52 @@ test('voice answers in game mode: the hotkey answers the question the game shows
   await expect.poll(hotkeyOn).toBe(false);
   game.close();
 });
+
+test('a right answer after a death brings full soul, and the card says so', {
+  tag: '@own-settings',
+}, async () => {
+  await launch({ cooldownSeconds: 0, questionScreen: 'overlay' });
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({
+    events: ['player.died'],
+    effects: ['currency.grant', 'hollow-knight:soul.grant', 'hollow-knight:lifeblood'],
+  });
+  // The fake game applies every reward it is sent, like the mod after the respawn.
+  const applied: { name: string; params: Record<string, unknown> }[] = [];
+  game.on('message', (raw) => {
+    const m = JSON.parse(String(raw)) as {
+      type: string;
+      id: string;
+      name: string;
+      params: Record<string, unknown>;
+    };
+    if (m.type !== 'effect') return;
+    applied.push({ name: m.name, params: m.params });
+    game.send(JSON.stringify({ type: 'effect.result', effectId: m.id, status: 'applied' }));
+  });
+  const card = overlay.locator('.card');
+  const verdict = card.locator('.verdict');
+  // The pack has every kind of question; answer until one is right (the first choice, or Jupiter).
+  for (let n = 0; ; n++) {
+    expect(n).toBeLessThan(40);
+    game.send(died(`soul${n}`));
+    await expect(card.locator('.prompt')).toBeVisible();
+    for (let step = 0; step < 8 && !(await verdict.count()); step++) {
+      if (await card.locator('.typed-input').count()) {
+        await card.locator('.typed-input').fill('Jupiter');
+        await card.locator('.submit').click();
+      } else {
+        await card.locator('.choice:not(.submit)').first().click();
+      }
+      await overlay.waitForTimeout(150);
+    }
+    await expect(verdict).toBeVisible();
+    if (applied.length > 0) break;
+    await card.getByRole('button', { name: 'Continue' }).click();
+    await expect(card).toHaveCount(0);
+  }
+  await expect(card.locator('.reward-line')).toHaveText('Back on your feet with full soul!');
+  expect(applied).toContainEqual({ name: 'hollow-knight:soul.grant', params: { amount: 99 } });
+  expect(applied).toContainEqual({ name: 'currency.grant', params: { amount: 25 } });
+  game.close();
+});
