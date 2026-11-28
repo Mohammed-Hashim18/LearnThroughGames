@@ -560,6 +560,113 @@
       },
       "required": ["type", "challengeId", "removeChoices", "remaining"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "chat.votes"
+        },
+        "challengeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "channel": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["connecting", "connected", "offline"]
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "voters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "decides": {
+          "type": "boolean"
+        },
+        "decideSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "majority": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "right": {
+              "type": "boolean"
+            },
+            "decided": {
+              "type": "boolean"
+            }
+          },
+          "required": ["right"],
+          "additionalProperties": false
+        },
+        "score": {
+          "type": "object",
+          "properties": {
+            "right": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "rounds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["right", "rounds"],
+          "additionalProperties": false
+        },
+        "top": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "right": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["name", "right"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "type",
+        "challengeId",
+        "channel",
+        "status",
+        "counts",
+        "voters",
+        "decides",
+        "score"
+      ],
+      "additionalProperties": false
     }
   ]
 }

@@ -369,6 +369,45 @@ export const StateMessage = z.object({
   pack: z.object({ id: z.string(), title: z.string(), questions: z.number() }).optional(),
 });
 
+/**
+ * Streamer mode: how the streamer's Twitch chat votes on the question on screen (1-4, !1, A-D).
+ * Sent when a question opens, as votes come in, and once more with `result` after the answer.
+ * Only for fun: the player's own answer is the one that counts (unless "chat decides" is on and
+ * the player did not answer in time). Screens that do not know it can ignore it.
+ */
+export const ChatVotesMessage = z.object({
+  type: z.literal('chat.votes'),
+  challengeId: Id,
+  /** The Twitch channel being read. */
+  channel: z.string(),
+  /** Connection to the chat: votes only arrive while "connected". */
+  status: z.enum(['connecting', 'connected', 'offline']),
+  /** Votes per choice (true/false: true first). */
+  counts: z.array(z.number().int().min(0)),
+  /** How many viewers voted. */
+  voters: z.number().int().min(0),
+  /** "Chat decides": chat's majority is sent as the answer when the time runs out. */
+  decides: z.boolean(),
+  /** With `decides`: seconds from the question until chat's answer is sent. */
+  decideSeconds: z.number().positive().optional(),
+  /** After the answer: chat's majority (none when nobody voted) and whether it was right. */
+  result: z
+    .object({
+      majority: z.number().int().min(0).optional(),
+      right: z.boolean(),
+      /** Chat's answer was the one sent ("chat decides"). */
+      decided: z.boolean().optional(),
+    })
+    .optional(),
+  /** Chat's score this session: right majorities, of questions chat voted on. */
+  score: z.object({ right: z.number().int().min(0), rounds: z.number().int().min(0) }),
+  /** Viewers with the most right answers this session (omitted when the streamer hides them). */
+  top: z
+    .array(z.object({ name: z.string().max(64), right: z.number().int().min(0) }))
+    .max(10)
+    .optional(),
+});
+
 // ─── Unions per direction ─────────────────────────────────────────────────────
 
 export const GameToHub = z.discriminatedUnion('type', [
@@ -412,6 +451,7 @@ export const HubToClient = z.discriminatedUnion('type', [
   FactMessage,
   StudyBreakMessage,
   HintMessage,
+  ChatVotesMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -442,3 +482,4 @@ export type HintMessage = z.infer<typeof HintMessage>;
 export type HintRequestMessage = z.infer<typeof HintRequestMessage>;
 export type SettingsMessage = z.infer<typeof SettingsMessage>;
 export type SettingsSetMessage = z.infer<typeof SettingsSetMessage>;
+export type ChatVotesMessage = z.infer<typeof ChatVotesMessage>;

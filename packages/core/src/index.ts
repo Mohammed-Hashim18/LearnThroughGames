@@ -1,4 +1,18 @@
 export {
+  answerChoice,
+  type ChatLine,
+  type ChatRoundResult,
+  type Chatter,
+  ChatVotes,
+  channelName,
+  chatLineFromIrc,
+  choiceAnswer,
+  type IrcMessage,
+  parseIrcLine,
+  parseVote,
+  votableChoices,
+} from './chat-votes.ts';
+export {
   Engine,
   type EngineOptions,
   knowledgeMultiplier,
