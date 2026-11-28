@@ -139,7 +139,8 @@ export class DemoSession {
   /** Delivers the engine's messages: screens get theirs, rewards go to the game. */
   #send(out: Outbound[]) {
     for (const item of out) {
-      if (item.to === 'clients') {
+      // One screen here, so replies (the daily review) go to it like everything else.
+      if (item.to === 'clients' || item.to === 'reply') {
         for (const listener of [...this.#listeners]) listener(item.message);
         continue;
       }

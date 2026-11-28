@@ -1,5 +1,5 @@
 import type { Question } from '@game-learning/content';
-import { createEmptyCard, fsrs, Rating } from 'ts-fsrs';
+import { createEmptyCard, fsrs, type Grade, Rating } from 'ts-fsrs';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   addDays,
@@ -57,7 +57,7 @@ function cardAfter(ratings: Rating[], at: Date) {
   let card = createEmptyCard(at);
   ratings.forEach((rating, i) => {
     const when = new Date(at.getTime() - (ratings.length - 1 - i) * 86_400_000);
-    card = curve.next(card, when, rating as Rating.Good).card;
+    card = curve.next(card, when, rating as Grade).card;
   });
   // As saved in the progress file (dates become strings).
   return JSON.parse(JSON.stringify(card));
