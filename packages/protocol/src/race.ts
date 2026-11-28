@@ -85,6 +85,11 @@ const rulesShape = {
   catchUp: z.boolean(),
   /** How many right answers behind the leader counts as "far behind". */
   catchUpBehind: z.number().int().min(1).max(50),
+  /**
+   * A race question every N seconds while none is on screen (0: only the game's own moments).
+   * Optional (added after the first race/1 version); missing means 45.
+   */
+  askEverySeconds: z.number().int().min(0).max(600).optional(),
 };
 
 export const RaceRules = z.object(rulesShape);
@@ -104,6 +109,7 @@ export const DEFAULT_RACE_RULES: RaceRules = {
   defendSeconds: 10,
   catchUp: true,
   catchUpBehind: 5,
+  askEverySeconds: 45,
 };
 
 /** Defaults, then each patch in order. Invalid fields throw (use RaceRulesPatch.safeParse first). */

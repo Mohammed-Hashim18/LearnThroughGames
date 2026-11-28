@@ -6,13 +6,7 @@ import {
   RoomToPlayer,
 } from '@game-learning/protocol/race';
 import { describe, expect, it } from 'vitest';
-import {
-  createRoom,
-  DEFEND_GRACE_MS,
-  makeRoomCode,
-  type Outgoing,
-  restoreRoom,
-} from './room.ts';
+import { createRoom, DEFEND_GRACE_MS, makeRoomCode, type Outgoing, restoreRoom } from './room.ts';
 
 const CODE = 'ACDEFG';
 const ALL_EFFECTS = [

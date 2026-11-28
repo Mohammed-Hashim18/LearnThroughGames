@@ -133,6 +133,40 @@ export const Settings = z.object({
   readableFont: z.boolean().default(false),
   /** How long the answer stays on screen after answering, in seconds. */
   feedbackSeconds: z.number().int().min(3).max(60).default(8),
+  // Study race (docs/STUDY-RACE.md). The rules are the host's: they apply to everyone in the room.
+  /** Your name in races (1 to 20 characters); empty = the player's name. */
+  raceName: z.string().max(20).default(''),
+  /** May this player join or host races? A parent PIN keeps it as set. */
+  joinRacesAllowed: z.boolean().default(true),
+  /** Race rule (when you host): right answers needed to win. */
+  raceGoal: z.number().int().min(1).max(200).default(20),
+  /** Race rule: minutes until the race ends on time (0 = no time limit). */
+  raceTimeLimitMinutes: z.number().int().min(0).max(180).default(25),
+  /** Race rule: cards a hand can hold. */
+  raceHandSize: z.number().int().min(1).max(5).default(3),
+  /** Race rule: sabotage cards (darkness, soul drain, heavy feet). Off: boosts only. */
+  raceSabotages: z.boolean().default(true),
+  /** Race rule: seconds between two sabotages from the same player. */
+  raceSabotageCooldownSeconds: z.number().int().min(0).max(600).default(20),
+  /** Race rule: a player can be hit at most once per this many seconds. */
+  raceTargetCooldownSeconds: z.number().int().min(0).max(600).default(30),
+  /** Race rule: answer a quick question to cancel a sabotage. */
+  raceDefend: z.boolean().default(true),
+  /** Race rule: seconds to answer the defend question. */
+  raceDefendSeconds: z.number().int().min(3).max(60).default(10),
+  /** Race rule: the last player gets 2 cards per right answer when 5 or more behind. */
+  raceCatchUp: z.boolean().default(true),
+  /** Race rule: a question every N seconds while none is on screen (0 = only the game's own moments). */
+  raceAskEverySeconds: z.number().int().min(0).max(600).default(45),
+  /** Port of the race room when you host on this network. */
+  raceLanPort: z.number().int().min(1024).max(65535).default(47476),
+  /**
+   * Accept race players from any address, not only home networks and VPNs like Tailscale
+   * (100.64.0.0/10). Only for other VPNs; never on public Wi-Fi.
+   */
+  raceLanAllowAny: z.boolean().default(false),
+  /** Address of the online race relay (https://…). Empty: online races are off. */
+  raceRelayUrl: z.string().max(200).default(''),
   /**
    * Settings for one game only, by game id (e.g. "hollow-knight"): any of the settings above.
    * With its own `preset`, a game starts from that template; otherwise from the main settings.
