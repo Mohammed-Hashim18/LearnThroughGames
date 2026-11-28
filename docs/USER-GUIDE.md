@@ -39,6 +39,22 @@ Once a week the app opens a short summary by itself (tray icon → **Weekly summ
 
 Tray icon → **Phone as answer pad → Connect a phone…** shows a QR code. Scan it with a phone on the same Wi-Fi: questions then also appear on the phone, and you can answer there (handy from the sofa, or when the game is in full screen). Each phone gets its own key; **Forget all phones** removes them. Details: [docs/PLATFORMS.md](PLATFORMS.md#lan-pairing-built-phone-as-an-answer-pad).
 
+## Study race with friends
+
+Race 2 to 4 friends: each plays their own game (Hollow Knight, or the simulator) with their own notes and progress, on their own PC. Every right answer gives a **power card**: a **boost** for you (Geo, a mask, soul, or a **ward** that blocks the next sabotage) or a **sabotage** for a rival (Darkness 10 s, Soul drain, Heavy feet 8 s). When a sabotage comes at you, a quick question from your own pack appears: answer it right in 10 seconds and it is cancelled. The first to the goal (20 right answers by default) wins; if the time limit (25 minutes) runs out, the most right answers wins. At the end everyone sees the standings and the facts they got right or should practise. Race answers count as normal reviews.
+
+In the race, play cards with **Ctrl+Alt+1**, **Ctrl+Alt+2** and **Ctrl+Alt+3** (or click them). With two or more rivals, the same keys then pick who gets the sabotage. These keys only work while you are racing.
+
+**Host on this network** (main window → Race with friends): the window shows the room code, this PC's addresses (for example `192.168.1.20:47476`) and a join link (`glrace://192.168.1.20:47476/ACD4FG`). Your friends type the code and the address under **Join a race**, or paste the link. If Windows asks about the firewall, allow private networks only. The room only accepts home-network addresses.
+
+**Friends in another house, over a VPN:** install a VPN such as Tailscale on every PC and sign in to the same network. The host's Tailscale address (`100.x.y.z`) is shown with a **VPN** tag; friends join with it like on the same Wi-Fi. Addresses in 100.64.0.0/10 are accepted. For other VPNs, turn on **Accept players from any address** (`raceLanAllowAny`) in Settings → Study race, never on public Wi-Fi.
+
+**Host online:** uses the online relay set in Settings (`raceRelayUrl`). Friends then join with the code alone (address empty). When no relay is set, or it cannot be reached, the app says so and offers **Host on this network instead**.
+
+The host's settings decide the rules for everyone in the room (Settings → Study race: goal, time limit, hand size, sabotages on or off, cooldowns, defend time, catch-up, how often race questions come). A parent can turn races off with **Allow joining and hosting races** and lock it with the PIN. What the room sees: [docs/PRIVACY.md](PRIVACY.md).
+
+To try it on one PC with two simulators, start each hub and its simulator with its own `GAME_LEARNING_HOME` folder.
+
 ## Progress report
 
 See what was learned, fact by fact: **strong** (remembered over time), **learning**, **weak** (last answer wrong or under 60% right) and **not seen**.

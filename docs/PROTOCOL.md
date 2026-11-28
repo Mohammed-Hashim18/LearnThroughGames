@@ -121,6 +121,10 @@ Any screen can say what it is, so the hub can adapt (all optional):
 
 This is how console players can learn inside a game (for example through a Minecraft Bedrock server). See [PLATFORMS.md](PLATFORMS.md).
 
+## 7. Study race rooms (race/1)
+
+Friends' hubs race through a **room** (a LAN host in one player's hub, or the online relay) with their own small protocol, `race/1`: JSON over WebSocket at `ws://<host>:47476/rooms/<CODE>` (or `wss://<relay>/rooms/<CODE>`). Games do not speak it: they only see normal `effect` messages (`hollow-knight:darkness`, `hollow-knight:soul.drain`, `hollow-knight:slow`, `hollow-knight:race.status`, `message.show`, …) and answer with `effect.result` as usual. The messages and rules are in [STUDY-RACE.md](STUDY-RACE.md); the zod schemas are `packages/protocol/src/race.ts` and the JSON Schemas `packages/protocol/schema/RacePlayerToRoom.schema.json` and `RaceRoomToPlayer.schema.json`. The room logic is one pure module, `packages/core/src/race/room.ts`.
+
 ## Versioning
 
 Within v1, changes only add optional fields and new message types. A breaking change means protocol `2`, and the hub will speak both for a while.

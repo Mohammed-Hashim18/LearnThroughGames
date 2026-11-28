@@ -44,14 +44,16 @@ Have a new idea? Open an issue with the **Idea** template. We add it here after 
 
 ## Social
 
-| Idea                                                           | Value | Effort | Risk                  | Verdict                        | Why                                                                                                    |
-| -------------------------------------------------------------- | ----- | ------ | --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Study raid (shared health and questions)                       | 5     | 5      | High                  | **V3**                         | Needs networking between players' hubs; exciting, but only after single-player works.                  |
-| Archipelago "learning link" / learning-locked checks           | 4     | 4      | Medium                | **V3**                         | Great fit (the maintainer uses Archipelago), but heavy setup for players.                              |
-| Leaderboards                                                   | 3     | 4      | Server, fairness      | **V3**                         | Needs a server; must reward improvement, not only speed.                                               |
-| Study race: answer right to boost yourself or sabotage a rival | 5     | 4      | Frustration, cheating | **V3** (with study raids, #38) | Strong motivation, and the effect system already exists. Needs networking between hubs. Details below. |
+| Idea                                                           | Value | Effort | Risk                  | Verdict                                                                 | Why                                                                                                    |
+| -------------------------------------------------------------- | ----- | ------ | --------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Study raid (shared health and questions)                       | 5     | 5      | High                  | **V3**                                                                  | Needs networking between players' hubs; exciting, but only after single-player works.                  |
+| Archipelago "learning link" / learning-locked checks           | 4     | 4      | Medium                | **V3**                                                                  | Great fit (the maintainer uses Archipelago), but heavy setup for players.                              |
+| Leaderboards                                                   | 3     | 4      | Server, fairness      | **V3**                                                                  | Needs a server; must reward improvement, not only speed.                                               |
+| Study race: answer right to boost yourself or sabotage a rival | 5     | 4      | Frustration, cheating | **✅ first version** (branch `feature/study-race`; raids still V3, #38) | Strong motivation, and the effect system already exists. Needs networking between hubs. Details below. |
 
 ### Study race (race and sabotage)
+
+> ✅ **First version built** (branch `feature/study-race`, see [STUDY-RACE.md](STUDY-RACE.md)): LAN, VPN and online rooms, 4 boosts, 3 sabotages, answer to defend, catch-up, Hollow Knight and the simulator. The rest of this section stays as ideas.
 
 Two or more players play the same game at the same time and race to the same goal, for example beating a boss or reaching an area. Questions appear as usual (on death, and at intervals). A right answer gives a **power card**. The player uses it to speed themselves up (**boost**) or to slow a rival down (**sabotage**).
 

@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Study race with friends** (first version, [docs/STUDY-RACE.md](docs/STUDY-RACE.md)): 2 to 4 friends race in their own games with their own notes. Right answers give power cards: boosts (Geo, mask, soul, ward) or sabotages for a rival (Darkness, Soul drain, Heavy feet), with cooldowns, answer-to-defend (a quick question from your own pack), catch-up for the last player and honest fallbacks when a game cannot apply an effect. Host on this network (home Wi-Fi or a VPN like Tailscale; room code, addresses and a `glrace://` link to share) or online through a relay (`raceRelayUrl`); join with code + address or the link. Main window: lobby, ready, the host's rules, Start, standings and the facts learned or missed. Overlay: race bar, hand (Ctrl+Alt+1..3), feed, incoming-attack banner, end screen. Hollow Knight gets the effects plus banners (`message.show`) and its race bar (`hollow-knight:race.status`). Protocol `race/1` (`packages/protocol/src/race.ts`), pure room module (`packages/core/src/race/room.ts`), hub race client and LAN host (`packages/hub/src/race/`), race settings, Arabic and English. The simulator applies the race effects, so two simulators can race on one PC.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
