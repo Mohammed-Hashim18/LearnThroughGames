@@ -133,6 +133,20 @@ export const Settings = z.object({
   readableFont: z.boolean().default(false),
   /** How long the answer stays on screen after answering, in seconds. */
   feedbackSeconds: z.number().int().min(3).max(60).default(8),
+  // Streamer mode (docs/USER-GUIDE.md): the streamer's Twitch chat plays along.
+  /**
+   * Streamer mode: viewers in your Twitch chat vote on each question by typing 1-4 (or A-D).
+   * The app reads the public chat anonymously and posts nothing; scores last for the session.
+   */
+  streamerMode: z.boolean().default(false),
+  /** Your Twitch channel: its name or its link (twitch.tv/name). */
+  streamerChannel: z.string().max(100).default(''),
+  /** Chat decides: when the time runs out and you did not answer, chat's top vote is the answer. */
+  streamerChatDecides: z.boolean().default(false),
+  /** Show the 3 viewers with the most right answers this session. */
+  streamerTopChatters: z.boolean().default(true),
+  /** With "chat decides" and no time limit: seconds chat has to vote. */
+  streamerVoteSeconds: z.number().int().min(5).max(120).default(20),
   /**
    * Settings for one game only, by game id (e.g. "hollow-knight"): any of the settings above.
    * With its own `preset`, a game starts from that template; otherwise from the main settings.

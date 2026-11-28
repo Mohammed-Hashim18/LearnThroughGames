@@ -3,6 +3,7 @@ export {
   createHub,
   DEFAULT_TRIGGERS,
   mechanicsFor,
+  STREAMER_OFF,
   type Triggers,
   warmedUpRecently,
 } from './create.ts';
@@ -40,6 +41,7 @@ export {
   type Template,
   validSettings,
 } from './settings.ts';
+export { StreamerChat, type StreamerChatDeps, type StreamerOptions } from './streamer.ts';
 export {
   exportTemplateFile,
   importTemplateFile,
@@ -48,4 +50,13 @@ export {
   readOwnTemplate,
   saveOwnTemplate,
 } from './templates.ts';
+export {
+  type ChatHandlers,
+  type ChatSocket,
+  type ChatSource,
+  type ChatStatus,
+  TWITCH_IRC_URL,
+  TwitchChat,
+  type TwitchChatOptions,
+} from './twitch-chat.ts';
 export { type WeeklySummary, weeklyDue, weeklyHtml, weeklySummary } from './weekly.ts';
