@@ -97,6 +97,8 @@ Apply it **on the game's main thread**, then answer:
 
 Screens say hello with `"role": "client"` and a `client` object instead of `integration`/`game`. They receive `state`, `challenge`, `feedback` and `reward` messages, and send `answer` and `dismiss`. The answer to a question never reaches a screen before the player answers.
 
+With streamer mode on, screens also get `chat.votes`: how the streamer's Twitch chat votes on the question on screen (`counts` per choice, `voters`, then `result` after the answer, chat's session `score` and optional `top` chatters). It is only for screens (games with their own UI do not get it); screens that do not know it can ignore it.
+
 ## 6. Surfaces and other devices
 
 Any screen can say what it is, so the hub can adapt (all optional):

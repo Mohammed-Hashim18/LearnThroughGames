@@ -263,15 +263,15 @@ Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prot
 
 ### Reach and growth
 
-| Idea                                    | What it does                                                                                          | Value | Effort | When  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
-| **Streamer mode**                       | Viewers answer in the chat; a right answer from the audience helps the streamer in the game           | 5     | 3      | V2    |
-| **Photo of the lesson → pack**          | Photograph a book page with the phone pad; minutes later it is a pack                                 | 5     | 3      | V2    |
-| **A class without a speed leaderboard** | A teacher shares a code and sees which facts the class knows, not who was fastest                     | 4     | 4      | V3    |
-| **One-file packs to share** ✅ (branch) | A pack as one `.glpack` file that can be sent on WhatsApp or by e-mail and opened with a double click | 4     | 2      | Built |
-| **Curriculum tags**                     | Packs tagged by grade and subject (and by country curriculum) so schools find them                    | 3     | 2      | V2    |
-| **Language packs**                      | Vocabulary with audio and typed answers (Arabic speakers learning English and the reverse)            | 4     | 2      | V2    |
-| **"Add your game in a day" kit**        | Templates for Unity (BepInEx), Minecraft and Godot mods that speak the protocol                       | 4     | 3      | V2    |
+| Idea                                                                                       | What it does                                                                                          | Value | Effort | When  |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Streamer mode** ✅ (branch: Twitch chat votes, chat score, top chatters, "chat decides") | Viewers answer in the chat; a right answer from the audience helps the streamer in the game           | 5     | 3      | V2    |
+| **Photo of the lesson → pack**                                                             | Photograph a book page with the phone pad; minutes later it is a pack                                 | 5     | 3      | V2    |
+| **A class without a speed leaderboard**                                                    | A teacher shares a code and sees which facts the class knows, not who was fastest                     | 4     | 4      | V3    |
+| **One-file packs to share** ✅ (branch)                                                    | A pack as one `.glpack` file that can be sent on WhatsApp or by e-mail and opened with a double click | 4     | 2      | Built |
+| **Curriculum tags**                                                                        | Packs tagged by grade and subject (and by country curriculum) so schools find them                    | 3     | 2      | V2    |
+| **Language packs**                                                                         | Vocabulary with audio and typed answers (Arabic speakers learning English and the reverse)            | 4     | 2      | V2    |
+| **"Add your game in a day" kit**                                                           | Templates for Unity (BepInEx), Minecraft and Godot mods that speak the protocol                       | 4     | 3      | V2    |
 
 ### For the hackathon
 

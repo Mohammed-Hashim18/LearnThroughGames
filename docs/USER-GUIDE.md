@@ -72,6 +72,18 @@ With number choices ("4", "8"), a bare number means the value ("eight" picks "8"
 
 **Speed:** on a typical PC the `base` model needs about 2 seconds to understand a short answer (`tiny`: about 1 second but less accurate, especially in Arabic; `small`: about 10 seconds, best for Arabic). The model loads in the background when the app starts.
 
+## Streamer mode (Twitch chat plays along)
+
+When you stream, your Twitch chat can vote on each question. In Settings, group **Streamer mode (Twitch chat)**: turn on **Streamer mode** and type your channel name (or paste its link, `twitch.tv/yourname`).
+
+- When a multiple-choice or true/false question appears, viewers type **1-4** (or **!1**, or **A-D**; true/false: **1/2**, **A/B**, **true/false**). Each viewer's first vote counts.
+- A small **Chat says** panel at the side of the screen shows the votes per choice (count and %), also when the game shows the question itself. Capture the overlay window in OBS to show it on stream.
+- After you answer: **Chat was right!** or **Chat was wrong**, chat's score for the session, and the top 3 chatters by right answers (setting **Show the top 3 chatters**).
+- **Your answer is the one that counts.** With **Chat decides** (off by default), if the time runs out and you did not answer, chat's top vote is sent as your answer. Without a time limit, chat has **Seconds chat has to vote** (20 by default).
+- Typed, ordering and matching questions have no chat vote.
+
+The app only **reads** public chat, anonymously; it never posts and needs no Twitch login. Votes and scores are forgotten when the app closes ([PRIVACY.md](PRIVACY.md)).
+
 ## Settings
 
 Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving applies the changes at once, while you play; only the content pack, the language, where questions appear and the readable font restart the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.

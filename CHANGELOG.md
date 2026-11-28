@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Streamer mode** (off by default): your Twitch chat votes on each multiple-choice or true/false question by typing 1-4 (or !1, A-D). The overlay shows a **Chat says** panel with live votes, then whether chat was right, chat's score for the session and the top 3 chatters. Your own answer counts; with **Chat decides** (off by default) chat's top vote is sent when the time runs out. The app reads public chat anonymously and read-only (no login, never posts); nothing is kept after the session. Settings `streamerMode`, `streamerChannel`, `streamerChatDecides`, `streamerTopChatters`, `streamerVoteSeconds`. Protocol: new hub → screen message `chat.votes`. Core: `ChatVotes`, `parseIrcLine`, `parseVote`; hub: `TwitchChat`, `StreamerChat`.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
