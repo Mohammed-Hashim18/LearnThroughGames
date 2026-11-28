@@ -41,8 +41,19 @@ const answer = {
       answer: 0,
       explanation: 'The sun warms it.',
       difficulty: 1,
+      why: {
+        reason: 'Heat gives water the energy to become a gas.',
+        wrong: ['The sun pulls water like a magnet.', 'Water hides from light.'],
+      },
     },
-    { type: 'true-false', facts: [2], prompt: 'Clouds are tiny drops.', answer: true },
+    // A "why" with only one wrong reason is dropped; the question stays.
+    {
+      type: 'true-false',
+      facts: [2],
+      prompt: 'Clouds are tiny drops.',
+      answer: true,
+      why: { reason: 'Vapour cools into drops.', wrong: ['Clouds are smoke.'] },
+    },
     { type: 'typed', facts: [3], prompt: 'Heavy drops fall as …?', answers: ['rain'] },
     {
       type: 'ordering',
@@ -126,6 +137,11 @@ describe('use your own AI: reading the answer', () => {
       'matching',
     ]);
     expect(questions[2]).toMatchObject({ id: 'u1-l2-q01', factIds: ['u1-l2-f01'] });
+    expect(questions[0]?.why).toEqual({
+      reason: 'Heat gives water the energy to become a gas.',
+      wrong: ['The sun pulls water like a magnet.', 'Water hides from light.'],
+    });
+    expect(questions[1]?.why).toBeUndefined();
     expect(skipped).toEqual(['#6: the right answer is not one of the choices']);
   });
 
