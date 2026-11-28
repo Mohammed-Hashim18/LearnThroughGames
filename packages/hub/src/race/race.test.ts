@@ -123,6 +123,12 @@ async function player(name: string) {
   return { name, hub, engine, effects, challenges, answer, answerQuestion };
 }
 
+/** random() that walks through n choices in order: 0, 1, …, n-1, 0, … */
+function cycle(n: number) {
+  let i = 0;
+  return () => ((i++ % n) + 0.5) / n;
+}
+
 async function race(rules: RaceRulesPatch) {
   const a = await player('Ali');
   const b = await player('Sara');
@@ -132,6 +138,8 @@ async function race(rules: RaceRulesPatch) {
     rules: { askEverySeconds: 0, ...rules },
     lanPort: 0,
     lanHost: '127.0.0.1',
+    // Deal the enabled cards in turn (deterministic, no flaky random hands).
+    roomRandom: cycle(rules.cards?.length ?? 7),
   });
   cleanup.push(() => host.leave());
   const target = joinTarget({ link: `glrace://127.0.0.1:${host.info.port}/${host.info.code}` });
@@ -144,6 +152,20 @@ async function race(rules: RaceRulesPatch) {
   host.client.start();
   await waitFor('racing', () => guest.view.phase === 'racing' && host.view.phase === 'racing');
   return { a, b, host, guest };
+}
+
+type Player = Awaited<ReturnType<typeof player>>;
+
+/** Answers right and waits until the room counted it and the card (if any) arrived. */
+async function counted(p: Player, session: RaceSession, index: number) {
+  const before = session.view.players[index]?.right ?? 0;
+  const hand = session.view.hand.length;
+  await p.answerQuestion(true);
+  await waitFor('counted', () => (session.view.players[index]?.right ?? 0) > before);
+  await waitFor(
+    'card',
+    () => session.view.hand.length > hand || hand >= (session.view.rules?.handSize ?? 3),
+  );
 }
 
 describe('Study race over the LAN host (two hubs, two games)', () => {
@@ -207,9 +229,8 @@ describe('Study race over the LAN host (two hubs, two games)', () => {
     });
     const has = (view: typeof host.view, kind: CardKind) => view.hand.find((c) => c.kind === kind);
     for (let i = 0; i < 25 && !(has(host.view, 'darkness') && has(guest.view, 'ward')); i++) {
-      if (!has(host.view, 'darkness')) await a.answerQuestion(true);
-      if (!has(guest.view, 'ward')) await b.answerQuestion(true);
-      await new Promise((r) => setTimeout(r, 60));
+      if (!has(host.view, 'darkness')) await counted(a, host, 0);
+      if (!has(guest.view, 'ward')) await counted(b, guest, 1);
     }
     const ward = has(guest.view, 'ward');
     const dark = has(host.view, 'darkness');
@@ -223,8 +244,7 @@ describe('Study race over the LAN host (two hubs, two games)', () => {
 
     // A boost (geo) goes to the player's own game.
     for (let i = 0; i < 25 && !has(host.view, 'geo'); i++) {
-      await a.answerQuestion(true);
-      await new Promise((r) => setTimeout(r, 60));
+      await counted(a, host, 0);
     }
     const geo = has(host.view, 'geo');
     if (geo) {

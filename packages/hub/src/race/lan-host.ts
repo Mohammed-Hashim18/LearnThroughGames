@@ -26,6 +26,8 @@ export interface RaceLanHostOptions {
   allowAny?: boolean;
   /** The host's rules (the room's defaults until race.start). */
   rules?: RaceRulesPatch;
+  /** Random number in [0, 1) for dealing cards (tests pass a fixed one). */
+  random?: () => number;
   /** Default: a secure random code. */
   code?: string;
   log?: (message: string) => void;
@@ -60,7 +62,11 @@ export class RaceLanHost {
     this.#log = options.log ?? (() => {});
     this.#now = options.now ?? Date.now;
     this.code = options.code ?? secureRoomCode();
-    this.room = createRoom(this.code, options.rules);
+    this.room = createRoom(
+      this.code,
+      options.rules,
+      options.random ? { random: options.random } : {},
+    );
   }
 
   get running(): boolean {

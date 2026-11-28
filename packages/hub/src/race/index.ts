@@ -25,4 +25,5 @@ export {
   type RaceSessionOptions,
   RaceSetupError,
   raceRulesFromSettings,
+  resolveRaceRulesFor,
 } from './session.ts';

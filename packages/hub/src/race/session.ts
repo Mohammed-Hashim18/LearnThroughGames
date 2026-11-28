@@ -2,7 +2,9 @@ import {
   BoostKinds,
   normalizeRaceCode,
   RaceCode,
+  type RaceRules,
   type RaceRulesPatch,
+  resolveRaceRules,
   SabotageKinds,
 } from '@game-learning/protocol/race';
 import type { Hub } from '../server.ts';
@@ -38,6 +40,8 @@ export interface RaceSessionOptions {
   lanPort?: number;
   lanHost?: string;
   allowAny?: boolean;
+  /** Card dealing in a LAN room hosted here (tests). */
+  roomRandom?: () => number;
   /** Online hosting. */
   relayUrl?: string;
   /** Tests. */
@@ -87,6 +91,7 @@ export class RaceSession {
       ...(options.lanPort !== undefined ? { port: options.lanPort } : {}),
       ...(options.lanHost ? { host: options.lanHost } : {}),
       allowAny: options.allowAny === true,
+      ...(options.roomRandom ? { random: options.roomRandom } : {}),
       ...(options.rules ? { rules: options.rules } : {}),
       ...(options.log ? { log: options.log } : {}),
     });
@@ -169,4 +174,9 @@ export class RaceSession {
     this.client.leave();
     await this.#lan?.stop();
   }
+}
+
+/** The full rules a host would use (defaults filled in), to show before a race. */
+export function resolveRaceRulesFor(settings: Settings): RaceRules {
+  return resolveRaceRules(raceRulesFromSettings(settings));
 }
