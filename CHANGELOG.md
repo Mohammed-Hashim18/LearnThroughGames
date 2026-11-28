@@ -6,6 +6,7 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Translate a pack** (Arabic ↔ English) with your own AI chat, no key: main window → _Translate a pack_. Copy a prompt (long packs in parts), paste the chat's answer, and the app checks it against the original (every fact and lesson back, same number of choices, items and pairs) before saving the new pack in _My packs_. Only the words are sent, never which answer is right. Also `pnpm translate -p <pack>` on the command line.
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
