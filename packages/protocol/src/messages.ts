@@ -211,9 +211,18 @@ export const ChallengeMessage = z.object({
    * after a hint earns half the reward.
    */
   hints: z.number().int().positive().optional(),
-  /** Reward offered for a correct answer, already limited to what the game supports. */
+  /**
+   * Reward offered for a correct answer, already limited to what the game supports. It fits the
+   * moment (`reason`): e.g. full soul after a death, a shield before a boss.
+   */
   offer: z.array(
-    z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
+    z.object({
+      kind: z.enum(['xp', 'effect']),
+      name: z.string(),
+      amount: z.number(),
+      /** The line screens say when this reward arrives (see RewardMessage.line). */
+      line: z.string().optional(),
+    }),
   ),
 });
 
@@ -345,6 +354,12 @@ export const RewardMessage = z.object({
   name: z.string(),
   amount: z.number(),
   status: z.enum(['applied', 'rejected', 'failed']),
+  /**
+   * A reward that fits the moment has its own line: "respawn" (full soul after a death),
+   * "boss" (a shield for the fight), "streak" (Lifeblood for a streak). Screens say it when the
+   * reward is applied (locale key companion.rewardLines.<line>); unknown lines: the usual one.
+   */
+  line: z.string().optional(),
 });
 
 export const StateMessage = z.object({

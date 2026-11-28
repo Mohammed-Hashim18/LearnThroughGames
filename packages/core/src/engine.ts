@@ -13,6 +13,7 @@ import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
 import { type AnswerStats, addAnswer, addDay, type DayStats, dayKey } from './report.ts';
+import { type RewardItem, rewardsFor } from './rewards.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 
 /** Player progress. The hub provides a persistent implementation; tests use the in-memory one. */
@@ -32,7 +33,14 @@ export interface ProgressStore extends CardStore {
 export interface RewardRules {
   xpForCorrect: number;
   /** In-game rewards, offered only when the connected game supports the effect. */
-  effects: { name: string; amount: number }[];
+  effects: RewardItem[];
+  /**
+   * Rewards that fit the moment, by the question's reason (e.g. "player.died"): each list
+   * replaces `effects` for that reason. See momentRewardTable() in rewards.ts.
+   */
+  moments?: Record<string, RewardItem[]>;
+  /** Added to the reward every `every` right answers in a row (e.g. Lifeblood for a streak). */
+  streak?: { every: number; effects: RewardItem[] };
   /**
    * Knowledge bonus: in-game rewards grow with the answer streak (+10% per right answer in a
    * row, up to +100%) and with mastery (+ the share of questions in long-term review, up to
@@ -112,6 +120,8 @@ interface ActiveChallenge {
   /** Hints this question can still give, and the ones already given. */
   hints: HintStep[];
   hintsUsed: number;
+  /** The in-game rewards offered (what `message.offer` shows, with each effect's details). */
+  rewards: RewardItem[];
 }
 
 /** The options that can change while the engine runs (settings applied without a restart). */
@@ -129,7 +139,7 @@ export class Engine {
   readonly #seenEvents: string[] = [];
   readonly #pendingEffects = new Map<
     string,
-    { challengeId: string; name: string; amount: number }
+    { challengeId: string; name: string; amount: number; line?: string }
   >();
   #active: ActiveChallenge | undefined;
   /** Play time since the last study break (counted on ticks while a game is connected). */
@@ -535,34 +545,34 @@ export class Engine {
     const out: Outbound[] = [];
     const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
     if (correct) {
-      const offers = active.message.offer.map((o) =>
-        hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
-      );
-      for (const offer of offers) {
-        if (offer.kind === 'xp') {
-          store.addXp(offer.amount);
-          rewards.push(offer);
-        } else if (
-          active.integrationId &&
-          this.#games.get(active.integrationId)?.effects.has(offer.name)
-        ) {
-          const effectId = this.#newId();
-          this.#pendingEffects.set(effectId, {
-            challengeId: active.message.id,
-            name: offer.name,
-            amount: offer.amount,
-          });
-          out.push({
-            to: 'game',
-            integrationId: active.integrationId,
-            message: {
-              type: 'effect',
-              id: effectId,
-              name: offer.name,
-              params: { amount: offer.amount },
-            },
-          });
-        }
+      const half = (amount: number) => (hinted ? Math.max(1, Math.round(amount / 2)) : amount);
+      const xp = active.message.offer.find((o) => o.kind === 'xp');
+      if (xp) {
+        const reward = { ...xp, amount: half(xp.amount) };
+        store.addXp(reward.amount);
+        rewards.push(reward);
+      }
+      const game = active.integrationId ? this.#games.get(active.integrationId) : undefined;
+      for (const item of active.rewards) {
+        if (!active.integrationId || !game?.effects.has(item.name)) continue;
+        const amount = half(item.amount);
+        const effectId = this.#newId();
+        this.#pendingEffects.set(effectId, {
+          challengeId: active.message.id,
+          name: item.name,
+          amount,
+          ...(item.line ? { line: item.line } : {}),
+        });
+        out.push({
+          to: 'game',
+          integrationId: active.integrationId,
+          message: {
+            type: 'effect',
+            id: effectId,
+            name: item.name,
+            params: { [item.param ?? 'amount']: amount },
+          },
+        });
       }
     }
 
@@ -603,6 +613,7 @@ export class Engine {
           name: pending.name,
           amount: pending.amount,
           status: result.status,
+          ...(pending.line ? { line: pending.line } : {}),
         },
       },
     ];
@@ -648,6 +659,14 @@ export class Engine {
           )
         : [];
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
+    // The reward fits the moment (why it was asked), plus a streak bonus if this answer makes one.
+    const offered = rewardsFor(rewards, reason, this.#options.store.streak + 1)
+      .filter((e) => game?.effects.has(e.name))
+      .map((e) => ({
+        ...e,
+        amount:
+          rewards.knowledgeBonus && !e.fixed ? Math.round(e.amount * this.#bonus()) : e.amount,
+      }));
     const message: ChallengeMessage = {
       type: 'challenge',
       id: this.#newId(),
@@ -661,13 +680,12 @@ export class Engine {
       ...(hintCount > 0 ? { hints: hintCount } : {}),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
-        ...rewards.effects
-          .filter((e) => game?.effects.has(e.name))
-          .map((e) => ({
-            kind: 'effect' as const,
-            name: e.name,
-            amount: rewards.knowledgeBonus ? Math.round(e.amount * this.#bonus()) : e.amount,
-          })),
+        ...offered.map((e) => ({
+          kind: 'effect' as const,
+          name: e.name,
+          amount: e.amount,
+          ...(e.line ? { line: e.line } : {}),
+        })),
       ],
     };
     this.#active = {
@@ -677,6 +695,7 @@ export class Engine {
       askedAt: now.getTime(),
       hints,
       hintsUsed: 0,
+      rewards: offered,
     };
     return [{ to: 'clients', message }];
   }
