@@ -27,7 +27,7 @@ Wondering "why?" after an explanation? Ask. **Ask the companion** («اسأل ا
 - Type a question in Arabic or English, like "why do clouds form?" or «لماذا لا تغوص أقدام الجمل في الرمل؟», and press **Ask** (or Enter).
 - The companion shows the best sentence or two from your pack's lessons and facts, with the matching words marked, and where it comes from (lesson › section). **Read the whole section** opens the full section. Other good places in your notes are listed under it.
 - If your notes do not answer it well enough, it says **I couldn't find that in your notes** and shows the 2-3 closest topics; press one to ask about it.
-- It all runs on this PC: nothing is sent anywhere, and it works without internet. Spelling is forgiving: Arabic vowel marks, أ/إ/آ/ا, ة/ه, ى/ي and prefixes such as ال، و، ب don't matter; English plurals and endings ("planets", "forming") don't either. It finds words from your notes, not meanings, so use words the lesson would use.
+- It all runs on this PC: nothing is sent anywhere, and it works without internet. Spelling is forgiving: Arabic vowel marks, أ/إ/آ/ا, ة/ه, ى/ي and prefixes such as ال، و، ب don't matter, and common plurals such as قلوب / قلب, جبال / جبل, أقلام / قلم, مدارس / مدرسة are matched; English plurals and endings ("planets", "forming") don't either. It finds words from your notes, not meanings, so use words the lesson would use.
 - **Ask your own AI** (setting `askOwnAi`, off by default): after an answer is found, it copies a prompt with your question and the passages found. Paste it into the AI chat you already use; it is asked to answer only from your notes. No key; the app itself sends nothing.
 - Esc or × closes the box on the game screen. The answer is shown as text (it is not read aloud).
 

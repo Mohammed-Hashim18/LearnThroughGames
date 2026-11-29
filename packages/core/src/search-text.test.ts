@@ -18,9 +18,32 @@ describe('search words: Arabic', () => {
     expect(termsOf('بالرمل')).toEqual(['رمل']);
     expect(termsOf('للأخطبوط')).toEqual(['اخطبوط']);
     expect(termsOf('الحيتان')).toEqual(termsOf('حيتان'));
-    expect(termsOf('صغارها')).toEqual(['صغار']);
+    expect(termsOf('صغارها')[0]).toBe('صغار');
     expect(termsOf('عينيه')).toEqual(['عين']);
     expect(termsOf('الطيور')).toEqual(termsOf('طيور'));
+  });
+
+  it('gives a broken plural and its singular a shared term', () => {
+    const meet = (a: string, b: string) => termsOf(a).some((t) => termsOf(b).includes(t));
+    const pairs = [
+      ['القلوب', 'القلب'],
+      ['جبال', 'جبل'],
+      ['أقلام', 'قلم'],
+      ['الأشجار', 'شجرة'],
+      ['مدارس', 'المدرسة'],
+      ['الكواكب', 'كوكب'],
+      ['رسائل', 'رسالة'],
+      ['الحدائق', 'حديقة'],
+      ['كتب', 'كتاب'],
+    ];
+    for (const [plural = '', singular = ''] of pairs) {
+      expect(meet(plural, singular), `${plural} ~ ${singular}`).toBe(true);
+    }
+    // The exact stem stays first, so the same word still matches best.
+    expect(termsOf('القلوب')[0]).toBe('قلوب');
+    expect(termsOf('القلب')).toEqual(['قلب']);
+    // Unrelated words do not meet.
+    expect(meet('القلوب', 'الجبال')).toBe(false);
   });
 
   it('keeps both forms when a first letter may be a prefix', () => {

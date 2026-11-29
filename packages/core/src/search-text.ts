@@ -3,7 +3,7 @@
  *
  * Arabic: vowel marks and tatweel go, أ إ آ ٱ → ا, ة → ه, ى → ي, ؤ → و, ئ → ي, the article and
  * common prefixes (ال، وال، بال، لل، و، ب، ل، ف، ك) and light suffixes (ها، ات، ون، ين، ه…) are
- * removed. English: lower case and a small stemmer (planets → planet, forming → form).
+ * removed, and broken plurals get a shared shape (قلوب ~ قلب, see brokenPluralShape). English: lower case and a small stemmer (planets → planet, forming → form).
  * Question words and other very common words are skipped in both languages.
  */
 
@@ -97,6 +97,21 @@ function arabicStems(word: string): string[] {
   return [whole];
 }
 
+/**
+ * The common shape behind an Arabic broken plural and its singular, or undefined. Both sides of
+ * a match get it, so «قلوب» meets «قلب», «جبال» «جبل», «أقلام» «قلم», «مدارس» «مدرسة», «كواكب»
+ * «كوكب», «رسائل» «رسالة», «حدائق» «حديقة». No dictionary: a few patterns (فعول، فعال، فعيل،
+ * أفعال، مفاعل، فعائل) on the stem; a rare wrong match only adds a weak search term.
+ */
+export function brokenPluralShape(stem: string): string | undefined {
+  const c = [...stem];
+  if (c.length === 5 && c[0] === 'ا' && c[3] === 'ا') return `${c[1]}${c[2]}${c[4]}`; // أفعال
+  if (c.length === 5 && c[2] === 'ا' && c[3] === 'ي') return `${c[0]}${c[1]}${c[4]}`; // فعائل
+  if (c.length === 5 && c[2] === 'ا') return `${c[0]}${c[1]}${c[3]}${c[4]}`; // مفاعل
+  if (c.length === 4 && 'اوي'.includes(c[2] ?? '')) return `${c[0]}${c[1]}${c[3]}`; // فعال، فعول، فعيل
+  return undefined;
+}
+
 const VOWEL = /[aeiouy]/;
 const undouble = (w: string) => (/([^aeiouslz])\1$/.test(w) && w.length > 3 ? w.slice(0, -1) : w);
 
@@ -135,7 +150,10 @@ export function termsOf(word: string): string[] {
   if (normalized.length === 0 || isStopWord(normalized)) return [];
   if (isArabic(normalized)) {
     const stems = arabicStems(normalized);
-    return stems.some((s) => isStopWord(s)) ? [] : stems;
+    if (stems.some((s) => isStopWord(s))) return [];
+    // The broken-plural shape comes last: the exact stem still wins when the notes have it.
+    const shapes = stems.map(brokenPluralShape).filter((s): s is string => s !== undefined);
+    return [...new Set([...stems, ...shapes])];
   }
   if (/^\p{N}+$/u.test(normalized)) return [normalized];
   if (normalized.length < 2) return [];

@@ -102,6 +102,40 @@ describe('ask the companion: search', () => {
     expect(marked(result)).toContain('[تَتَدَلّى] [الخَفافيشُ]');
   });
 
+  it('matches an Arabic broken plural in the question with the singular in the notes', () => {
+    const index = buildAskIndex({
+      lessons: [
+        {
+          id: 'b1',
+          unitId: 'u1',
+          sourceLessonId: 'b1',
+          keyWords: [],
+          title: 'جسم الإنسان',
+          sections: [
+            {
+              kind: 'explain',
+              title: 'القلب',
+              body: 'يَضُخُّ القَلبُ الدَّمَ إلى الجِسمِ كُلِّه.',
+              factIds: ['b1'],
+            },
+            {
+              kind: 'explain',
+              title: 'الرئتان',
+              body: 'تَأخُذُ الرِّئَتانِ الهَواءَ.',
+              factIds: ['b2'],
+            },
+          ],
+        },
+      ],
+      facts: [],
+    });
+    const result = askNotes(index, 'ما الذي يضخ الدم في القلوب؟');
+    expect(result.found).toBe(true);
+    if (!result.found) return;
+    expect(result.best.source.sectionTitle).toBe('القلب');
+    expect(marked(result)).toContain('[القَلبُ]');
+  });
+
   it('says honestly when the notes do not have it, with the closest topics', () => {
     const result = askNotes(fixture, 'How do volcanoes erupt?');
     expect(result.found).toBe(false);
