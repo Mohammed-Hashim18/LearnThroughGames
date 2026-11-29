@@ -29,6 +29,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   companionPowers?: boolean;
   /** Geo grows with the answer streak and mastery (default false). */
   knowledgeBonus?: boolean;
+  /** Every 3rd right answer in a row doubles its in-game reward (default true). */
+  streakBonus?: boolean;
   /** Read questions aloud when the pack has audio (default true). */
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
@@ -135,6 +137,7 @@ function liveOptions(
               ...(options.companionPowers === false ? [] : COMPANION_POWERS),
             ],
       knowledgeBonus: options.knowledgeBonus ?? false,
+      ...(options.streakBonus === false ? {} : { streakBonusEvery: 3, streakMultiplier: 2 }),
     },
   };
 }
