@@ -39,7 +39,7 @@ Rewards that arrive while you are dead (death questions are answered during the 
 
 1. Start tModLoader once, until the main menu. It creates `Documents\My Games\Terraria\tModLoader\ModSources` (also when Documents is in OneDrive) and downloads its own .NET runtime.
 2. `pnpm terraria:link` links `integrations/terraria/GameLearning` into ModSources (a junction, no admin rights).
-3. In tModLoader: **Workshop → Develop Mods → Game Learning → Build + Reload**. Without opening the game: `\"<tModLoader folder>\dotnet\dotnet.exe\" tModLoader.dll -server -build \"<ModSources>\GameLearning\"` (run in the tModLoader folder) writes `Mods\GameLearning.tmod` and enables it.
+3. In tModLoader: **Workshop → Develop Mods → Game Learning → Build + Reload**. Without opening the game: `"<tModLoader folder>\dotnet\dotnet.exe" tModLoader.dll -server -build "<ModSources>\GameLearning"` (run in the tModLoader folder) writes `Mods\GameLearning.tmod` and enables it.
 4. Start the Game Learning app, enter a world, die: a question appears on the overlay.
 
 Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
