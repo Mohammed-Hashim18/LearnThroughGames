@@ -35,9 +35,14 @@ export function KnowledgeMapApp() {
   useEffect(() => {
     const load = () => void api.status().then(setStatus);
     load();
-    // Progress changes while playing: draw it again when the window comes back.
+    // Progress changes while playing: the main process sends a fresh map after each answer, and
+    // it is read again when the window comes back.
     window.addEventListener('focus', load);
-    return () => window.removeEventListener('focus', load);
+    const off = api.onChanged(setStatus);
+    return () => {
+      window.removeEventListener('focus', load);
+      off();
+    };
   }, []);
 
   useEffect(() => {

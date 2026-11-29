@@ -369,6 +369,20 @@ async function mapStatus(): Promise<MapStatus> {
   };
 }
 
+/** An answer was graded: an open map draws it at once (the progress is saved first). */
+function mapChanged() {
+  if (!mapWindow || mapWindow.isDestroyed() || !mapRunning) return;
+  const window = mapWindow;
+  // After the engine's own work for this answer (the progress store saves it).
+  setTimeout(() => {
+    void mapStatus()
+      .then((status) => {
+        if (!window.isDestroyed()) window.webContents.send(MAP_IPC.changed, status);
+      })
+      .catch((error) => log(`map refresh failed: ${String(error)}`));
+  }, 50);
+}
+
 function registerMapHandlers() {
   ipcMain.handle(MAP_IPC.status, () => mapStatus());
   ipcMain.handle(MAP_IPC.practise, async (_e, areaId: unknown) => {
@@ -1253,6 +1267,7 @@ function displayOf(settings: Settings) {
 function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
   return {
     packDir: pack,
+    onFeedback: () => mapChanged(),
     cooldownSeconds: settings.cooldownSeconds,
     currencyReward: settings.currencyReward,
     rewardsInGame: settings.rewardsInGame,

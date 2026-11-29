@@ -215,6 +215,51 @@ test('"practise this area" is still on after a restart (saved with the progress)
     .toBeUndefined();
 });
 
+test('the map draws an answer at once, without clicking on it', async () => {
+  // No progress yet: every room is fog. One answer clears at least one.
+  await launch('notes-sample', {}, { cards: {}, answers: {} });
+  const map = await openMap(/Knowledge map/);
+  const fog = map.locator('.parchment .room.fog');
+  const before = await fog.count();
+  expect(before).toBe(23);
+
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8'));
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities: { events: ['player.died'], effects: [] },
+    }),
+  );
+  await new Promise((r) => setTimeout(r, 300));
+  game.send(
+    JSON.stringify({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.card .prompt')).toBeVisible();
+  // Answer whatever kind came: type, or pick options until there is a verdict.
+  const verdict = overlay.locator('.card .verdict');
+  for (let step = 0; step < 8 && !(await verdict.count()); step++) {
+    if (await overlay.locator('.card .typed-input').count()) {
+      await overlay.locator('.card .typed-input').fill('rain');
+      await overlay.locator('.card .submit').click();
+    } else {
+      await overlay.locator('.card .choice:not(.submit)').first().click();
+    }
+    await overlay.waitForTimeout(150);
+  }
+  await expect(verdict).toBeVisible();
+  // The map window was not focused again: it changed because the app pushed a fresh map.
+  await expect.poll(() => fog.count()).toBeLessThan(before);
+  game.close();
+});
+
 test('the knowledge map in Arabic, right to left', async () => {
   await launch('arabic-animals');
   const map = await openMap(/خريطة المعرفة/);

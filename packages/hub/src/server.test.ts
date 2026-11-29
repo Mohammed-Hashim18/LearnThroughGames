@@ -26,16 +26,25 @@ afterEach(async () => {
   hub = undefined;
 });
 
-async function startHub(options: { inGameQuestions?: boolean } = {}) {
+async function startHub(
+  options: { inGameQuestions?: boolean; onFeedback?: (f: { correct: boolean }) => void } = {},
+) {
+  const { onFeedback, ...engineOptions } = options;
   const engine = new Engine({
-    ...options,
+    ...engineOptions,
     pack: { id: 'p', title: 'P', language: 'ar' },
     questions,
     store: new MemoryProgressStore(),
     mechanics: [new DeathRecovery({ cooldownMs: 0 })],
     rewards: { xpForCorrect: 10, effects: [{ name: 'currency.grant', amount: 50 }] },
   });
-  hub = new Hub({ engine, port: 0, discoveryPath: false, allowedOrigins: ['app://overlay'] });
+  hub = new Hub({
+    engine,
+    port: 0,
+    discoveryPath: false,
+    allowedOrigins: ['app://overlay'],
+    ...(onFeedback ? { onFeedback } : {}),
+  });
   await hub.start();
   return hub;
 }
@@ -98,6 +107,26 @@ describe('Hub', () => {
       name: 'currency.grant',
       status: 'applied',
     });
+    client.socket.close();
+    game.socket.close();
+  });
+
+  it('tells the app after every graded answer (onFeedback, for a live knowledge map)', async () => {
+    const graded: boolean[] = [];
+    const h = await startHub({ onFeedback: (f) => graded.push(f.correct) });
+    const client = await connect(h, clientHello);
+    await client.next('welcome');
+    const game = await connect(h, gameHello);
+    await game.next('welcome');
+    game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+    const challenge = await client.next('challenge');
+    client.send({
+      type: 'answer',
+      challengeId: challenge.id,
+      answer: { kind: 'boolean', value: false },
+    });
+    await client.next('feedback');
+    expect(graded).toEqual([false]);
     client.socket.close();
     game.socket.close();
   });

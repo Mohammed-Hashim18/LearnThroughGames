@@ -23,6 +23,8 @@ export const MAP_IPC = {
   status: 'gl-map:status',
   practise: 'gl-map:practise',
   stop: 'gl-map:stop',
+  /** Main → window: the map changed (an answer was graded). */
+  changed: 'gl-map:changed',
 } as const;
 
 /** window.gameLearningMap in the knowledge map window. */
@@ -31,4 +33,6 @@ export interface MapBridge {
   /** "Practise this area": its facts come first at the next questions. */
   practise(areaId: string): Promise<MapStatus>;
   stop(): Promise<MapStatus>;
+  /** A fresh map after each answer, while the window is open. Returns an unsubscribe. */
+  onChanged(listener: (status: MapStatus) => void): () => void;
 }
