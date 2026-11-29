@@ -58,7 +58,7 @@ pnpm report --json               # for other tools
 - **Hatched**: learning; the more right answers, the fuller.
 - **Full colour with a bench**: mastered.
 
-Each area shows how much of it is mastered. Point at a room, or move to it with Tab or the arrow keys, to see the fact, when you last saw it, the next review and your right and wrong answers (fog rooms stay hidden). Choose an area and press **Practise this area**: your next questions come from it until each of its facts was asked once (questions you got wrong still come back first). **Stop practising** ends it early. It follows the high contrast, less motion and text size settings, and draws right to left in Arabic.
+Each area shows how much of it is mastered. Point at a room, or move to it with Tab or the arrow keys, to see the fact, when you last saw it, the next review and your right and wrong answers (fog rooms stay hidden). Choose an area and press **Practise this area**: your next questions come from it until each of its facts was asked once (questions you got wrong still come back first). **Stop practising** ends it early. Practice is saved with your progress, so it carries on after you close the app. It follows the high contrast, less motion and text size settings, and draws right to left in Arabic.
 
 ## Voice answers
 

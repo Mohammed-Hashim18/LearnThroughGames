@@ -82,7 +82,11 @@ function fakeProgress(packDir: string) {
   return { id: pack.id as string, file: { version: 1, xp: 240, streak: 3, cards, answers } };
 }
 
-async function launch(pack: string, settings: Record<string, unknown> = {}) {
+async function launch(
+  pack: string,
+  settings: Record<string, unknown> = {},
+  extraProgress: Record<string, unknown> = {},
+) {
   home = mkdtempSync(join(tmpdir(), 'gl-e2e-map-'));
   const packDir = join(examples, pack);
   writeFileSync(
@@ -91,7 +95,10 @@ async function launch(pack: string, settings: Record<string, unknown> = {}) {
   );
   const progress = fakeProgress(packDir);
   mkdirSync(join(home, 'progress'), { recursive: true });
-  writeFileSync(join(home, 'progress', `${progress.id}.json`), JSON.stringify(progress.file));
+  writeFileSync(
+    join(home, 'progress', `${progress.id}.json`),
+    JSON.stringify({ ...progress.file, ...extraProgress }),
+  );
   app = await electron.launch({
     args: [appDir, `--user-data-dir=${join(home, 'electron')}`],
     env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: packDir },
@@ -188,6 +195,24 @@ test('the knowledge map draws the pack from the progress, and an area can be pra
     .map((q) => q.prompt);
   expect(areaPrompts).toContain((await prompt.textContent())?.trim());
   game.close();
+});
+
+test('"practise this area" is still on after a restart (saved with the progress)', async () => {
+  // As the app left it: two facts of the second area still waiting.
+  await launch('notes-sample', {}, { practice: ['u1-l2-f01', 'u1-l2-f02'] });
+  const map = await openMap(/Knowledge map/);
+  await expect(map.getByRole('status')).toContainText('Practising “Clouds, rain and the cycle”');
+  await map.getByRole('status').getByRole('button', { name: 'Stop practising' }).click();
+  await expect(map.getByRole('status')).toHaveCount(0);
+  // Stopping is saved too.
+  await expect
+    .poll(() => {
+      const file = JSON.parse(
+        readFileSync(join(home, 'progress', 'example-notes-water-cycle.json'), 'utf8'),
+      );
+      return file.practice;
+    })
+    .toBeUndefined();
 });
 
 test('the knowledge map in Arabic, right to left', async () => {

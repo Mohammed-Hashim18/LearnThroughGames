@@ -35,14 +35,14 @@ const died = (): GameEvent => ({
   at: new Date().toISOString(),
 });
 
-function setup() {
+function setup(store = new MemoryProgressStore()) {
   let now = new Date('2026-11-21T12:00:00Z');
   let ids = 0;
   const engine = new Engine({
     random: () => 0,
     pack: { id: 'p', title: 'P', language: 'en' },
     questions,
-    store: new MemoryProgressStore(),
+    store,
     mechanics: [new DeathRecovery({ cooldownMs: 0 })],
     rewards: { xpForCorrect: 10, effects: [] },
     clock: () => now,
@@ -91,6 +91,33 @@ describe('practise this area', () => {
     expect(engine.practising()).not.toContain(first);
     const later = [die(), die(), die(), die()];
     expect(later).toContain(first);
+  });
+});
+
+describe('practise this area after a restart', () => {
+  it('the facts still waiting are saved in the store and picked up by a new engine', () => {
+    const store = new MemoryProgressStore();
+    const first = setup(store);
+    first.engine.practise(['f7', 'f9', 'f10']);
+    const asked = first.die();
+    const left = ['f7', 'f9', 'f10'].filter((f) => f !== asked);
+    expect(store.practice).toEqual(left);
+
+    // The app restarts: same progress, new engine.
+    const second = setup(store);
+    expect(second.engine.practising()).toEqual(left);
+    expect([second.die(), second.die()].sort()).toEqual([...left].sort());
+    expect(store.practice).toEqual([]);
+  });
+
+  it('stopping clears the saved facts, and facts the pack no longer asks about are dropped', () => {
+    const store = new MemoryProgressStore();
+    setup(store).engine.practise(['f2', 'f3']);
+    store.setPractice(['f3', 'gone']);
+    expect(setup(store).engine.practising()).toEqual(['f3']);
+    expect(store.practice).toEqual(['f3']);
+    setup(store).engine.practise([]);
+    expect(store.practice).toEqual([]);
   });
 });
 

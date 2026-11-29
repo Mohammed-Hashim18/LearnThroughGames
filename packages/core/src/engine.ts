@@ -27,6 +27,10 @@ export interface ProgressStore extends CardStore {
   answeredOn?(at: Date): number;
   /** Adds play time (a game connected) to the given day, for the weekly summary. */
   addPlayTime?(ms: number, at: Date): void;
+  /** "Practise this area" facts still waiting, kept across restarts (optional). */
+  readonly practice?: readonly string[];
+  /** Saves the facts still waiting in "practise this area" (empty = not practising). */
+  setPractice?(factIds: readonly string[]): void;
 }
 
 export interface RewardRules {
@@ -159,6 +163,9 @@ export class Engine {
     });
     this.#clock = options.clock ?? (() => new Date());
     this.#newId = options.newId ?? (() => crypto.randomUUID());
+    // "Practise this area" continues after a restart (facts the pack no longer has are dropped).
+    const saved = options.store.practice ?? [];
+    if (saved.length > 0) this.#setPractice(saved);
   }
 
   /**
@@ -530,9 +537,9 @@ export class Engine {
     const hinted = active.hintsUsed > 0;
     // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
     this.#scheduler.record(question.id, correct, now, hinted);
-    if (this.#practice) {
-      for (const id of question.factIds) this.#practice.delete(id);
-      if (this.#practice.size === 0) this.#practice = undefined;
+    if (this.#practice && question.factIds.some((id) => this.#practice?.has(id))) {
+      const left = [...this.#practice].filter((id) => !question.factIds.includes(id));
+      this.#setPractice(left);
     }
     const store = this.#options.store;
     store.recordAnswer?.(question.id, correct, now);
@@ -620,10 +627,16 @@ export class Engine {
    * Facts without a question are skipped. Returns the facts that will be practised.
    */
   practise(factIds: readonly string[]): string[] {
+    this.#setPractice(factIds);
+    return [...(this.#practice ?? [])];
+  }
+
+  /** Sets the practice facts (only ones a question asks about) and saves them in the store. */
+  #setPractice(factIds: readonly string[]) {
     const asked = new Set(this.#options.questions.flatMap((q) => q.factIds));
     const facts = factIds.filter((id) => asked.has(id));
     this.#practice = facts.length > 0 ? new Set(facts) : undefined;
-    return [...(this.#practice ?? [])];
+    this.#options.store.setPractice?.(facts);
   }
 
   /** Facts still waiting in "practise this area" (empty when not practising). */
@@ -651,7 +664,7 @@ export class Engine {
     const inPractice = (q: Question) => q.factIds.some((id) => practice?.has(id));
     // Nothing left that this screen can show: practice is over.
     if (practice && !this.#options.questions.some((q) => allowed(q) && inPractice(q))) {
-      this.#practice = undefined;
+      this.#setPractice([]);
     }
     return this.#scheduler.next(
       now,
@@ -739,6 +752,10 @@ export class MemoryProgressStore implements ProgressStore {
   days: Record<string, DayStats> = {};
   answeredOn(at: Date) {
     return this.days[dayKey(at)]?.asked ?? 0;
+  }
+  practice: readonly string[] = [];
+  setPractice(factIds: readonly string[]) {
+    this.practice = [...factIds];
   }
 }
 

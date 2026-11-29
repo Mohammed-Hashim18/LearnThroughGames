@@ -21,6 +21,8 @@ export interface ProgressFile {
   answers?: Record<string, AnswerStats>;
   /** Answers per local day ("2026-11-23"), for the daily goal and the calendar. */
   days?: Record<string, DayStats>;
+  /** "Practise this area" (knowledge map): facts still waiting; missing = not practising. */
+  practice?: string[];
 }
 
 /** Where a pack's progress is saved: <config>/progress/<packId>.json. */
@@ -96,6 +98,17 @@ export class FileProgressStore implements ProgressStore {
     this.#data.answers ??= {};
     this.#data.answers[questionId] = addAnswer(this.#data.answers[questionId], correct, at);
     this.#data.days = addDay(this.#data.days, correct, at);
+    this.#save();
+  }
+
+  get practice(): readonly string[] {
+    return this.#data.practice ?? [];
+  }
+  setPractice(factIds: readonly string[]) {
+    const now = this.#data.practice ?? [];
+    if (now.length === factIds.length && now.every((id, i) => id === factIds[i])) return;
+    if (factIds.length > 0) this.#data.practice = [...factIds];
+    else delete this.#data.practice;
     this.#save();
   }
 

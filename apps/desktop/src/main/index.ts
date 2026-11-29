@@ -351,7 +351,13 @@ async function mapStatus(): Promise<MapStatus> {
     mirror: isRtl(language),
   });
   // Practice ends by itself once each fact was asked.
-  if (practiseArea && running.practising().length === 0) practiseArea = undefined;
+  const practising = running.practising();
+  if (practising.length === 0) practiseArea = undefined;
+  // After a restart the hub still practises (saved with the progress): find the area again.
+  if (!practiseArea && practising.length > 0) {
+    const area = map.areas.find((a) => a.rooms.some((r) => practising.includes(r.id)));
+    if (area) practiseArea = { areaId: area.id, title: area.title };
+  }
   return {
     language,
     title: running.manifest.title,
