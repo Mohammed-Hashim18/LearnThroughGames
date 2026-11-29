@@ -91,18 +91,19 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https:
 
 ## Docs
 
-| Doc                                                                  | What it covers                                             |
-| -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [Website](https://mohammed-hashim18.github.io/LearnThroughGames/)    | All the docs below as a website, in English and Arabic     |
-| [User guide](docs/USER-GUIDE.md)                                     | Every feature and setting                                  |
-| [Roadmap](docs/ROADMAP.md)                                           | V1, V2, V3 and their phases                                |
-| [Architecture](docs/ARCHITECTURE.md) · [Protocol](docs/PROTOCOL.md)  | How the parts fit; how a game mod talks to the hub         |
-| [Content format](docs/CONTENT-FORMAT.md)                             | How study material is stored, and making a pack from notes |
-| [Companion](docs/COMPANION.md)                                       | The character: personality, looks, costumes                |
-| [Ideas](docs/IDEAS.md) · [Brief](docs/BRIEF.md)                      | Every idea, scored; the original concept                   |
-| [Privacy](docs/PRIVACY.md) · [Platforms](docs/PLATFORMS.md)          | What stays on the PC; consoles and phones later            |
-| [Testing status](docs/TESTING-STATUS.md) · [Changelog](CHANGELOG.md) | What was tried for real; what changed                      |
-| [Decisions (ADR)](docs/adr/)                                         | Big decisions and why                                      |
+| Doc                                                                  | What it covers                                              |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [Website](https://mohammed-hashim18.github.io/LearnThroughGames/)    | All the docs below as a website, in English and Arabic      |
+| [User guide](docs/USER-GUIDE.md)                                     | Every feature and setting                                   |
+| [Roadmap](docs/ROADMAP.md)                                           | V1, V2, V3 and their phases                                 |
+| [Architecture](docs/ARCHITECTURE.md) · [Protocol](docs/PROTOCOL.md)  | How the parts fit; how a game mod talks to the hub          |
+| [Content format](docs/CONTENT-FORMAT.md)                             | How study material is stored, and making a pack from notes  |
+| [Your first pack](docs/tutorial-first-pack.md)                       | Write a small pack by hand in 15 minutes, check it, play it |
+| [Companion](docs/COMPANION.md)                                       | The character: personality, looks, costumes                 |
+| [Ideas](docs/IDEAS.md) · [Brief](docs/BRIEF.md)                      | Every idea, scored; the original concept                    |
+| [Privacy](docs/PRIVACY.md) · [Platforms](docs/PLATFORMS.md)          | What stays on the PC; consoles and phones later             |
+| [Testing status](docs/TESTING-STATUS.md) · [Changelog](CHANGELOG.md) | What was tried for real; what changed                       |
+| [Decisions (ADR)](docs/adr/)                                         | Big decisions and why                                       |
 
 ## License
 
