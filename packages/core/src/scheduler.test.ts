@@ -66,3 +66,55 @@ describe('QuestionScheduler', () => {
     expect(first).toContain(later);
   });
 });
+
+describe('QuestionScheduler: rules from issue #4', () => {
+  const now = new Date('2026-11-26T12:00:00Z');
+
+  it('with no history, new questions come from the start of the pack', () => {
+    // random 0 always takes the first of the next few: plain pack order.
+    const { ask } = session(() => 0);
+    expect(Array.from({ length: 4 }, () => ask())).toEqual(['q1', 'q2', 'q3', 'q4']);
+    // Any random: the first question is one of the first few in the pack, never from the end.
+    for (const r of [0, 0.3, 0.6, 0.99]) {
+      const scheduler = new QuestionScheduler(questions, new MemoryProgressStore(), {
+        random: () => r,
+      });
+      const index = questions.indexOf(scheduler.next(now));
+      expect(index, String(r)).toBeLessThan(questions.length / 2);
+    }
+  });
+
+  it('never returns the excluded question while there are others', () => {
+    for (const r of [0, 0.5, 0.99]) {
+      const scheduler = new QuestionScheduler(questions, new MemoryProgressStore(), {
+        random: () => r,
+      });
+      for (const q of questions.slice(0, 4)) {
+        expect(scheduler.next(now, q.id).id).not.toBe(q.id);
+      }
+    }
+  });
+
+  it('returns the excluded question when it is the only one', () => {
+    const only = questions.slice(0, 1);
+    const scheduler = new QuestionScheduler(only, new MemoryProgressStore());
+    expect(scheduler.next(now, 'q1').id).toBe('q1');
+  });
+
+  it('a wrong answer is due sooner than a right one', () => {
+    const store = new MemoryProgressStore();
+    const scheduler = new QuestionScheduler(questions, store);
+    scheduler.record('q1', false, now);
+    scheduler.record('q2', true, now);
+    const due = (id: string) => new Date(store.getCard(id)?.due ?? 0).getTime();
+    expect(due('q1')).toBeLessThan(due('q2'));
+  });
+
+  it('asks only allowed questions, and falls back to all when none are allowed', () => {
+    const scheduler = new QuestionScheduler(questions, new MemoryProgressStore(), {
+      random: () => 0,
+    });
+    expect(scheduler.next(now, undefined, (q) => q.id === 'q7').id).toBe('q7');
+    expect(scheduler.next(now, undefined, () => false).id).toBe('q1');
+  });
+});
