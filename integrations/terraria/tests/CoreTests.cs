@@ -434,3 +434,30 @@ public class QuestionCardTests
         Assert.Null(ChatLines.For(new JObject { ["type"] = "break", ["state"] = "progress" }));
     }
 }
+
+public class NurseCreditTests
+{
+    [Fact]
+    public void Visits_are_capped_at_three_and_used_one_at_a_time()
+    {
+        var nurse = new NurseCredit();
+        Assert.Equal(1, nurse.Add(1));
+        Assert.Equal(2, nurse.Add(5)); // only up to the maximum
+        Assert.Equal(0, nurse.Add(1));
+        Assert.Equal(NurseCredit.Max, nurse.Visits);
+        Assert.True(nurse.Use());
+        Assert.Equal(2, nurse.Visits);
+        Assert.Equal(3, new NurseCredit(99).Visits); // a hand-edited save is clamped too
+        Assert.False(new NurseCredit().Use());
+    }
+
+    [Fact]
+    public void Only_a_right_answer_after_a_death_earns_one_and_only_with_powers_on()
+    {
+        Assert.True(NurseCredit.Earns("player.died", correct: true, powersOn: true));
+        Assert.False(NurseCredit.Earns("player.died", correct: false, powersOn: true));
+        Assert.False(NurseCredit.Earns("player.rested", correct: true, powersOn: true));
+        Assert.False(NurseCredit.Earns("player.died", correct: true, powersOn: false));
+        Assert.False(NurseCredit.Earns(null, correct: true, powersOn: true));
+    }
+}

@@ -65,6 +65,7 @@ public sealed class HubSystem : ModSystem
 
         while (hub.TryDequeueScreen(out var message))
         {
+            FreeNurseVisit(hub, message);
             if (OnCard(hub, message)) continue;
             if (ChatLines.For(message) is { } line) Main.NewText(line.Text, line.R, line.G, line.B);
         }
@@ -87,6 +88,30 @@ public sealed class HubSystem : ModSystem
         }
 
         if (!Main.gameMenu && Main.GameUpdateCount % 30 == 0) CheckBosses(hub);
+    }
+
+    /// <summary>Why each recent question was asked (challenge id → reason), for the Nurse rule.</summary>
+    private static readonly Dictionary<string, string> Reasons = new();
+
+    /// <summary>A right answer after a death: the next visit to the Nurse is free (up to 3 saved).</summary>
+    private static void FreeNurseVisit(HubConnection hub, JObject message)
+    {
+        var type = (string?)message["type"];
+        if (type == "challenge" && (string?)message["id"] is { } id)
+        {
+            if (Reasons.Count > 20) Reasons.Clear();
+            Reasons[id] = (string?)message["reason"] ?? "";
+            return;
+        }
+        if (type != "feedback" || Main.gameMenu || (string?)message["challengeId"] is not { } answered) return;
+        Reasons.Remove(answered, out var reason);
+        var powers = (bool?)hub.Settings?["companionPowers"] ?? true;
+        if (!NurseCredit.Earns(reason, (bool?)message["correct"] ?? false, powers)) return;
+        var nurse = Main.LocalPlayer.GetModPlayer<LearnerPlayer>().Nurse;
+        if (nurse.Add(1) > 0)
+        {
+            Main.NewText($"[Game Learning] Your next visit to the Nurse is free ({nurse.Visits} saved).", 120, 230, 120);
+        }
     }
 
     /// <summary>

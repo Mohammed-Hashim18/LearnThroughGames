@@ -4,6 +4,7 @@ using Newtonsoft.Json.Linq;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace GameLearning;
 
@@ -14,6 +15,28 @@ public sealed class LearnerPlayer : ModPlayer
     private readonly SleepTracker _sleep = new();
 
     private bool IsLocal => Player.whoAmI == Main.myPlayer && !Main.dedServ;
+
+    /// <summary>Free Nurse visits earned with right answers (the terraria:nurse reward).</summary>
+    internal NurseCredit Nurse { get; private set; } = new();
+
+    public override void SaveData(TagCompound tag) => tag["freeNurseVisits"] = Nurse.Visits;
+
+    public override void LoadData(TagCompound tag) => Nurse = new NurseCredit(tag.GetInt("freeNurseVisits"));
+
+    /// <summary>A free visit makes the Nurse's price 0 (she still heals and cures as usual).</summary>
+    public override void ModifyNursePrice(NPC nurse, int health, bool removeDebuffs, ref int price)
+    {
+        if (IsLocal && Nurse.Visits > 0) price = 0;
+    }
+
+    public override void PostNurseHeal(NPC nurse, int health, bool removeDebuffs, int price)
+    {
+        if (!IsLocal || price != 0 || !Nurse.Use()) return;
+        var left = Nurse.Visits;
+        Main.NewText(left > 0
+            ? $"[Game Learning] Free visit from your answers ({left} left)."
+            : "[Game Learning] Free visit from your answers.", 120, 230, 120);
+    }
 
     public override void OnEnterWorld()
     {

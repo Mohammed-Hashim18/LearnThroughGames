@@ -23,6 +23,8 @@ Study inside Terraria. The mod tells the Game Learning app about natural moments
 | `terraria:regeneration` | `amount` (s)      | Regeneration buff                        | not offered by default                         |
 | `message.show`          | `text`            | A line in the chat                       |                                                |
 
+**The Nurse:** a right answer to a question after a death makes your next visit to the Nurse free. Up to 3 visits are saved with your character. This follows the app's "Companion's powers" setting and works when questions are on the card in the game; a chat line tells you when you earn one and when you use one.
+
 Rewards that arrive while you are dead (death questions are answered during the respawn timer) wait for the respawn and are applied then; after 60 s they are reported as failed, never lost silently. The chat gets a short line when a question is waiting, after the answer and when a reward arrives.
 
 **Questions appear on a card drawn inside Terraria**, in the game's own blue panels, so they work in full screen too:
@@ -76,4 +78,4 @@ Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
 
 - Build and play-test in the real game (first time: check the API names compile against the installed tModLoader).
 - The card with a controller; ordering and matching questions on the card.
-- The Nurse heals for free after a right answer; boss summons ask first (Hardcore).
+- Boss summons ask first (Hardcore).

@@ -18,6 +18,39 @@ public sealed record Buff(string Name, int Seconds) : RewardAction;
 public sealed record ShowMessage(string Text) : RewardAction;
 
 /// <summary>
+/// Free Nurse visits: a right answer to a death question earns one (the mod's own rule, with the
+/// app's "Companion's powers" setting), and her next heal costs nothing. At most <see cref="Max"/> are kept, so they stay
+/// a small treat, not a stockpile. Saved with the player.
+/// </summary>
+public sealed class NurseCredit
+{
+    public const int Max = 3;
+    public int Visits { get; private set; }
+
+    /// <summary>True when this feedback earns a visit: right, for a question asked after a death.</summary>
+    public static bool Earns(string? reason, bool correct, bool powersOn) =>
+        correct && powersOn && reason == "player.died";
+
+    public NurseCredit(int visits = 0) => Visits = Math.Max(0, Math.Min(visits, Max));
+
+    /// <summary>Adds visits (up to the maximum); returns how many were really added.</summary>
+    public int Add(int visits)
+    {
+        var before = Visits;
+        Visits = Math.Max(0, Math.Min(Visits + visits, Max));
+        return Visits - before;
+    }
+
+    /// <summary>Uses one visit if there is one (the Nurse healed for free).</summary>
+    public bool Use()
+    {
+        if (Visits == 0) return false;
+        Visits--;
+        return true;
+    }
+}
+
+/// <summary>
 /// The effects this mod announces in its hello, and how each becomes a <see cref="RewardAction"/>.
 /// Pure: the parameters are checked and clamped here; the game code only applies the action.
 /// </summary>
