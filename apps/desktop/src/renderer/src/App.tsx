@@ -16,6 +16,7 @@ import {
   CalendarDays,
   CircleCheck,
   Flame,
+  Gamepad2,
   Gift,
   Lightbulb,
   Mic,
@@ -32,6 +33,7 @@ import type {
   XpBadgeMode,
 } from '../../shared/bridge.ts';
 import { Companion } from './Companion.tsx';
+import { connectedGames } from './hud.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
@@ -270,7 +272,12 @@ export function App() {
   const language =
     card?.kind === 'lesson'
       ? card.lesson.language
-      : (card?.challenge.language ?? studyBreak?.language ?? fact?.language ?? 'ar');
+      : (card?.challenge.language ??
+        studyBreak?.language ??
+        fact?.language ??
+        display.language ??
+        'en');
+  const gameLabel = state ? connectedGames(state.games) : undefined;
   return (
     <div
       className={`stage${display.highContrast ? ' contrast' : ''}${display.reduceMotion ? ' still' : ''}`}
@@ -279,6 +286,15 @@ export function App() {
     >
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
+          <span
+            className="hud-game"
+            role="status"
+            title={gameLabel ?? t(language, 'noGame')}
+            aria-label={gameLabel ? `${t(language, 'game')}: ${gameLabel}` : t(language, 'noGame')}
+          >
+            <Gamepad2 size="1em" aria-hidden className="icon" /> {gameLabel ?? '—'}
+          </span>
+          {' · '}
           <Star size="1em" aria-hidden className="icon" /> {state.xp} {t(language, 'xp')}
           {state.streak > 1 && (
             <>

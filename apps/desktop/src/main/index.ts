@@ -1154,6 +1154,7 @@ function displayOf(settings: Settings) {
     soundVolume: settings.sounds ? settings.soundVolume : 0,
     companion: settings.companion,
     companionInGame: settings.companionInGame,
+    language: homeInfo?.language ?? 'en',
   };
 }
 
