@@ -2,6 +2,8 @@
 
 A **content pack** is what the companion asks you about while you play: a folder with three small JSON files. In this tutorial you write one by hand, with no AI and no API key: 3 facts about the oceans and 4 questions. Then you check it and play it with the simulator, a fake game that runs in the terminal.
 
+Arabic version: [tutorial-first-pack.ar.md](tutorial-first-pack.ar.md).
+
 You need the project installed (`pnpm install`, see [README](../README.md#try-it)) and a text editor.
 
 ## 1. Copy the example (1 minute)
@@ -195,7 +197,7 @@ hub: question sent: About how much of Earth's surface do oceans cover?
 hub: answer right
 ```
 
-**In the real app:** open the main window → **Content pack** (or tray → Choose pack) and pick the `content/private/oceans` folder. Then play Hollow Knight (or any connected game) as usual.
+**In the real app:** press **Choose content pack** in the main window (or right-click the tray icon → **Choose content pack…**) and pick the `content/private/oceans` folder. Then play Hollow Knight (or any connected game) as usual.
 
 ## 7. Share it (optional)
 
@@ -208,4 +210,4 @@ To add your pack to the project as an example:
 ## Next steps
 
 - [CONTENT-FORMAT.md](CONTENT-FORMAT.md): every field, lessons, and audio read aloud.
-- **Make a pack from your notes or a PDF:** the main window → **Make a pack**. It can use your own AI chat, with no key needed.
+- **Make a pack from your notes or a PDF:** **Make a pack from my notes** in the main window. It can use your own AI chat, with no key needed.
