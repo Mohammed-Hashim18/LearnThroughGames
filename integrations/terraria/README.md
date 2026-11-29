@@ -1,0 +1,61 @@
+# Game Learning for Terraria (tModLoader)
+
+Study inside Terraria. The mod tells the Game Learning app about natural moments, and the app asks a question from your own notes. Right answers give coins, life and buffs.
+
+> **Status:** first version, **not yet built or run in the real game** (tModLoader was not installed when it was written). The game-independent parts are tested (`dotnet test integrations/terraria/tests`), and the hub side is tested with a fake Terraria (`packages/hub/src/terraria.test.ts`).
+
+## What it does
+
+| In Terraria                     | Moment sent                     | Notes                                                                                             |
+| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| You die                         | `player.died`                   | The respawn timer is a natural pause; `data.boss` says if a boss was alive                        |
+| A boss appears / leaves or dies | `boss.started` / `boss.ended`   | Checked twice a second, so it works on a multiplayer client too; a boss in many parts counts once |
+| You sleep in a bed for 2 s      | `player.rested`                 | Terraria's bench                                                                                  |
+| You stay in a new biome for 3 s | `area.entered`                  | `data.area` (forest, desert, jungle, dungeon…), `data.first`; not the spawn biome                 |
+| You talk to a town NPC          | `npc.talked`                    | The app may answer with a fact (printed in the chat when the font can draw it)                    |
+| You enter / leave a world       | `play.started` / `play.stopped` |                                                                                                   |
+
+| Reward (effect)         | params            | In the game                              | Default per right answer                       |
+| ----------------------- | ----------------- | ---------------------------------------- | ---------------------------------------------- |
+| `terraria:coins`        | `amount` (silver) | Coins at your feet (100 silver = 1 gold) | 50 silver (the "Geo per right answer" setting) |
+| `terraria:heal`         | `amount` (life)   | Heals you                                | 40 (a companion power)                         |
+| `terraria:ironskin`     | `amount` (s)      | Ironskin buff (+8 defense)               | 20 s (a companion power)                       |
+| `terraria:regeneration` | `amount` (s)      | Regeneration buff                        | not offered by default                         |
+| `message.show`          | `text`            | A line in the chat                       |                                                |
+
+Rewards that arrive while you are dead (death questions are answered during the respawn timer) wait for the respawn and are applied then; after 60 s they are reported as failed, never lost silently. The chat gets a short line when a question is waiting, after the answer and when a reward arrives.
+
+**Questions appear on the app's overlay** (play Terraria in windowed or borderless mode) **or on your phone** (the app's phone pad). A question card drawn inside Terraria is the next step.
+
+**Arabic:** Terraria's font has no Arabic letters, so Arabic text is never printed in the chat (it would show as boxes); the line points to the overlay, where Arabic works.
+
+## Install (players)
+
+1. Install and run the Game Learning app ([Try it](../../README.md#try-it)).
+2. Install **tModLoader** from Steam (free; you need to own Terraria) and start it once.
+3. For now the mod is built from source (below). Later: Steam Workshop.
+
+## Build (developers)
+
+1. Start tModLoader once (it creates `Documents\My Games\Terraria\tModLoader\ModSources`).
+2. `pnpm terraria:link` links `integrations/terraria/GameLearning` into ModSources (a junction, no admin rights).
+3. In tModLoader: **Workshop → Develop Mods → Game Learning → Build + Reload**.
+4. Start the Game Learning app, enter a world, die: a question appears on the overlay.
+
+Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
+
+## Layout
+
+| Path                     | What                                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `GameLearning/Core/`     | No Terraria code: hub connection, moments (biomes, bosses, sleep), rewards, chat lines, rewards held while dead. Tested.                  |
+| `GameLearning/*.cs`      | The thin tModLoader layer: `HubSystem` (connection, rewards, boss check), `LearnerPlayer` (death, biome, bed), `NpcWatch` (town NPC talk) |
+| `GameLearning/build.txt` | Mod name, version, `side = Client` (each player's own app; works in multiplayer as a client)                                              |
+| `tests/`                 | xUnit tests of `Core/`                                                                                                                    |
+
+## Next
+
+- Build and play-test in the real game (first time: check the API names compile against the installed tModLoader).
+- A question card drawn inside Terraria (works in full screen and with a controller).
+- The Nurse heals for free after a right answer; boss summons ask first (Hardcore).
+- Settings menu inside the game (Mod Configuration), like the Hollow Knight mod's.
