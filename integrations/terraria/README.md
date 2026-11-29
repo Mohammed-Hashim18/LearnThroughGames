@@ -46,12 +46,13 @@ Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
 
 ## Layout
 
-| Path                     | What                                                                                                                                      |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `GameLearning/Core/`     | No Terraria code: hub connection, moments (biomes, bosses, sleep), rewards, chat lines, rewards held while dead. Tested.                  |
-| `GameLearning/*.cs`      | The thin tModLoader layer: `HubSystem` (connection, rewards, boss check), `LearnerPlayer` (death, biome, bed), `NpcWatch` (town NPC talk) |
-| `GameLearning/build.txt` | Mod name, version, `side = Client` (each player's own app; works in multiplayer as a client)                                              |
-| `tests/`                 | xUnit tests of `Core/`                                                                                                                    |
+| Path                                      | What                                                                                                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GameLearning/Core/`                      | No Terraria code: hub connection, moments (biomes, bosses, sleep), rewards, chat lines, rewards held while dead. Tested.                                                                   |
+| `GameLearning/*.cs`                       | The thin tModLoader layer: `HubSystem` (connection, rewards, boss check), `LearnerPlayer` (death, biome, bed), `NpcWatch` (town NPC talk)                                                  |
+| `GameLearning/icon.png`, `icon_small.png` | Mod icons (80×80 mods list, 30×30 main menu). For now rendered from the companion drawing: `pnpm --filter @game-learning/desktop render:terraria-icons`; final art: `docs/art/terraria.md` |
+| `GameLearning/build.txt`                  | Mod name, version, `side = Client` (each player's own app; works in multiplayer as a client)                                                                                               |
+| `tests/`                                  | xUnit tests of `Core/`                                                                                                                                                                     |
 
 ## Next
 
