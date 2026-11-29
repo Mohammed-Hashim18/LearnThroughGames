@@ -69,7 +69,7 @@ jobs:
           path: apps/web-demo/test-results
           retention-days: 7
 
-  # C# tests of the Hollow Knight mod's game-independent parts (no game files needed).
+  # C# tests of the game mods' game-independent parts (Hollow Knight, Terraria; no game files needed).
   mod-tests:
     runs-on: ubuntu-latest
     steps:
@@ -78,3 +78,4 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - run: dotnet test integrations/hollow-knight/tests
+      - run: dotnet test integrations/terraria/tests
