@@ -41,3 +41,5 @@ apps/desktop/playwright-report/
 apps/web-demo/test-results/
 apps/web-demo/playwright-report/
 apps/web-demo/screenshots/
+# Made on each PC: points the mod build at the local tModLoader install (tMLMod.targets).
+integrations/terraria/tModLoader.targets

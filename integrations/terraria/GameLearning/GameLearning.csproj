@@ -4,6 +4,5 @@
   <Import Project="..\tModLoader.targets" />
   <PropertyGroup>
     <AssemblyName>GameLearning</AssemblyName>
-    <LangVersion>latest</LangVersion>
   </PropertyGroup>
 </Project>

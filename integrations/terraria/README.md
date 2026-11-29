@@ -2,7 +2,7 @@
 
 Study inside Terraria. The mod tells the Game Learning app about natural moments, and the app asks a question from your own notes. Right answers give coins, life and buffs.
 
-> **Status:** first version, **not yet built or run in the real game** (tModLoader was not installed when it was written). The game-independent parts are tested (`dotnet test integrations/terraria/tests`), and the hub side is tested with a fake Terraria (`packages/hub/src/terraria.test.ts`).
+> **Status:** first version. It **compiles against tModLoader 2026.09** with no warnings, but has **not been played in the real game yet**. The game-independent parts are tested (`dotnet test integrations/terraria/tests`), and the hub side is tested with a fake Terraria (`packages/hub/src/terraria.test.ts`).
 
 ## What it does
 

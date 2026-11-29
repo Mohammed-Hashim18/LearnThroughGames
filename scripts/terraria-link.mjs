@@ -14,9 +14,7 @@ import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const mod = join(root, 'integrations', 'terraria', 'GameLearning');
-const modSources = process.argv[2]
-  ? resolve(process.argv[2])
-  : join(homedir(), 'Documents', 'My Games', 'Terraria', 'tModLoader', 'ModSources');
+const modSources = process.argv[2] ? resolve(process.argv[2]) : defaultModSources();
 const target = join(modSources, 'GameLearning');
 
 if (!existsSync(join(modSources, '..'))) {
@@ -41,6 +39,17 @@ if (existsSync(target) || isLink(target)) {
 symlinkSync(mod, target, 'junction');
 console.log(`Linked ${target} → ${mod}`);
 console.log('In tModLoader: Workshop → Develop Mods → Game Learning → Build + Reload.');
+
+/**
+ * tModLoader uses Windows' Documents folder, which OneDrive often moves (OneDrive\Documents).
+ * The first candidate that has "My Games\Terraria" wins.
+ */
+function defaultModSources() {
+  const candidates = [join(homedir(), 'OneDrive', 'Documents'), join(homedir(), 'Documents')];
+  const documents =
+    candidates.find((dir) => existsSync(join(dir, 'My Games', 'Terraria'))) ?? candidates.at(-1);
+  return join(documents, 'My Games', 'Terraria', 'tModLoader', 'ModSources');
+}
 
 function isLink(path) {
   try {
