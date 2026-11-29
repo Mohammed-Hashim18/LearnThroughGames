@@ -55,6 +55,10 @@ public sealed class HubConnection
     public JObject? Settings => _settings;
     /// <summary>The parent PIN locks the settings: changes from the game are not sent.</summary>
     public bool SettingsLocked => _settingsLocked;
+    /// <summary>The pack's language (from "settings"), null until it arrives or with an older app.</summary>
+    public string? Language => _language;
+    private volatile string? _language;
+
     /// <summary>Goes up by one with every "settings" message, so the game sees new values.</summary>
     public int SettingsVersion => Volatile.Read(ref _settingsVersion);
 
@@ -90,6 +94,9 @@ public sealed class HubConnection
             ["effects"] = new JArray(Rewards.All),
             // The mod's settings page (Mod Configuration) shows and changes the app's settings.
             ["settingsMenu"] = true,
+            // The mod draws the companion next to the player (CompanionSystem); the overlay then
+            // hides its own while the questions are in the game.
+            ["companion"] = true,
             // The question card drawn in the game (QuestionCard): multiple choice and true / false,
             // in languages Terraria's font can draw. Other questions stay on the app's overlay.
             ["surface"] = new JObject
@@ -221,6 +228,7 @@ public sealed class HubConnection
                 if (message["values"] is JObject values)
                 {
                     _settingsLocked = (bool?)message["locked"] ?? false;
+                    _language = (string?)message["language"] ?? _language;
                     _settings = values;
                     Interlocked.Increment(ref _settingsVersion);
                 }

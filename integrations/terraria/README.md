@@ -30,7 +30,7 @@ Study inside Terraria. The mod tells the Game Learning app about natural moments
 - it **blinks** now and then;
 - when you die, it stays at that spot while you answer the respawn question.
 
-It shows only while the app is running, and follows the app's companion settings (**Companion**, **Companion in the game**, **Where the companion is: Hidden**, and **Less motion** for no hover). For now its pictures are rendered from the app's drawing (`Companion/*.png`, 40×40, `render:terraria-icons`); the final pixel art is planned in `docs/art/terraria.md`.
+It shows only while the app is running and the questions come to the game; otherwise (questions set to the app window, or an Arabic pack) the overlay shows its own companion instead, never both. It follows the app's companion settings (**Companion**, **Companion in the game**, **Where the companion is: Hidden**, and **Less motion** for no hover). For now its pictures are rendered from the app's drawing (`Companion/*.png`, 40×40, `render:terraria-icons`); the final pixel art is planned in `docs/art/terraria.md`.
 
 **The Nurse:** a right answer to a question after a death makes your next visit to the Nurse free. Up to 3 visits are saved with your character. This follows the app's "Companion's powers" setting and works when questions are on the card in the game; a chat line tells you when you earn one and when you use one.
 
@@ -52,6 +52,7 @@ The card shows multiple-choice and true/false questions. While Terraria is conne
 - when questions come (death, bed, new biome, boss, every N minutes, the wait between death questions, warm-up);
 - hints, time to answer, the daily goal and NPC facts;
 - rewards (silver coins per right answer, the companion's powers, the knowledge bonus);
+- the companion (on, next to you or hidden, less motion);
 - answer sounds and high contrast.
 
 The page fills itself from the app, and a saved change goes to the app, which applies it a moment later (to Terraria's own settings when the app has them). If a parent PIN locks the settings, or the app is not running, nothing changes and a chat line says why. The full list of settings stays in the app.

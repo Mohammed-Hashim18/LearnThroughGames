@@ -57,6 +57,7 @@ const terrariaHello = {
       ],
     },
     settingsMenu: true,
+    companion: true,
   },
 };
 

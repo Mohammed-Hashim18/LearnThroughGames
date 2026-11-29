@@ -528,5 +528,13 @@ public class CompanionBrainTests
         Assert.False(CompanionBrain.Shown(true, new JObject { ["companion"] = false }));
         Assert.False(CompanionBrain.Shown(true, new JObject { ["companionInGame"] = false }));
         Assert.True(CompanionBrain.Shown(true, new JObject { ["companionPlace"] = "follow" }));
+        // Questions on the app window, or an Arabic pack: the overlay shows its own companion.
+        Assert.False(CompanionBrain.Shown(true, new JObject { ["questionScreen"] = "overlay" }));
+        Assert.False(CompanionBrain.Shown(true, null, language: "ar"));
+        Assert.True(CompanionBrain.Shown(true, null, language: "en-US"));
+        var hub = new HubConnection(_ => { }, "0");
+        hub.Route(new JObject { ["type"] = "settings", ["values"] = new JObject(), ["locked"] = false, ["language"] = "ar" });
+        Assert.Equal("ar", hub.Language);
+        Assert.True((bool?)HubConnection.Hello("t", "0")["capabilities"]?["companion"]);
     }
 }

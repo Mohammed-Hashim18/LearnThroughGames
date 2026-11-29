@@ -18,7 +18,7 @@ public static class SettingsSync
         "preset", "askOnDeath", "askAtBench", "askOnNewArea", "askBeforeBoss", "askEveryMinutes",
         "cooldownSeconds", "warmUpQuestions", "hints", "answerSeconds", "currencyReward",
         "rewardsInGame", "companionPowers", "knowledgeBonus", "npcFacts", "dailyGoal", "sounds",
-        "highContrast",
+        "highContrast", "companion", "companionPlace", "reduceMotion",
     };
 
     /// <summary>The templates the app knows (its own templates can be chosen in the app).</summary>

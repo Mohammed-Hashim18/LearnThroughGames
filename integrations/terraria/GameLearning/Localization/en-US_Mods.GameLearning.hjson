@@ -11,6 +11,7 @@ Mods: {
 					Moments: When questions come
 					Questions: Questions
 					Rewards: Rewards
+					Companion: The companion
 					Overlay: The app's overlay
 				}
 
@@ -77,6 +78,18 @@ Mods: {
 				KnowledgeBonus: {
 					Label: Knowledge bonus
 					Tooltip: More coins for answer streaks and what you know well
+				}
+				Companion: {
+					Label: Companion
+					Tooltip: The small friend who cheers you on (here and in the app)
+				}
+				CompanionNearYou: {
+					Label: Companion next to you
+					Tooltip: Off: hidden (no companion anywhere)
+				}
+				ReduceMotion: {
+					Label: Less motion
+					Tooltip: The companion does not hover; calmer cards in the app
 				}
 				Sounds: {
 					Label: Answer sounds

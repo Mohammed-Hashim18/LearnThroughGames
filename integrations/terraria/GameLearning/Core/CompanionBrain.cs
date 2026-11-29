@@ -111,11 +111,22 @@ public sealed class CompanionBrain
     public static float Bob(double now, bool reduceMotion) =>
         reduceMotion ? 0 : (float)Math.Sin(now * 2.2) * 3;
 
-    /// <summary>Whether to draw it: the app is running, the companion is on and not hidden.</summary>
-    public static bool Shown(bool connected, JObject? settings)
+    /// <summary>
+    /// Whether to draw it: the app is running, the companion is on and not hidden, and the
+    /// questions come to the game (so it has something to react to). Otherwise the app's overlay
+    /// shows its own companion: questions set to "On the app window", or a pack in a language
+    /// Terraria's font cannot draw (Arabic).
+    /// </summary>
+    public static bool Shown(bool connected, JObject? settings, string? language = null)
     {
         if (!connected) return false;
+        if (language != null)
+        {
+            var primary = language.ToLowerInvariant().Split('-')[0];
+            if (System.Array.IndexOf(QuestionCard.Languages, primary) < 0) return false;
+        }
         if (settings == null) return true;
+        if ((string?)settings["questionScreen"] == "overlay") return false;
         if ((bool?)settings["companion"] == false || (bool?)settings["companionInGame"] == false) return false;
         return (string?)settings["companionPlace"] != "hidden";
     }

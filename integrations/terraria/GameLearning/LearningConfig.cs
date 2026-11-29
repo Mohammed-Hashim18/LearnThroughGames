@@ -48,6 +48,11 @@ public sealed class LearningConfig : ModConfig
     [DefaultValue(true)] public bool CompanionPowers;
     [DefaultValue(false)] public bool KnowledgeBonus;
 
+    [Header("Companion")]
+    [DefaultValue(true)] public bool Companion;
+    [DefaultValue(true)] public bool CompanionNearYou;
+    [DefaultValue(false)] public bool ReduceMotion;
+
     [Header("Overlay")]
     [DefaultValue(true)] public bool Sounds;
     [DefaultValue(false)] public bool HighContrast;
@@ -76,6 +81,10 @@ public sealed class LearningConfig : ModConfig
         ["knowledgeBonus"] = KnowledgeBonus,
         ["sounds"] = Sounds,
         ["highContrast"] = HighContrast,
+        ["companion"] = Companion,
+        // The page shows on / hidden; the app's "corner" (Hollow Knight) shows as on.
+        ["companionPlace"] = CompanionNearYou ? "follow" : "hidden",
+        ["reduceMotion"] = ReduceMotion,
     };
 
     /// <summary>Fills the page with the app's values (on the game thread).</summary>
@@ -101,6 +110,9 @@ public sealed class LearningConfig : ModConfig
         KnowledgeBonus = SettingsSync.Bool(app, "knowledgeBonus", KnowledgeBonus);
         Sounds = SettingsSync.Bool(app, "sounds", Sounds);
         HighContrast = SettingsSync.Bool(app, "highContrast", HighContrast);
+        Companion = SettingsSync.Bool(app, "companion", Companion);
+        CompanionNearYou = SettingsSync.Choice(app, "companionPlace", new[] { "follow", "corner", "hidden" }, "follow") != "hidden";
+        ReduceMotion = SettingsSync.Bool(app, "reduceMotion", ReduceMotion);
         Shown = JObject.FromObject(Values());
     }
 

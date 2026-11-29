@@ -42,7 +42,7 @@ public sealed class CompanionSystem : ModSystem
     public override void PostDrawTiles()
     {
         var hub = HubSystem.Hub;
-        if (_moods == null || Main.gameMenu || hub == null || !CompanionBrain.Shown(hub.IsConnected, hub.Settings)) return;
+        if (_moods == null || Main.gameMenu || hub == null || !CompanionBrain.Shown(hub.IsConnected, hub.Settings, hub.Language)) return;
         var now = QuestionCardSystem.Now;
         var texture = _moods[(int)Brain.Mood(now)];
         if (!texture.IsLoaded) return;
