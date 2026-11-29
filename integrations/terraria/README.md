@@ -25,7 +25,15 @@ Study inside Terraria. The mod tells the Game Learning app about natural moments
 
 Rewards that arrive while you are dead (death questions are answered during the respawn timer) wait for the respawn and are applied then; after 60 s they are reported as failed, never lost silently. The chat gets a short line when a question is waiting, after the answer and when a reward arrives.
 
-**Questions appear on the app's overlay** (play Terraria in windowed or borderless mode) **or on your phone** (the app's phone pad). A question card drawn inside Terraria is the next step.
+**Questions appear on a card drawn inside Terraria**, in the game's own blue panels, so they work in full screen too:
+
+- Answer with the mouse, **1-4**, or **T / F** for true / false. The number keys don't switch your hotbar while the card is open.
+- **Later** puts the question away.
+- The card shows the time left, then the answer with the right option in green and the explanation, for "Time to read the answer".
+- Short lessons (the bed moment, in templates that teach first) appear on the card with **Continue** (or Enter).
+- Study breaks get a chat line.
+
+The card shows multiple-choice and true/false questions. While Terraria is connected, the app asks only those (the other types need the overlay's keyboard or drag-and-drop). With **Show questions: On the app window** in the settings, questions go to the overlay or your phone instead (play in windowed or borderless mode).
 
 **Settings inside Terraria:** Settings → Mod Configuration → Game Learning shows the app's main settings:
 
@@ -37,7 +45,7 @@ Rewards that arrive while you are dead (death questions are answered during the 
 
 The page fills itself from the app, and a saved change goes to the app, which applies it a moment later (to Terraria's own settings when the app has them). If a parent PIN locks the settings, or the app is not running, nothing changes and a chat line says why. The full list of settings stays in the app.
 
-**Arabic:** Terraria's font has no Arabic letters, so Arabic text is never printed in the chat (it would show as boxes); the line points to the overlay, where Arabic works.
+**Arabic:** Terraria's font has no Arabic letters (they would show as boxes). With an Arabic pack the mod tells the app it cannot draw Arabic (`surface.languages`), so questions stay on the overlay or the phone, where Arabic works, and Arabic text is never printed in the chat.
 
 ## Install (players)
 
@@ -67,5 +75,5 @@ Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
 ## Next
 
 - Build and play-test in the real game (first time: check the API names compile against the installed tModLoader).
-- A question card drawn inside Terraria (works in full screen and with a controller).
+- The card with a controller; ordering and matching questions on the card.
 - The Nurse heals for free after a right answer; boss summons ask first (Hardcore).

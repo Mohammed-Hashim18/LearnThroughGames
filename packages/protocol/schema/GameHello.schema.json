@@ -101,6 +101,12 @@
               "items": {
                 "type": "string"
               }
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": ["kind", "input"],

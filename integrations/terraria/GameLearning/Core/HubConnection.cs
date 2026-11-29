@@ -58,6 +58,13 @@ public sealed class HubConnection
     /// <summary>Goes up by one with every "settings" message, so the game sees new values.</summary>
     public int SettingsVersion => Volatile.Read(ref _settingsVersion);
 
+    /// <summary>Sends a message from the question card ("answer", "dismiss").</summary>
+    public void Send(JObject message)
+    {
+        if (!_connected) return;
+        _outbox.TryAdd(message.ToString(Newtonsoft.Json.Formatting.None));
+    }
+
     /// <summary>Changes one app setting (the app saves it and applies it a moment later).</summary>
     public void SendSetting(string key, JToken value)
     {
@@ -83,7 +90,16 @@ public sealed class HubConnection
             ["effects"] = new JArray(Rewards.All),
             // The mod's settings page (Mod Configuration) shows and changes the app's settings.
             ["settingsMenu"] = true,
-            // First version: questions appear on the app's overlay (borderless window) or the phone.
+            // The question card drawn in the game (QuestionCard): multiple choice and true / false,
+            // in languages Terraria's font can draw. Other questions stay on the app's overlay.
+            ["surface"] = new JObject
+            {
+                ["kind"] = "in-game",
+                ["input"] = new JArray("keyboard", "mouse"),
+                ["audio"] = false,
+                ["questionKinds"] = new JArray(QuestionCard.Kinds),
+                ["languages"] = new JArray(QuestionCard.Languages),
+            },
         },
     };
 
@@ -118,7 +134,7 @@ public sealed class HubConnection
 
     public bool TryDequeueEffect(out PendingEffect effect) => _effects.TryDequeue(out effect);
 
-    /// <summary>Messages worth a line in the chat: "challenge", "feedback", "fact", "reward".</summary>
+    /// <summary>Messages for the card or the chat: "challenge", "feedback", "lesson", "break", "fact", "reward".</summary>
     public bool TryDequeueScreen(out JObject message) => _screen.TryDequeue(out message!);
 
     private async Task RunAsync()
@@ -197,6 +213,8 @@ public sealed class HubConnection
             case "feedback":
             case "fact":
             case "reward":
+            case "lesson":
+            case "break":
                 _screen.Enqueue(message);
                 break;
             case "settings":

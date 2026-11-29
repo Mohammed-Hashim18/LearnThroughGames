@@ -174,7 +174,12 @@ public class HubMessageTests
         var events = hello["capabilities"]?["events"]?.Select(e => (string?)e).ToArray() ?? [];
         Assert.Contains("player.died", events);
         Assert.Contains("boss.started", events);
-        Assert.Null(hello["capabilities"]?["surface"]); // questions on the overlay for now
+        var surface = hello["capabilities"]?["surface"];
+        Assert.Equal("in-game", (string?)surface?["kind"]);
+        Assert.Equal(QuestionCard.Kinds, surface?["questionKinds"]?.Select(k => (string?)k).ToArray());
+        var languages = surface?["languages"]?.Select(l => (string?)l).ToArray() ?? [];
+        Assert.Contains("en", languages);
+        Assert.DoesNotContain("ar", languages); // Terraria's font has no Arabic: those stay on the overlay
     }
 
     [Fact]
@@ -292,5 +297,140 @@ public class SettingsSyncTests
         Assert.True(hub.SettingsLocked);
         Assert.Equal(50, (int)hub.Settings!["currencyReward"]!);
         Assert.True((bool?)HubConnection.Hello("t", "0")["capabilities"]?["settingsMenu"]);
+    }
+}
+
+public class QuestionCardTests
+{
+    private static JObject Choice(string id = "c1", double? limit = null)
+    {
+        var challenge = new JObject
+        {
+            ["type"] = "challenge",
+            ["id"] = id,
+            ["reason"] = "player.died",
+            ["language"] = "en",
+            ["view"] = new JObject { ["kind"] = "multiple-choice", ["prompt"] = "Largest planet?", ["choices"] = new JArray("Mars", "Jupiter", "Venus") },
+        };
+        if (limit != null) challenge["timeLimitSeconds"] = limit;
+        return challenge;
+    }
+
+    [Fact]
+    public void A_multiple_choice_question_shows_and_an_answer_is_its_index()
+    {
+        var card = new QuestionCard();
+        Assert.True(card.Show(Choice(), now: 0));
+        Assert.Equal(CardPhase.Asking, card.Phase);
+        Assert.Equal(new[] { "Mars", "Jupiter", "Venus" }, card.Options);
+        Assert.Equal("You fell! Answer to recover", QuestionCard.Title(card.Reason));
+        var answer = card.Answer(1)!;
+        Assert.Equal("answer", (string?)answer["type"]);
+        Assert.Equal("c1", (string?)answer["challengeId"]);
+        Assert.Equal("choice", (string?)answer["answer"]?["kind"]);
+        Assert.Equal(1, (int?)answer["answer"]?["index"]);
+        Assert.Equal(CardPhase.Waiting, card.Phase);
+        Assert.Null(card.Answer(0)); // one answer only
+    }
+
+    [Fact]
+    public void True_false_buttons_send_booleans_and_t_f_keys_work()
+    {
+        var card = new QuestionCard();
+        card.Show(new JObject
+        {
+            ["id"] = "t1",
+            ["view"] = new JObject { ["kind"] = "true-false", ["prompt"] = "The Sun is a star." },
+        }, 0);
+        Assert.Equal(new[] { "True", "False" }, card.Options);
+        Assert.Equal(1, card.OptionForKey('F'));
+        Assert.Equal(0, card.OptionForKey('t'));
+        Assert.Equal(1, card.OptionForKey('2'));
+        Assert.Null(card.OptionForKey('3'));
+        Assert.False((bool)card.Answer(1)!["answer"]!["value"]!);
+    }
+
+    [Fact]
+    public void Questions_it_cannot_show_are_refused()
+    {
+        var card = new QuestionCard();
+        var typed = new JObject { ["id"] = "x", ["view"] = new JObject { ["kind"] = "typed", ["prompt"] = "Name it" } };
+        Assert.False(card.Show(typed, 0));
+        var arabic = Choice();
+        arabic["view"]!["prompt"] = "ما أكبر كوكب؟";
+        Assert.False(card.Show(arabic, 0));
+        Assert.False(card.Visible);
+    }
+
+    [Fact]
+    public void Feedback_marks_the_right_option_then_the_card_closes()
+    {
+        var card = new QuestionCard();
+        card.Show(Choice(), 0);
+        card.Answer(0);
+        card.Feedback(new JObject { ["challengeId"] = "other", ["correct"] = true }, 1, 8); // not ours
+        Assert.Equal(CardPhase.Waiting, card.Phase);
+        card.Feedback(new JObject
+        {
+            ["challengeId"] = "c1",
+            ["correct"] = false,
+            ["explanation"] = "Jupiter is the largest planet.",
+            ["correctAnswer"] = new JObject { ["kind"] = "choice", ["index"] = 1 },
+        }, now: 1, seconds: 8);
+        Assert.Equal(CardPhase.Feedback, card.Phase);
+        Assert.Equal(1, card.RightOption);
+        Assert.False(card.Correct);
+        card.Tick(8.5);
+        Assert.True(card.Visible);
+        card.Tick(9);
+        Assert.False(card.Visible);
+    }
+
+    [Fact]
+    public void Later_dismisses_and_the_time_left_counts_down()
+    {
+        var card = new QuestionCard();
+        card.Show(Choice(limit: 15), now: 100);
+        Assert.Equal(15, card.SecondsLeft(100));
+        Assert.Equal(5, card.SecondsLeft(110.2));
+        var dismiss = card.Dismiss()!;
+        Assert.Equal("dismiss", (string?)dismiss["type"]);
+        Assert.Equal("c1", (string?)dismiss["challengeId"]);
+        Assert.False(card.Visible);
+    }
+
+    [Fact]
+    public void A_lesson_shows_as_plain_text_and_continue_sends_lesson_done()
+    {
+        var card = new QuestionCard();
+        Assert.True(card.ShowLesson(new JObject
+        {
+            ["id"] = "l1",
+            ["reason"] = "player.rested",
+            ["title"] = "Clouds",
+            ["body"] = "## Why\n**Clouds** form when [water vapour](x) cools.\n- tiny drops",
+        }));
+        Assert.Equal(CardPhase.Lesson, card.Phase);
+        Assert.Equal("Why\nClouds form when water vapour cools.\n- tiny drops", card.Body);
+        var done = card.LessonDone();
+        Assert.Equal("lesson.done", (string?)done["type"]);
+        Assert.Equal("l1", (string?)done["lessonId"]);
+        Assert.False(card.Visible);
+    }
+
+    [Fact]
+    public void An_arabic_lesson_is_not_shown_but_can_still_be_finished()
+    {
+        var card = new QuestionCard();
+        Assert.False(card.ShowLesson(new JObject { ["id"] = "l2", ["title"] = "الغيوم", ["body"] = "نص" }));
+        Assert.False(card.Visible);
+        Assert.Equal("l2", (string?)card.LessonDone()["lessonId"]);
+    }
+
+    [Fact]
+    public void Study_breaks_get_chat_lines()
+    {
+        Assert.Contains("Study break", ChatLines.For(new JObject { ["type"] = "break", ["state"] = "started" })!.Value.Text);
+        Assert.Null(ChatLines.For(new JObject { ["type"] = "break", ["state"] = "progress" }));
     }
 }

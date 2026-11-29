@@ -65,6 +65,7 @@ public sealed class HubSystem : ModSystem
 
         while (hub.TryDequeueScreen(out var message))
         {
+            if (OnCard(hub, message)) continue;
             if (ChatLines.For(message) is { } line) Main.NewText(line.Text, line.R, line.G, line.B);
         }
 
@@ -86,6 +87,37 @@ public sealed class HubSystem : ModSystem
         }
 
         if (!Main.gameMenu && Main.GameUpdateCount % 30 == 0) CheckBosses(hub);
+    }
+
+    /// <summary>
+    /// Questions and their answers go to the card drawn in the game (QuestionCardSystem). True
+    /// when the card took the message (no chat line then).
+    /// </summary>
+    private static bool OnCard(HubConnection hub, JObject message)
+    {
+        var card = QuestionCardSystem.Card;
+        var now = QuestionCardSystem.Now;
+        switch ((string?)message["type"])
+        {
+            case "challenge":
+                if (Main.gameMenu) return false;
+                if (card.Show(message, now)) return true;
+                // The hub sent it to this card, so no other screen shows it: put it away for later.
+                if ((string?)message["id"] is { } id) hub.Send(new JObject { ["type"] = "dismiss", ["challengeId"] = id });
+                Main.NewText("[Game Learning] A question could not be shown here (its text needs the app's overlay).", 200, 200, 255);
+                return true;
+            case "lesson":
+                // Shown on the card; text the font cannot draw is skipped so the question still comes.
+                if (!card.ShowLesson(message)) hub.Send(card.LessonDone());
+                return true;
+            case "feedback":
+                if (!card.Visible || (string?)message["challengeId"] != card.Id) return false;
+                var seconds = (double?)hub.Settings?["feedbackSeconds"] ?? 8;
+                card.Feedback(message, now, seconds);
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static void CheckBosses(HubConnection hub)

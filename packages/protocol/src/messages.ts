@@ -75,6 +75,11 @@ export const SurfaceInfo = z.object({
   lineLength: z.number().int().positive().optional(),
   /** Question kinds this surface can show. Omitted: multiple-choice and true-false only. */
   questionKinds: z.array(z.string()).optional(),
+  /**
+   * Languages this surface can draw (BCP 47 primary tags, e.g. "en"). When the pack's language is
+   * not in the list, questions stay on the app's own screens. Omitted: any language.
+   */
+  languages: z.array(z.string()).optional(),
 });
 
 // ─── Handshake ─────────────────────────────────────────────────────────────────

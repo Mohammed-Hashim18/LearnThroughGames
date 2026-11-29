@@ -175,7 +175,12 @@ export class Engine {
 
   /** Whether this game should get questions to show in its own UI. */
   showsChallenges(hello: GameHello): boolean {
-    return (this.#options.inGameQuestions ?? true) && hello.capabilities.surface !== undefined;
+    const surface = hello.capabilities.surface;
+    if (!(this.#options.inGameQuestions ?? true) || surface === undefined) return false;
+    // A game whose font cannot draw the pack's language (Terraria and Arabic) leaves questions
+    // to the app's screens.
+    const language = this.#options.pack.language.toLowerCase().split('-')[0] ?? '';
+    return !surface.languages || surface.languages.some((l) => l.toLowerCase() === language);
   }
 
   /** The content pack's language (BCP 47), e.g. "ar". */

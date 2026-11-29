@@ -34,6 +34,29 @@ const terrariaHello = {
       'terraria:regeneration',
       'message.show',
     ],
+    surface: {
+      kind: 'in-game',
+      input: ['keyboard', 'mouse'],
+      audio: false,
+      questionKinds: ['multiple-choice', 'true-false'],
+      languages: [
+        'en',
+        'fr',
+        'de',
+        'es',
+        'it',
+        'pt',
+        'pl',
+        'nl',
+        'tr',
+        'id',
+        'ms',
+        'sw',
+        'ru',
+        'uk',
+      ],
+    },
+    settingsMenu: true,
   },
 };
 
@@ -51,7 +74,7 @@ afterEach(async () => {
   else process.env.GAME_LEARNING_HOME = previousHome;
 });
 
-function onePack(): string {
+function onePack(language = 'en'): string {
   const dir = mkdtempSync(join(tmpdir(), 'gl-terraria-pack-'));
   mkdirSync(dir, { recursive: true });
   writeFileSync(
@@ -60,7 +83,7 @@ function onePack(): string {
       formatVersion: 1,
       id: 'terraria-test',
       title: 'Test',
-      language: 'en',
+      language,
       subject: 'science',
       audience: {},
       source: { title: 'test' },
@@ -167,6 +190,52 @@ describe('Terraria through the hub', () => {
       amount: 50,
       status: 'applied',
     });
+    game.close();
+    client.close();
+  });
+
+  it('the card in the game gets English questions and answers them itself', async () => {
+    const running = await createHub({
+      packDir: onePack('en'),
+      port: 0,
+      discoveryPath: false,
+      cooldownSeconds: 0,
+    });
+    stop = () => running.hub.stop();
+    const game = await connect(running.hub.port, running.hub.token, terrariaHello);
+    await game.next('welcome');
+    game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+    const challenge = await game.next('challenge');
+    game.send({
+      type: 'answer',
+      challengeId: challenge.id,
+      answer: { kind: 'boolean', value: true },
+    });
+    expect(await game.next('feedback')).toMatchObject({ correct: true });
+    game.close();
+  });
+
+  it('an Arabic pack stays on the overlay: the game gets no questions', async () => {
+    const running = await createHub({
+      packDir: onePack('ar'),
+      port: 0,
+      discoveryPath: false,
+      cooldownSeconds: 0,
+    });
+    stop = () => running.hub.stop();
+    const game = await connect(running.hub.port, running.hub.token, terrariaHello);
+    await game.next('welcome');
+    const client = await connect(running.hub.port, running.hub.token, {
+      type: 'hello',
+      protocol: '1',
+      role: 'client',
+      client: { id: 'ui', name: 'UI', version: '0' },
+    });
+    await client.next('welcome');
+    game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+    await client.next('challenge');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(game.inbox.some((m) => m.type === 'challenge')).toBe(false);
     game.close();
     client.close();
   });

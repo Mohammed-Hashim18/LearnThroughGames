@@ -9,7 +9,7 @@ public readonly record struct ChatLine(string Text, byte R, byte G, byte B);
 
 /// <summary>
 /// Short chat lines for hub messages, so the player notices them while playing. The question
-/// itself is answered on the app's overlay or the phone (first version).
+/// itself is on the card drawn in the game (QuestionCard), or on the overlay or the phone.
 ///
 /// Terraria's own font has no Arabic letters (they would show as boxes), so text in a script the
 /// font cannot draw is not printed: the line points to the overlay instead.
@@ -59,6 +59,14 @@ public static class ChatLines
                 };
                 return what == null ? null : Line("[Game Learning] +" + what, Green);
             }
+            case "break":
+                // Study breaks: questions come on the card as usual; these lines say why.
+                return (string?)message["state"] switch
+                {
+                    "started" => Line("[Game Learning] Study break: answer a few questions, then play on.", Gold),
+                    "ended" => Line("[Game Learning] Study break done. Have fun!", Green),
+                    _ => null,
+                };
             default:
                 return null;
         }
