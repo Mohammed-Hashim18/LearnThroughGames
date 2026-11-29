@@ -288,6 +288,7 @@ export function App() {
         <div className="hud">
           <span
             className="hud-game"
+            role="status"
             title={gameLabel ?? t(language, 'noGame')}
             aria-label={gameLabel ? `${t(language, 'game')}: ${gameLabel}` : t(language, 'noGame')}
           >
