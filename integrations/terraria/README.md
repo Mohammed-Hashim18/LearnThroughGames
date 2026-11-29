@@ -23,6 +23,15 @@ Study inside Terraria. The mod tells the Game Learning app about natural moments
 | `terraria:regeneration` | `amount` (s)      | Regeneration buff                        | not offered by default                         |
 | `message.show`          | `text`            | A line in the chat                       |                                                |
 
+**The companion** floats behind and above your character, looking the way you look, and follows like a pet (it trails a little and reappears beside you after a teleport or respawn). It reacts as you play:
+
+- it **thinks** while a question is open;
+- it is **happy** or **sad** after the answer, and **cheers** when a reward arrives;
+- it **blinks** now and then;
+- when you die, it stays at that spot while you answer the respawn question.
+
+It shows only while the app is running, and follows the app's companion settings (**Companion**, **Companion in the game**, **Where the companion is: Hidden**, and **Less motion** for no hover). For now its pictures are rendered from the app's drawing (`Companion/*.png`, 40×40, `render:terraria-icons`); the final pixel art is planned in `docs/art/terraria.md`.
+
 **The Nurse:** a right answer to a question after a death makes your next visit to the Nurse free. Up to 3 visits are saved with your character. This follows the app's "Companion's powers" setting and works when questions are on the card in the game; a chat line tells you when you earn one and when you use one.
 
 Rewards that arrive while you are dead (death questions are answered during the respawn timer) wait for the respawn and are applied then; after 60 s they are reported as failed, never lost silently. The chat gets a short line when a question is waiting, after the answer and when a reward arrives.

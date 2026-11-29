@@ -66,6 +66,7 @@ public sealed class HubSystem : ModSystem
         while (hub.TryDequeueScreen(out var message))
         {
             FreeNurseVisit(hub, message);
+            CompanionSystem.Brain.OnMessage(message, QuestionCardSystem.Now);
             if (OnCard(hub, message)) continue;
             if (ChatLines.For(message) is { } line) Main.NewText(line.Text, line.R, line.G, line.B);
         }
@@ -129,6 +130,7 @@ public sealed class HubSystem : ModSystem
                 if (card.Show(message, now)) return true;
                 // The hub sent it to this card, so no other screen shows it: put it away for later.
                 if ((string?)message["id"] is { } id) hub.Send(new JObject { ["type"] = "dismiss", ["challengeId"] = id });
+                CompanionSystem.Brain.QuestionGone();
                 Main.NewText("[Game Learning] A question could not be shown here (its text needs the app's overlay).", 200, 200, 255);
                 return true;
             case "lesson":

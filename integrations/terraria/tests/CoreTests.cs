@@ -461,3 +461,72 @@ public class NurseCreditTests
         Assert.False(NurseCredit.Earns(null, correct: true, powersOn: true));
     }
 }
+
+public class CompanionBrainTests
+{
+    [Fact]
+    public void It_appears_beside_the_player_then_trails_without_overshooting()
+    {
+        var brain = new CompanionBrain();
+        brain.Follow(1000, 500, playerFacing: 1);
+        Assert.Equal(1000 - CompanionBrain.OffsetX, brain.X);
+        Assert.Equal(500 + CompanionBrain.OffsetY, brain.Y);
+
+        // The player walks 100 px right: the companion follows, gets close, never passes its place.
+        var target = 1100 - CompanionBrain.OffsetX;
+        var maxX = float.MinValue;
+        for (var t = 0; t < 600; t++)
+        {
+            brain.Follow(1100, 500, 1);
+            maxX = System.Math.Max(maxX, brain.X);
+        }
+        Assert.True(maxX <= target + 0.5f, $"overshot to {maxX}");
+        Assert.True(System.Math.Abs(brain.X - target) < 1, $"still at {brain.X}");
+    }
+
+    [Fact]
+    public void It_floats_behind_the_way_the_player_looks_and_jumps_after_a_teleport()
+    {
+        var brain = new CompanionBrain();
+        brain.Follow(0, 0, playerFacing: -1);
+        Assert.Equal(CompanionBrain.OffsetX, brain.X); // looking left: it floats on the right
+        Assert.Equal(-1, brain.Facing);
+        brain.Follow(5000, 0, -1); // a respawn far away
+        Assert.Equal(5000 + CompanionBrain.OffsetX, brain.X);
+    }
+
+    [Fact]
+    public void It_thinks_during_a_question_then_cheers_or_comforts()
+    {
+        var brain = new CompanionBrain();
+        brain.OnMessage(new JObject { ["type"] = "challenge" }, now: 10);
+        Assert.Equal(CompanionMood.Thinking, brain.Mood(100)); // until the answer
+        brain.OnMessage(new JObject { ["type"] = "feedback", ["correct"] = false }, 101);
+        Assert.Equal(CompanionMood.Sad, brain.Mood(102));
+        brain.OnMessage(new JObject { ["type"] = "reward", ["status"] = "applied" }, 102);
+        Assert.Equal(CompanionMood.Cheering, brain.Mood(103));
+        Assert.Contains(brain.Mood(110), new[] { CompanionMood.Idle, CompanionMood.Blink });
+    }
+
+    [Fact]
+    public void Later_ends_the_thinking_and_idle_blinks_now_and_then()
+    {
+        var brain = new CompanionBrain();
+        brain.OnMessage(new JObject { ["type"] = "challenge" }, 0);
+        brain.QuestionGone();
+        var moods = Enumerable.Range(0, 600).Select(i => brain.Mood(1 + i / 60.0)).ToArray();
+        Assert.Contains(CompanionMood.Blink, moods);
+        Assert.True(moods.Count(m => m == CompanionMood.Idle) > moods.Length * 0.9);
+    }
+
+    [Fact]
+    public void It_shows_only_with_the_app_running_and_the_companion_on()
+    {
+        Assert.False(CompanionBrain.Shown(connected: false, null));
+        Assert.True(CompanionBrain.Shown(true, null));
+        Assert.False(CompanionBrain.Shown(true, new JObject { ["companionPlace"] = "hidden" }));
+        Assert.False(CompanionBrain.Shown(true, new JObject { ["companion"] = false }));
+        Assert.False(CompanionBrain.Shown(true, new JObject { ["companionInGame"] = false }));
+        Assert.True(CompanionBrain.Shown(true, new JObject { ["companionPlace"] = "follow" }));
+    }
+}

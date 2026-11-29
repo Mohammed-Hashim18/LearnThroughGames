@@ -154,6 +154,7 @@ public sealed class QuestionCardSystem : ModSystem
             if (hoverLater && clicked)
             {
                 if (Card.Dismiss() is { } dismiss) HubSystem.Hub?.Send(dismiss);
+                CompanionSystem.Brain.QuestionGone();
                 return;
             }
             chosen ??= KeyOption();
