@@ -81,6 +81,7 @@ When you stream, your Twitch chat can vote on each question. In Settings, group 
 - After you answer: **Chat was right!** or **Chat was wrong**, chat's score for the session, and the top 3 chatters by right answers (setting **Show the top 3 chatters**).
 - **Your answer is the one that counts.** With **Chat decides** (off by default), if the time runs out and you did not answer, chat's top vote is sent as your answer. Without a time limit, chat has **Seconds chat has to vote** (20 by default).
 - Typed, ordering and matching questions have no chat vote.
+- If the panel says **Channel not found**, check the channel name: Twitch sends no error for a name that does not exist, so the app waits about 10 seconds for Twitch to confirm the channel, then says so and tries again once a minute.
 
 The app only **reads** public chat, anonymously; it never posts and needs no Twitch login. Votes and scores are forgotten when the app closes ([PRIVACY.md](PRIVACY.md)).
 

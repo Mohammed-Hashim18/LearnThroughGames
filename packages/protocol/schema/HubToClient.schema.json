@@ -578,7 +578,7 @@
         },
         "status": {
           "type": "string",
-          "enum": ["connecting", "connected", "offline"]
+          "enum": ["connecting", "connected", "offline", "not-found"]
         },
         "counts": {
           "type": "array",

@@ -380,8 +380,11 @@ export const ChatVotesMessage = z.object({
   challengeId: Id,
   /** The Twitch channel being read. */
   channel: z.string(),
-  /** Connection to the chat: votes only arrive while "connected". */
-  status: z.enum(['connecting', 'connected', 'offline']),
+  /**
+   * Connection to the chat: votes only arrive while "connected". "not-found": Twitch never
+   * confirmed joining the channel (no such channel: check the name).
+   */
+  status: z.enum(['connecting', 'connected', 'offline', 'not-found']),
   /** Votes per choice (true/false: true first). */
   counts: z.array(z.number().int().min(0)),
   /** How many viewers voted. */

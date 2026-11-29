@@ -718,7 +718,14 @@ function ChatPanel(props: { votes: ChatVotesMessage; challenge: ChallengeMessage
       </div>
       {votes.status !== 'connected' && (
         <div className="chat-status">
-          {t(lang, votes.status === 'connecting' ? 'chatConnecting' : 'chatOffline')}
+          {t(
+            lang,
+            votes.status === 'connecting'
+              ? 'chatConnecting'
+              : votes.status === 'not-found'
+                ? 'chatNotFound'
+                : 'chatOffline',
+          )}
         </div>
       )}
       {labels.map((label, i) => {

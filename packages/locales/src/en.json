@@ -57,6 +57,7 @@
     "chatSays": "Chat says",
     "chatConnecting": "Connecting to the chat…",
     "chatOffline": "Chat is not connected",
+    "chatNotFound": "Channel not found: check the name in Settings (Streamer mode)",
     "chatHow": "Vote in chat: {keys}",
     "chatDecidesIn": "Chat decides in {seconds} s",
     "chatRight": "Chat was right!",

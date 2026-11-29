@@ -12,7 +12,8 @@ export interface ChatHandlers {
   status(status: ChatStatus): void;
 }
 
-export type ChatStatus = 'connecting' | 'connected' | 'offline';
+/** "not-found": Twitch never confirmed the join (it stays silent for a channel that does not exist). */
+export type ChatStatus = 'connecting' | 'connected' | 'offline' | 'not-found';
 
 /** The little of a WebSocket the client uses (so tests can pass a fake one). */
 export interface ChatSocket {
@@ -36,6 +37,13 @@ export interface TwitchChatOptions {
   backoff?: { minMs: number; maxMs: number };
   /** No line at all for this long (Twitch pings about every 5 minutes): reconnect. */
   silenceMs?: number;
+  /**
+   * No join confirmation (ROOMSTATE or the end of the names list) this long after JOIN: the
+   * channel does not exist. Twitch sends no error for that, only silence. Default 10 s.
+   */
+  joinTimeoutMs?: number;
+  /** After "not-found", try again this rarely (the name may have been a hiccup). Default 60 s. */
+  notFoundRetryMs?: number;
 }
 
 export const TWITCH_IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
@@ -54,6 +62,7 @@ export class TwitchChat implements ChatSource {
   #retryMs: number;
   #retry: ReturnType<typeof setTimeout> | undefined;
   #silence: ReturnType<typeof setTimeout> | undefined;
+  #joinTimer: ReturnType<typeof setTimeout> | undefined;
   #status: ChatStatus = 'offline';
 
   constructor(options: TwitchChatOptions) {
@@ -72,6 +81,7 @@ export class TwitchChat implements ChatSource {
     this.#stopped = true;
     clearTimeout(this.#retry);
     clearTimeout(this.#silence);
+    clearTimeout(this.#joinTimer);
     const socket = this.#socket;
     this.#socket = undefined;
     try {
@@ -86,7 +96,8 @@ export class TwitchChat implements ChatSource {
     if (this.#stopped) return;
     const url = this.#options.url ?? TWITCH_IRC_URL;
     const channel = this.#options.channel.toLowerCase();
-    this.#setStatus('connecting');
+    // A channel already known to be missing stays "not-found" while we try again quietly.
+    if (this.#status !== 'not-found') this.#setStatus('connecting');
     let socket: ChatSocket;
     try {
       socket = (this.#options.connect ?? realSocket)(url);
@@ -103,6 +114,18 @@ export class TwitchChat implements ChatSource {
       socket.send(`NICK ${nick}`);
       socket.send(`JOIN #${channel}`);
       this.#heard();
+      clearTimeout(this.#joinTimer);
+      this.#joinTimer = setTimeout(() => {
+        if (socket !== this.#socket) return;
+        this.#log(
+          `twitch: #${channel} did not answer: no such channel? Check the name in the settings`,
+        );
+        this.#setStatus('not-found');
+        this.#socket = undefined;
+        socket.close();
+        this.#retryLater(this.#options.notFoundRetryMs ?? 60_000);
+      }, this.#options.joinTimeoutMs ?? 10_000);
+      this.#joinTimer.unref?.();
     });
     socket.on('message', (data) => {
       if (socket !== this.#socket) return;
@@ -133,6 +156,7 @@ export class TwitchChat implements ChatSource {
         return;
       case 'ROOMSTATE':
       case '366': // end of the names list: the channel is joined
+        clearTimeout(this.#joinTimer);
         if (this.#status !== 'connected') {
           this.#log(`twitch: reading chat of #${this.#options.channel}`);
           this.#retryMs = this.#options.backoff?.minMs ?? 1_000;
@@ -165,10 +189,17 @@ export class TwitchChat implements ChatSource {
 
   #reconnectLater() {
     clearTimeout(this.#silence);
+    clearTimeout(this.#joinTimer);
     if (this.#stopped) return;
-    this.#setStatus('connecting');
+    if (this.#status !== 'not-found') this.#setStatus('connecting');
     const wait = this.#retryMs;
     this.#retryMs = Math.min(wait * 2, this.#options.backoff?.maxMs ?? 30_000);
+    this.#retryLater(wait);
+  }
+
+  #retryLater(wait: number) {
+    clearTimeout(this.#silence);
+    if (this.#stopped) return;
     clearTimeout(this.#retry);
     this.#retry = setTimeout(() => this.#open(), wait);
     this.#retry.unref?.();
