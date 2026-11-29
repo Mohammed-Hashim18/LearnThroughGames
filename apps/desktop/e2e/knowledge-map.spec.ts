@@ -202,6 +202,32 @@ test('"practise this area" is still on after a restart (saved with the progress)
   await launch('notes-sample', {}, { practice: ['u1-l2-f01', 'u1-l2-f02'] });
   const map = await openMap(/Knowledge map/);
   await expect(map.getByRole('status')).toContainText('Practising “Clouds, rain and the cycle”');
+
+  // The overlay's question card says it too.
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8'));
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities: { events: ['player.died'], effects: [] },
+    }),
+  );
+  await new Promise((r) => setTimeout(r, 300));
+  game.send(
+    JSON.stringify({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.card .reason .practising')).toContainText(
+    'Practising “Clouds, rain and the cycle”',
+  );
+  game.close();
+
   await map.getByRole('status').getByRole('button', { name: 'Stop practising' }).click();
   await expect(map.getByRole('status')).toHaveCount(0);
   // Stopping is saved too.

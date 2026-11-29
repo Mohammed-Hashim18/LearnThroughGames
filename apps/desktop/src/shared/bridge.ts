@@ -68,4 +68,6 @@ export const IPC = {
   voiceHotkey: 'gl:voice-hotkey',
   voiceReady: 'gl:voice-ready',
   voiceDownload: 'gl:voice-download',
+  /** "Practise this area" (knowledge map): the area's title, or null when not practising. */
+  practising: 'gl:practising',
 } as const;

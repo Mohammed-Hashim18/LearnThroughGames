@@ -32,6 +32,7 @@
     "break.minutes": "ادرس {done}/{needed} دقائق ثم تعود للعب",
     "breakSkip": "إنهاء الاستراحة",
     "breakOver": "انتهت الاستراحة، استمتع باللعب!",
+    "practisingArea": "تدريب على «{area}»",
     "timeUp": "انتهى الوقت",
     "hint": "تلميح",
     "hintsLeft": "تلميحات متبقية",

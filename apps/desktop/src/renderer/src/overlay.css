@@ -446,3 +446,9 @@ body,
   vertical-align: -0.125em;
   flex-shrink: 0;
 }
+
+/* "Practise this area" (knowledge map): which area the question comes from. */
+.reason .practising {
+  opacity: 0.85;
+  font-weight: 600;
+}

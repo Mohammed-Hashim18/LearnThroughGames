@@ -48,6 +48,7 @@ declare global {
       onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
       onVoiceHotkey(listener: () => void): () => void;
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+      onPractising(listener: (area: string | null) => void): () => void;
     };
   }
 }
@@ -92,6 +93,9 @@ export function App() {
     companionInGame: true,
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
+  // "Practise this area" (knowledge map): the question card says which area.
+  const [practising, setPractising] = useState<string | null>(null);
+  useEffect(() => bridge.onPractising(setPractising), []);
   // The message listener is set up once; it reads the current volume through a ref.
   const soundVolume = useRef(0);
   soundVolume.current = display.soundVolume;
@@ -367,6 +371,7 @@ export function App() {
         <ChallengeCard
           challenge={card.challenge}
           hint={card.hint}
+          practising={practising}
           voice={
             voiceConfig.enabled
               ? {
@@ -457,6 +462,8 @@ function VoiceBadge(props: { state: VoiceState }) {
 function ChallengeCard(props: {
   challenge: ChallengeMessage;
   hint: HintMessage | undefined;
+  /** The knowledge map area being practised (its title), or null. */
+  practising: string | null;
   /** Voice answers are on. */
   voice?: { hotkey: string; busy: boolean; onListen: () => void } | undefined;
   onHint: () => void;
@@ -507,6 +514,12 @@ function ChallengeCard(props: {
     <div className="card enter">
       <div className="reason">
         {reasonText(lang, challenge.reason)}
+        {props.practising && (
+          <span className="practising">
+            {' · '}
+            {t(lang, 'practisingArea').replace('{area}', props.practising)}
+          </span>
+        )}
         {challenge.audioUrl && (
           <button
             type="button"

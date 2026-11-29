@@ -32,6 +32,7 @@
     "break.minutes": "Study {done}/{needed} minutes, then play again",
     "breakSkip": "End the break",
     "breakOver": "Break over. Have fun!",
+    "practisingArea": "Practising “{area}”",
     "timeUp": "Time's up",
     "hint": "Hint",
     "hintsLeft": "hints left",

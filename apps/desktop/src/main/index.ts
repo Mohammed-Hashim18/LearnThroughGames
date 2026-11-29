@@ -369,8 +369,24 @@ async function mapStatus(): Promise<MapStatus> {
   };
 }
 
+/** The overlay's question card says which area is being practised. */
+let sendPractising = (_area: string | null) => {};
+
+/** Works out the practised area (also after a restart) and tells the overlay. */
+async function syncPractising() {
+  if (!mapRunning) return;
+  try {
+    await mapStatus(); // ends a finished practice, finds the area after a restart
+  } catch (error) {
+    log(`practice check failed: ${String(error)}`);
+  }
+  sendPractising(practiseArea?.title ?? null);
+}
+
 /** An answer was graded: an open map draws it at once (the progress is saved first). */
 function mapChanged() {
+  // After the engine's own work for this answer: a practice may have just ended.
+  setTimeout(() => void syncPractising(), 50);
   if (!mapWindow || mapWindow.isDestroyed() || !mapRunning) return;
   const window = mapWindow;
   // After the engine's own work for this answer (the progress store saves it).
@@ -393,11 +409,13 @@ function registerMapHandlers() {
       practiseArea = facts.length > 0 ? { areaId: area.id, title: area.title } : undefined;
       log(`practising area ${area.id} (${facts.length} facts)`);
     }
+    sendPractising(practiseArea?.title ?? null);
     return mapStatus();
   });
   ipcMain.handle(MAP_IPC.stop, () => {
     mapRunning?.practise([]);
     practiseArea = undefined;
+    sendPractising(null);
     return mapStatus();
   });
 }
@@ -1195,6 +1213,11 @@ app.whenReady().then(async () => {
   voiceSettings = settings;
   const overlay = createOverlay();
   limitMicrophone(overlay);
+  sendPractising = (area) => {
+    if (!overlay.isDestroyed()) overlay.webContents.send(IPC.practising, area);
+  };
+  // A practice saved before a restart: the card says so from the first question.
+  overlay.webContents.once('did-finish-load', () => void syncPractising());
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
     allowDownload: () => voiceSettings.voiceAnswers,
