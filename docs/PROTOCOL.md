@@ -93,6 +93,8 @@ Apply it **on the game's main thread**, then answer:
 | `health.restore` | `amount`           | Restore health                            |
 | `message.show`   | `text`, `language` | Show a short message in the game          |
 
+Game-specific effects have the game's prefix and are offered only to games that announce them. Terraria ([integrations/terraria](../integrations/terraria/README.md)): `terraria:coins` (`amount` in silver), `terraria:heal` (`amount` life), `terraria:ironskin` and `terraria:regeneration` (`amount` seconds).
+
 ## 5. Screens (clients)
 
 Screens say hello with `"role": "client"` and a `client` object instead of `integration`/`game`. They receive `state`, `challenge`, `feedback` and `reward` messages, and send `answer` and `dismiss`. The answer to a question never reaches a screen before the player answers.

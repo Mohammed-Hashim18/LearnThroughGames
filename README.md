@@ -41,6 +41,7 @@
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                  | ✅     |
+|               | Terraria (tModLoader mod): deaths, bosses, beds, new biomes; coins, life, buffs      | 🧪     |
 |               | A free game anyone can try, more games                                               | 🗺️     |
 
 ## Try it

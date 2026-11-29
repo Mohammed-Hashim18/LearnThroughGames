@@ -93,11 +93,14 @@ export async function createHub(options: CreateHubOptions) {
 
 /**
  * The companion's powers: offered with every right answer, used only by games that support them
- * (the engine skips effects a game did not announce). Amounts: soul (33 = one spell), seconds.
+ * (the engine skips effects a game did not announce). Hollow Knight: soul (33 = one spell) and
+ * seconds of shield. Terraria: life points and seconds of Ironskin (+8 defense).
  */
 export const COMPANION_POWERS = [
   { name: 'hollow-knight:soul.grant', amount: 33 },
   { name: 'hollow-knight:shield', amount: 5 },
+  { name: 'terraria:heal', amount: 40 },
+  { name: 'terraria:ironskin', amount: 20 },
 ];
 
 /** The engine options that follow the settings, and can change while the app runs. */
@@ -132,6 +135,8 @@ function liveOptions(
           ? []
           : [
               { name: 'currency.grant', amount: options.currencyReward ?? 50 },
+              // Terraria pays in silver coins: the same setting (50 = 50 silver).
+              { name: 'terraria:coins', amount: options.currencyReward ?? 50 },
               ...(options.companionPowers === false ? [] : COMPANION_POWERS),
             ],
       knowledgeBonus: options.knowledgeBonus ?? false,
