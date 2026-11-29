@@ -102,6 +102,20 @@ test('saving a setting applies it without restarting the app (#97)', async () =>
   await expect(main.getByText('0/5')).toBeVisible();
 });
 
+test('the overlay badge shows the connected game, and a dash when none (#13)', async () => {
+  const overlay = await windowTitled('Game Learning overlay');
+  const badge = overlay.locator('.hud-game');
+  await expect(badge).toHaveText('—');
+  await expect(badge).toHaveAttribute('aria-label', 'No game connected');
+  // The English example pack: the badge is in English before any question (it was Arabic).
+  await expect(overlay.locator('.hud')).toContainText('XP');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  await expect(badge).toHaveText('Test Game');
+  await expect(badge).toHaveAttribute('aria-label', 'Game: Test Game');
+  game.close();
+  await expect(badge).toHaveText('—');
+});
+
 test('a game dies, the overlay asks, and the answer is graded', async () => {
   const main = await windowTitled('Game Learning');
   const overlay = await windowTitled('Game Learning overlay');

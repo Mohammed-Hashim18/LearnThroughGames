@@ -32,6 +32,11 @@ export interface DisplaySettings {
   companionInGame: boolean;
   /** Feedback sounds volume (0 = off). */
   soundVolume: number;
+  /**
+   * The app's language (setting uiLanguage, or the pack's): the badge and other text shown when
+   * no question is open. A question's own text follows the question's language.
+   */
+  language?: string;
 }
 
 /** Voice answers (settings voiceAnswers, voiceModel, voiceHotkey). */
