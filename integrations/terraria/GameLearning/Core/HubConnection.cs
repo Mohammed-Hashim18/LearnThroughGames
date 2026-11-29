@@ -47,6 +47,25 @@ public sealed class HubConnection
 
     public bool IsConnected => _connected;
 
+    private volatile JObject? _settings;
+    private volatile bool _settingsLocked;
+    private int _settingsVersion;
+
+    /// <summary>The app's settings (from "settings"), null until the first message arrives.</summary>
+    public JObject? Settings => _settings;
+    /// <summary>The parent PIN locks the settings: changes from the game are not sent.</summary>
+    public bool SettingsLocked => _settingsLocked;
+    /// <summary>Goes up by one with every "settings" message, so the game sees new values.</summary>
+    public int SettingsVersion => Volatile.Read(ref _settingsVersion);
+
+    /// <summary>Changes one app setting (the app saves it and applies it a moment later).</summary>
+    public void SendSetting(string key, JToken value)
+    {
+        if (!_connected) return;
+        var json = new JObject { ["type"] = "settings.set", ["key"] = key, ["value"] = value };
+        _outbox.TryAdd(json.ToString(Newtonsoft.Json.Formatting.None));
+    }
+
     public void Start() => Task.Run(RunAsync);
 
     /// <summary>The hello this mod sends: who it is and what it can do.</summary>
@@ -62,6 +81,8 @@ public sealed class HubConnection
         {
             ["events"] = new JArray(Events),
             ["effects"] = new JArray(Rewards.All),
+            // The mod's settings page (Mod Configuration) shows and changes the app's settings.
+            ["settingsMenu"] = true,
             // First version: questions appear on the app's overlay (borderless window) or the phone.
         },
     };
@@ -177,6 +198,14 @@ public sealed class HubConnection
             case "fact":
             case "reward":
                 _screen.Enqueue(message);
+                break;
+            case "settings":
+                if (message["values"] is JObject values)
+                {
+                    _settingsLocked = (bool?)message["locked"] ?? false;
+                    _settings = values;
+                    Interlocked.Increment(ref _settingsVersion);
+                }
                 break;
             case "error":
                 _log($"Hub error: {message["message"]}");

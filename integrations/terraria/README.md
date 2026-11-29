@@ -27,6 +27,16 @@ Rewards that arrive while you are dead (death questions are answered during the 
 
 **Questions appear on the app's overlay** (play Terraria in windowed or borderless mode) **or on your phone** (the app's phone pad). A question card drawn inside Terraria is the next step.
 
+**Settings inside Terraria:** Settings → Mod Configuration → Game Learning shows the app's main settings:
+
+- the template;
+- when questions come (death, bed, new biome, boss, every N minutes, the wait between death questions, warm-up);
+- hints, time to answer, the daily goal and NPC facts;
+- rewards (silver coins per right answer, the companion's powers, the knowledge bonus);
+- answer sounds and high contrast.
+
+The page fills itself from the app, and a saved change goes to the app, which applies it a moment later (to Terraria's own settings when the app has them). If a parent PIN locks the settings, or the app is not running, nothing changes and a chat line says why. The full list of settings stays in the app.
+
 **Arabic:** Terraria's font has no Arabic letters, so Arabic text is never printed in the chat (it would show as boxes); the line points to the overlay, where Arabic works.
 
 ## Install (players)
@@ -39,7 +49,7 @@ Rewards that arrive while you are dead (death questions are answered during the 
 
 1. Start tModLoader once, until the main menu. It creates `Documents\My Games\Terraria\tModLoader\ModSources` (also when Documents is in OneDrive) and downloads its own .NET runtime.
 2. `pnpm terraria:link` links `integrations/terraria/GameLearning` into ModSources (a junction, no admin rights).
-3. In tModLoader: **Workshop → Develop Mods → Game Learning → Build + Reload**. Without opening the game: `"<tModLoader folder>\dotnet\dotnet.exe" tModLoader.dll -server -build "<ModSources>\GameLearning"` (run in the tModLoader folder) writes `Mods\GameLearning.tmod` and enables it.
+3. In tModLoader: **Workshop → Develop Mods → Game Learning → Build + Reload**. Without opening the game: `"<tModLoader folder>\dotnet\dotnet.exe" tModLoader.dll -server -build "<ModSources>\GameLearning"` (run in the tModLoader folder) writes `Mods\GameLearning.tmod` and enables it. (That build prints "Image loading failed" for `icon_small.png`: without a screen it cannot convert the picture, so it packs the PNG as it is. Build + Reload in the game converts it.)
 4. Start the Game Learning app, enter a world, die: a question appears on the overlay.
 
 Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
@@ -59,4 +69,3 @@ Tests of the parts that need no game: `dotnet test integrations/terraria/tests`.
 - Build and play-test in the real game (first time: check the API names compile against the installed tModLoader).
 - A question card drawn inside Terraria (works in full screen and with a controller).
 - The Nurse heals for free after a right answer; boss summons ask first (Hardcore).
-- Settings menu inside the game (Mod Configuration), like the Hollow Knight mod's.

@@ -23,9 +23,26 @@ public sealed class HubSystem : ModSystem
         if (Main.dedServ) return;
         Hub = new HubConnection(message => Mod.Logger.Info(message), Mod.Version.ToString());
         Hub.Start();
+        // Every tick, also at the main menu (where the settings page is usually opened).
+        Main.OnTickForThirdPartySoftwareOnly += SyncSettings;
     }
 
-    public override void Unload() => Hub = null;
+    public override void Unload()
+    {
+        Main.OnTickForThirdPartySoftwareOnly -= SyncSettings;
+        Hub = null;
+    }
+
+    private static int _settingsSeen;
+
+    /// <summary>New settings from the app fill the settings page (Mod Configuration).</summary>
+    private static void SyncSettings()
+    {
+        var hub = Hub;
+        if (hub?.Settings is not { } app || hub.SettingsVersion == _settingsSeen) return;
+        _settingsSeen = hub.SettingsVersion;
+        ModContent.GetInstance<LearningConfig>()?.FromApp(app);
+    }
 
     public override void OnWorldLoad() => Bosses.Reset();
 

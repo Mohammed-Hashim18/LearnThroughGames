@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using GameLearning.Core;
 using Newtonsoft.Json.Linq;
@@ -218,5 +219,78 @@ public class HeldEffectTests
         var (_, giveUp) = held.Step(new PendingEffect[0], alive: false, now: 11);
         Assert.Equal(new[] { "a" }, giveUp.Select(e => e.Id));
         Assert.Equal(new[] { "b" }, held.Clear().Select(e => e.Id));
+    }
+}
+
+public class SettingsSyncTests
+{
+    private static JObject App() => new()
+    {
+        ["preset"] = "gentle",
+        ["askOnDeath"] = true,
+        ["askEveryMinutes"] = 0,
+        ["currencyReward"] = 50,
+        ["npcFacts"] = "sometimes",
+    };
+
+    private static Dictionary<string, JToken> Page(JObject shown, params (string Key, JToken Value)[] edits)
+    {
+        var page = shown.Properties().ToDictionary(p => p.Name, p => p.Value);
+        foreach (var (key, value) in edits) page[key] = value;
+        return page;
+    }
+
+    [Fact]
+    public void Only_the_settings_the_player_changed_are_sent()
+    {
+        var shown = App();
+        var changes = SettingsSync.Changes(shown, locked: false, Page(shown, ("askOnDeath", false), ("currencyReward", 100)));
+        Assert.Equal("askOnDeath=False,currencyReward=100", string.Join(",", changes.Select(c => $"{c.Key}={c.Value}")));
+    }
+
+    [Fact]
+    public void The_template_goes_first_so_the_other_changes_apply_on_top_of_it()
+    {
+        var shown = App();
+        var changes = SettingsSync.Changes(shown, false, Page(shown, ("askOnDeath", false), ("preset", "exam")));
+        Assert.Equal(new[] { "preset", "askOnDeath" }, changes.Select(c => c.Key));
+    }
+
+    [Fact]
+    public void Nothing_is_sent_before_the_app_values_arrive_or_when_locked()
+    {
+        var page = Page(App(), ("askOnDeath", false));
+        Assert.Empty(SettingsSync.Changes(null, false, page));
+        Assert.Empty(SettingsSync.Changes(App(), locked: true, page));
+    }
+
+    [Fact]
+    public void Numbers_compare_by_value()
+    {
+        Assert.True(SettingsSync.Same(5, 5.0));
+        Assert.False(SettingsSync.Same(5, 6));
+        Assert.Empty(SettingsSync.Changes(App(), false, Page(App(), ("currencyReward", 50.0))));
+    }
+
+    [Fact]
+    public void App_values_the_page_cannot_show_are_clamped_or_fall_back()
+    {
+        var app = new JObject { ["askEveryMinutes"] = 120, ["preset"] = "my-own-template", ["hints"] = "x" };
+        Assert.Equal(60, SettingsSync.Int(app, "askEveryMinutes", 0, 0, 60));
+        Assert.Equal(2, SettingsSync.Int(app, "hints", 2, 0, 3));
+        Assert.Equal("gentle", SettingsSync.Choice(app, "preset", SettingsSync.Presets, "gentle"));
+        Assert.True(SettingsSync.Bool(app, "missing", true));
+    }
+
+    [Fact]
+    public void Settings_from_the_app_are_kept_and_counted()
+    {
+        var hub = new HubConnection(_ => { }, "0");
+        Assert.Null(hub.Settings);
+        hub.Route(new JObject { ["type"] = "settings", ["values"] = App(), ["locked"] = true });
+        Assert.Equal(1, hub.SettingsVersion);
+        Assert.True(hub.SettingsLocked);
+        Assert.Equal(50, (int)hub.Settings!["currencyReward"]!);
+        Assert.True((bool?)HubConnection.Hello("t", "0")["capabilities"]?["settingsMenu"]);
     }
 }
