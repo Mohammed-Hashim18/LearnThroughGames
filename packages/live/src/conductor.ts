@@ -340,7 +340,7 @@ export class LiveConductor {
       lines.push('The player answers true or false.');
     } else if (view.kind === 'ordering') {
       lines.push(
-        `Items to put in order (read them briefly; the player says the order, or uses the buttons): ${view.items.join('; ')}`,
+        `Items to put in order, shuffled (read them briefly in exactly this order, never in the right order, which would give the answer away; the player says the order, or uses the buttons): ${view.items.join('; ')}`,
         'When they have said the whole order, submit it with submit_answer "order". If they give only part, ask for the rest.',
       );
     } else if (view.kind === 'matching') {
