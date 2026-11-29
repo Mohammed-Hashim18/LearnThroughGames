@@ -1,0 +1,146 @@
+[
+  {
+    "id": "u1-l1-q01",
+    "factIds": [
+      "u1-l1-f01"
+    ],
+    "prompt": "الشمس نجم.",
+    "explanation": "نعم! الشمس نجم، وهي أقرب نجم إلينا.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q02",
+    "factIds": [
+      "u1-l1-f02"
+    ],
+    "prompt": "كم عدد الكواكب التي تدور حول الشمس؟",
+    "explanation": "تدور ثمانية كواكب حول الشمس.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "ستة",
+      "ثمانية",
+      "عشرة",
+      "اثنا عشر"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q03",
+    "factIds": [
+      "u1-l1-f03"
+    ],
+    "prompt": "ما هو الكوكب الثالث من حيث البعد عن الشمس؟",
+    "explanation": "الأرض، كوكبنا، هي ثالث كوكب من حيث البعد عن الشمس.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "المريخ",
+      "الزهرة",
+      "الأرض",
+      "المشتري"
+    ],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l1-q04",
+    "factIds": [
+      "u1-l1-f04"
+    ],
+    "prompt": "ما هو أكبر كوكب؟",
+    "explanation": "المشتري هو أكبر كوكب.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "المشتري",
+      "الأرض",
+      "عطارد",
+      "المريخ"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l1-q05",
+    "factIds": [
+      "u1-l1-f05"
+    ],
+    "prompt": "يدور القمر حول الشمس، وليس حول الأرض.",
+    "explanation": "يدور القمر حول الأرض.",
+    "difficulty": 2,
+    "type": "true-false",
+    "answer": false
+  },
+  {
+    "id": "u1-l1-q06",
+    "factIds": [
+      "u1-l1-f06"
+    ],
+    "prompt": "ما هو أقرب كوكب إلى الشمس؟",
+    "explanation": "عطارد هو أقرب كوكب إلى الشمس.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "عطارد",
+      "نبتون",
+      "الأرض"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l1-q07",
+    "type": "typed",
+    "factIds": [
+      "u1-l1-f04"
+    ],
+    "prompt": "ما هو أكبر كوكب؟ اكتب اسمه.",
+    "answers": [
+      "المشتري"
+    ],
+    "explanation": "المشتري هو أكبر كوكب.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l1-q08",
+    "type": "ordering",
+    "factIds": [
+      "u1-l1-f03",
+      "u1-l1-f06"
+    ],
+    "prompt": "رتّب هذه الكواكب، بدءاً من الأقرب إلى الشمس.",
+    "items": [
+      "عطارد",
+      "الأرض",
+      "المشتري"
+    ],
+    "explanation": "عطارد هو الأقرب، والأرض هي الثالثة، والمشتري أبعد منهما.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l1-q09",
+    "type": "matching",
+    "factIds": [
+      "u1-l1-f01",
+      "u1-l1-f04",
+      "u1-l1-f05"
+    ],
+    "prompt": "صِل كل عنصر بما يصفه.",
+    "pairs": [
+      {
+        "left": "الشمس",
+        "right": "نجم"
+      },
+      {
+        "left": "المشتري",
+        "right": "أكبر كوكب"
+      },
+      {
+        "left": "القمر",
+        "right": "يدور حول الأرض"
+      }
+    ],
+    "explanation": "الشمس نجم، والمشتري هو أكبر كوكب، والقمر يدور حول الأرض.",
+    "difficulty": 2
+  }
+]

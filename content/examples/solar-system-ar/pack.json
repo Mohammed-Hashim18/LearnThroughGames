@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "id": "example-solar-system-ar",
+  "title": "مثال: المجموعة الشمسية",
+  "language": "ar",
+  "subject": "science",
+  "audience": { "grade": 4, "ageRange": "9-10" },
+  "source": { "title": "أُعدّ هذا الملف كنموذج تجريبي للمشروع", "pageOffset": 0 },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "مجموعتنا الشمسية",
+      "lessons": [{ "id": "u1-l1", "title": "الشمس وكواكبها", "pages": [1, 1] }]
+    }
+  ]
+}
