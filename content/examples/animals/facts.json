@@ -1,0 +1,10 @@
+[
+  { "id": "u1-l1-f01", "unitId": "u1", "lessonId": "u1-l1", "statement": "Mammals feed their babies with milk.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f02", "unitId": "u1", "lessonId": "u1-l1", "statement": "Fish breathe with gills, which take oxygen from the water.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f03", "unitId": "u1", "lessonId": "u1-l1", "statement": "Birds are the only animals with feathers.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f04", "unitId": "u1", "lessonId": "u1-l1", "statement": "Insects have six legs and three body parts: head, thorax and abdomen.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f05", "unitId": "u1", "lessonId": "u1-l1", "statement": "Frogs are amphibians: young tadpoles live in water, and adult frogs can live on land.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f06", "unitId": "u1", "lessonId": "u1-l1", "statement": "Reptiles, such as lizards and snakes, have dry skin covered in scales.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f07", "unitId": "u1", "lessonId": "u1-l1", "statement": "Herbivores eat only plants; carnivores eat other animals.", "kind": "definition", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f08", "unitId": "u1", "lessonId": "u1-l1", "statement": "Whales are mammals: they breathe air through a blowhole.", "kind": "fact", "pages": [1], "importance": "supporting" }
+]
