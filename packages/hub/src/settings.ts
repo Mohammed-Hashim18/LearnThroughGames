@@ -195,6 +195,11 @@ export const Settings = z.object({
    * usual moments). Talking is quicker than the card, so it can ask more often.
    */
   liveVoiceAskEveryMinutes: z.number().min(0).max(60).default(4),
+  /**
+   * The companion may give a bonus reward for effort (a great explanation, trying again); the
+   * hub limits it to 3 in 10 minutes and the game's usual rewards.
+   */
+  liveVoiceBonus: z.boolean().default(true),
   /** Which Arabic it speaks: "any" (its choice), standard, Gulf, Yemeni, Egyptian or Levantine. */
   liveVoiceDialect: z
     .enum(['any', 'msa', 'gulf', 'yemeni', 'egyptian', 'levantine'])

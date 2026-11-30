@@ -301,7 +301,8 @@
       "liveVoiceLanguageOnly": "Only the pack's language (Arabic pack: it speaks and takes answers only in Arabic)",
       "liveVoiceTopics": "What it may talk about",
       "liveVoiceCard": "The question card while it asks out loud",
-      "liveVoiceAskEveryMinutes": "With live voice: a question every N minutes of play (0 = only the usual moments)"
+      "liveVoiceAskEveryMinutes": "With live voice: a question every N minutes of play (0 = only the usual moments)",
+      "liveVoiceBonus": "The companion may give a bonus for effort (a great explanation, trying again; at most 3 in 10 minutes)"
     },
     "groups": {
       "play": "How to play",

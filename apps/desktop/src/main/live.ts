@@ -40,6 +40,7 @@ export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfi
     dialect: settings.liveVoiceDialect,
     languageOnly: settings.liveVoiceLanguageOnly,
     voiceOnly: settings.liveVoiceCard === 'voice-only',
+    bonus: settings.liveVoiceBonus,
     topics: settings.liveVoiceTopics,
     model: settings.liveVoiceModel,
     hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),

@@ -84,6 +84,7 @@ const bridge: OverlayBridge & {
   liveMemory: () => ipcRenderer.invoke(IPC.liveMemory),
   saveLiveMemory: (data) => ipcRenderer.send(IPC.saveLiveMemory, data),
   request: (what, prompt) => ipcRenderer.send(IPC.request, what, prompt),
+  bonus: (size, reason) => ipcRenderer.send(IPC.bonus, size, reason),
   companionVoice: (voice) => ipcRenderer.send(IPC.companionVoice, voice),
   chainStart: (systemInstruction, language) =>
     ipcRenderer.invoke(IPC.chainStart, systemInstruction, language),

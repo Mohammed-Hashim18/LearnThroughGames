@@ -611,6 +611,7 @@ const LIVE_OFF: LiveConfig = {
   dialect: 'any',
   languageOnly: true,
   voiceOnly: false,
+  bonus: false,
   topics: 'school',
   model: '',
   hotkey: '',

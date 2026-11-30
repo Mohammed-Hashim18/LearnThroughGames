@@ -429,6 +429,13 @@ export class Hub {
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
     if (data.type === 'request') return engine.handleRequest(data.what, data.prompt);
+    if (data.type === 'companion.bonus') {
+      const out = engine.handleCompanionBonus(data.size);
+      this.#log(
+        `hub: companion bonus (${data.size}) ${out.length > 0 ? 'given' : 'not given (limit, open question or no reward)'}: ${data.reason}`,
+      );
+      return out;
+    }
     if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
     if (data.type === 'hint.request') return engine.handleHintRequest(data.challengeId);
     return engine.handleDismiss(data.challengeId);

@@ -518,6 +518,33 @@ describe('LiveConductor voice menu', () => {
     });
   });
 
+  it('gives a bonus through the hub, not during an open question, and says so when off', async () => {
+    const given: string[] = [];
+    const { conductor, links } = setup({
+      bonus: (size, reason) => given.push(`${size}:${reason}`),
+    });
+    conductor.talk();
+    await flush();
+    links[0]?.events.onToolCall?.({
+      id: 'b1',
+      name: 'give_bonus',
+      args: { size: 'big', reason: 'explained it well' },
+    });
+    expect(given).toEqual(['big:explained it well']);
+    conductor.hub(challenge());
+    links[0]?.events.onToolCall?.({ id: 'b2', name: 'give_bonus', args: { size: 'small' } });
+    expect(given).toHaveLength(1);
+    expect(links[0]?.results[1]?.response).toMatchObject({
+      error: expect.stringContaining('open question'),
+    });
+
+    const off = setup();
+    off.conductor.talk();
+    await flush();
+    off.links[0]?.events.onToolCall?.({ id: 'b3', name: 'give_bonus', args: { size: 'small' } });
+    expect(off.links[0]?.results[0]?.response).toMatchObject({ error: 'Bonuses are off.' });
+  });
+
   it('re-teaches the last lesson, or asks for a new one and teaches it even with bench lessons off', async () => {
     const asked: string[] = [];
     const { conductor, links } = setup({

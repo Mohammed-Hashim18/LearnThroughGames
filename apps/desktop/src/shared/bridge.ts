@@ -39,6 +39,8 @@ export interface OverlayBridge {
   saveLiveMemory(data: MemoryData): void;
   /** Ask the hub for a question or a lesson now ("quiz me", "teach me something"). */
   request(what: 'question' | 'lesson', prompt?: string): void;
+  /** Live voice: the companion gives a bonus for effort (the hub decides). */
+  bonus(size: 'small' | 'big', reason: string): void;
   /** Live voice: the companion talks, or the microphone is open for it (games show it). */
   companionVoice(voice: { speaking: boolean; listening: boolean }): void;
   /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
@@ -75,6 +77,8 @@ export interface LiveConfig {
   languageOnly: boolean;
   /** Hide the question card while the companion asks it out loud. */
   voiceOnly: boolean;
+  /** The companion may give bonus rewards for effort (the hub limits them). */
+  bonus: boolean;
   /** What it may talk about. */
   topics: LiveTopics;
   model: string;
@@ -161,6 +165,7 @@ export const IPC = {
   liveMemory: 'gl:live-memory',
   saveLiveMemory: 'gl:live-memory:save',
   request: 'gl:request',
+  bonus: 'gl:bonus',
   companionVoice: 'gl:companion-voice',
   chainStart: 'gl:live-chain-start',
   chainStep: 'gl:live-chain-step',

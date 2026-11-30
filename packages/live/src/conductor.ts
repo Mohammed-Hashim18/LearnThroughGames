@@ -48,6 +48,8 @@ export interface ConductorOptions {
   lookUp?(topic: string): Promise<Snippet[]>;
   /** Ask the hub for a question or a lesson now (quiz_me, teach_me). */
   request?(what: 'question' | 'lesson', prompt?: string): void;
+  /** Ask the hub for a bonus (give_bonus); without it, the tool says it cannot. */
+  bonus?(size: 'small' | 'big', reason: string): void;
   /** What it remembers between sessions (the remember tool, earlier mistakes). */
   memory?: CompanionMemory;
   /** Teach bench lessons out loud (a short spoken lesson, then the question). */
@@ -478,6 +480,25 @@ export class LiveConductor {
     }
     if (call.name === TOOL.retryMistake) {
       this.#retryMistake(call);
+      return;
+    }
+    if (call.name === TOOL.giveBonus) {
+      const size = call.args.size === 'big' ? 'big' : 'small';
+      const reason = typeof call.args.reason === 'string' ? call.args.reason.slice(0, 200) : '';
+      if (!this.#o.bonus) {
+        this.#reply(fail(call, 'Bonuses are off.'));
+        return;
+      }
+      if (this.#question) {
+        this.#reply(fail(call, 'Not during an open question: the game rewards the answer itself.'));
+        return;
+      }
+      this.#o.bonus(size, reason);
+      this.#reply({
+        id: call.id,
+        name: call.name,
+        response: { ok: true, note: 'Sent; the game gives it unless the limit is reached.' },
+      });
       return;
     }
     if (call.name === TOOL.quizMe) {

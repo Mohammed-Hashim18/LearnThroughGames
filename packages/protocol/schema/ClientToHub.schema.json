@@ -127,6 +127,25 @@
       "properties": {
         "type": {
           "type": "string",
+          "const": "companion.bonus"
+        },
+        "size": {
+          "type": "string",
+          "enum": ["small", "big"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["type", "size", "reason"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
           "const": "companion.voice"
         },
         "speaking": {

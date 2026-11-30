@@ -29,6 +29,8 @@ import type { ChatSource } from './twitch-chat.ts';
 export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   /** Folder of the content pack to study. */
   packDir: string;
+  /** Live voice: the companion may give bonuses for effort (at most 3 in 10 minutes). */
+  companionBonus?: boolean;
   /** Seconds between two death questions. */
   cooldownSeconds?: number;
   /** Which moments ask a question (default: deaths and benches). */
@@ -110,6 +112,7 @@ export async function createHub(options: CreateHubOptions) {
   const audioUrl = (id: string) => hub.audioUrl(id);
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
+    ...(options.companionBonus ? { companionBonus: { max: 3, perMinutes: 10 } } : {}),
     questions,
     lessons,
     facts,
