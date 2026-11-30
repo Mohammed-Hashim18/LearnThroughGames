@@ -154,6 +154,8 @@ function switchLanguage(language: 'ar' | 'en', packDirNow: string) {
 if (!app.requestSingleInstanceLock()) app.quit();
 // The overlay loads speech models from glvoice:// (see voice-models.ts); registered before ready.
 registerVoiceScheme();
+// Lets speech recognition use several CPU threads when there is no usable graphics card.
+app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
 app.on('second-instance', (_event, argv) => {
   const file = packFileArg(argv);
@@ -1153,6 +1155,10 @@ function voiceConfigOf(settings: Settings): VoiceConfig {
     model: settings.voiceModel,
     hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
     testSeam: process.env.GL_VOICE_TEST === '1',
+    device:
+      process.env.GL_VOICE_DEVICE === 'webgpu' || process.env.GL_VOICE_DEVICE === 'wasm'
+        ? process.env.GL_VOICE_DEVICE
+        : 'auto',
   };
 }
 
@@ -1349,6 +1355,10 @@ app.whenReady().then(async () => {
   voiceSettings = settings;
   const overlay = createOverlay();
   limitMicrophone(overlay);
+  // Voice answers report what was heard and how long it took (no audio, only these lines).
+  overlay.webContents.on('console-message', (event) => {
+    if (event.message.startsWith('voice: ')) log(event.message);
+  });
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
     // Live voice falls back to voice answers on this PC when it cannot be reached.

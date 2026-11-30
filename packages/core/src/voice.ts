@@ -1,5 +1,5 @@
 import type { Answer, ChallengeView } from '@game-learning/protocol';
-import { normalizeText, textMatches } from './grading.ts';
+import { levenshtein, normalizeText, textMatches } from './grading.ts';
 
 /**
  * Voice answers: turns what the player said (a speech-recognition transcript, Arabic or
@@ -360,7 +360,77 @@ function matchChoice(text: string, choices: string[], removed: readonly number[]
   );
   if (longest.length === 1) return pick(longest[0] as number, 'text');
   if (longest.length > 1) return { ok: false, reason: 'ambiguous' };
+
+  // 6. Close enough, and clearly closer than any other choice: speech recognisers mishear
+  // ("Jupyter", "الحيطان" for "الحيتان"), so the nearest choice is taken when it stands out.
+  const nearest = closestChoice(forms, choiceForms, available);
+  if (nearest !== undefined) return pick(nearest, 'text');
   return { ok: false, reason: 'no-match' };
+}
+
+/** How sure a near miss must be (0..1), and how far ahead of the next choice. */
+const NEAR_ENOUGH = 0.6;
+const CLEAR_LEAD = 0.2;
+
+/**
+ * Letters speech recognisers swap for one another, written as one: Arabic letters that sound
+ * alike (ت ط, د ض ذ ظ, س ص ث, ه ح, ء ع ا, ق ك) and English spellings (ph f, ck k, y i…).
+ */
+function soundForm(text: string): string {
+  return text
+    .replace(/ph/g, 'f')
+    .replace(/ck/g, 'k')
+    .replace(/c(?=[eiy])/g, 's')
+    .replace(/[cq]/g, 'k')
+    .replace(/y/g, 'i')
+    .replace(/z/g, 's')
+    .replace(/(.)\1+/g, '$1')
+    .replace(/ط/g, 'ت')
+    .replace(/[ضذظ]/g, 'د')
+    .replace(/[صث]/g, 'س')
+    .replace(/ح/g, 'ه')
+    .replace(/[ءعؤئ]/g, 'ا')
+    .replace(/ق/g, 'ك');
+}
+
+function similarity(a: string, b: string): number {
+  const longest = Math.max(a.length, b.length);
+  return longest === 0 ? 0 : 1 - levenshtein(a, b) / longest;
+}
+
+/** Best likeness of a choice to any run of words in what was said (about the choice's size). */
+function likeness(said: string, choice: string): number {
+  const words = said.split(' ').filter(Boolean);
+  const size = choice.split(' ').length;
+  let best = 0;
+  for (let n = Math.max(1, size - 1); n <= size + 1; n++) {
+    for (let i = 0; i + n <= words.length; i++) {
+      const part = words.slice(i, i + n).join(' ');
+      best = Math.max(
+        best,
+        similarity(part, choice),
+        similarity(soundForm(part), soundForm(choice)),
+      );
+    }
+  }
+  return best;
+}
+
+function closestChoice(
+  forms: string[],
+  choiceForms: string[],
+  available: number[],
+): number | undefined {
+  const scored = available
+    .map((i) => ({
+      i,
+      score: Math.max(...forms.map((f) => likeness(f, choiceForms[i] as string))),
+    }))
+    .sort((a, b) => b.score - a.score);
+  const [first, second] = scored;
+  if (!first || first.score < NEAR_ENOUGH) return undefined;
+  if (second && first.score - second.score < CLEAR_LEAD) return undefined;
+  return first.i;
 }
 
 // ─── True / false ─────────────────────────────────────────────────────────────

@@ -102,6 +102,8 @@ export interface VoiceConfig {
   hotkey: string;
   /** Tests only (GL_VOICE_TEST=1): window.glVoiceTest can stand in for the microphone. */
   testSeam: boolean;
+  /** Where speech is recognised: auto (graphics card if possible), or forced (GL_VOICE_DEVICE). */
+  device: 'auto' | 'webgpu' | 'wasm';
 }
 
 /** A speech model file being downloaded (the first time only). */

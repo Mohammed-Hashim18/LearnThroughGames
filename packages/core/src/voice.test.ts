@@ -273,3 +273,43 @@ describe('spokenPosition', () => {
     expect(spokenPosition('to be or not')).toBeUndefined();
   });
 });
+
+describe('near misses of the speech recogniser', () => {
+  it.each([
+    ['Jupyter', 1],
+    ['Joopiter', 1],
+    ['I think its Venos', 2],
+    ['mercurry', 3],
+  ])('English: %j → %i', (said, index) => {
+    expect(choiceOf(said, planets)).toBe(index);
+  });
+
+  const animals: ChallengeView = {
+    kind: 'multiple-choice',
+    prompt: 'أي هذه الحيوانات من الثدييات؟',
+    choices: ['الحيتان', 'القرش', 'السلمون', 'الأخطبوط'],
+  };
+  it.each([
+    ['الحيطان', 0], // ت heard as ط
+    ['الهيتان', 0], // ح heard as ه
+    ['الجواب هو الكرش', 1], // ق heard as ك
+    ['اخطبوت', 3],
+  ])('Arabic: %j → %i', (said, index) => {
+    expect(choiceOf(said, animals)).toBe(index);
+  });
+
+  it('still refuses when two choices are about as close, or nothing is close', () => {
+    const close: ChallengeView = {
+      kind: 'multiple-choice',
+      prompt: 'Which?',
+      choices: ['cat', 'car', 'dog', 'sun'],
+    };
+    expect(choiceOf('cap', close)).toMatchObject({ ok: false });
+    expect(choiceOf('Saturn', planets)).toMatchObject({ ok: false });
+    expect(choiceOf('banana', planets)).toMatchObject({ ok: false });
+  });
+
+  it('never guesses a choice a hint took away', () => {
+    expect(choiceOf('Jupyter', planets, [1])).toMatchObject({ ok: false });
+  });
+});

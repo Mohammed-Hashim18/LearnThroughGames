@@ -2,7 +2,8 @@ import { canAnswerByVoice, matchSpokenAnswer } from '@game-learning/core/voice';
 import type { Answer, ChallengeMessage } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { VoiceConfig, VoiceDownload } from '../../../shared/bridge.ts';
-import { Recognizer, recordSpeech } from './recognizer.ts';
+import { hush, unhush } from './quiet.ts';
+import { audioGraph, Recognizer, recordSpeech } from './recognizer.ts';
 
 /** The question voice answers go to, with the choices a hint removed. */
 export interface VoiceTarget {
@@ -38,6 +39,7 @@ declare global {
       say(transcript: string): void;
       transcribe(samples: number[], language: string): Promise<{ text: string; ms: number }>;
       warm(): Promise<number>;
+      device(): string | undefined;
     };
   }
 }
@@ -63,14 +65,15 @@ export function useVoice(
   // first answer is quick (the first time, this downloads the model once).
   useEffect(() => {
     if (!config.enabled) return;
-    const next = new Recognizer(config.model);
+    const next = new Recognizer(config.model, config.device);
     recognizer.current = next;
     if (!config.testSeam) next.warm().catch(() => {});
+    audioGraph().catch(() => {});
     return () => {
       next.dispose();
       if (recognizer.current === next) recognizer.current = undefined;
     };
-  }, [config.enabled, config.model, config.testSeam]);
+  }, [config.enabled, config.model, config.device, config.testSeam]);
 
   useEffect(
     () =>
@@ -88,18 +91,19 @@ export function useVoice(
     window.glVoiceTest = {
       say: (transcript) => fakeTranscripts.current.push(transcript),
       transcribe: (samples, language) => {
-        recognizer.current ??= new Recognizer(config.model);
+        recognizer.current ??= new Recognizer(config.model, config.device);
         return recognizer.current.transcribe(Float32Array.from(samples), language);
       },
       warm: () => {
-        recognizer.current ??= new Recognizer(config.model);
+        recognizer.current ??= new Recognizer(config.model, config.device);
         return recognizer.current.warm();
       },
+      device: () => recognizer.current?.device,
     };
     return () => {
       delete window.glVoiceTest;
     };
-  }, [config.testSeam, config.model]);
+  }, [config.testSeam, config.model, config.device]);
 
   // Results go away after a while.
   useEffect(() => {
@@ -123,18 +127,49 @@ export function useVoice(
         if (!engine) return;
         if (!engine.ready) setState((s) => ({ ...s, phase: 'loading', language }));
         await engine.warm();
+        // The question being read aloud stops first: the microphone must hear only the player.
+        await hush();
+        const pressed = performance.now();
         setState((s) => ({ ...s, phase: 'listening', heard: undefined, language }));
-        const take = recordSpeech();
+        // Head start: at the first short pause, recognition starts on what was said so far.
+        // If the player says nothing more, that result is the answer, so most of the
+        // recognising is done while the app waits to be sure they finished.
+        let early: { at: number; text: Promise<string> } | undefined;
+        const take = recordSpeech({
+          onPause: (soFar) => {
+            if (early && early.at === take.lastSpeech()) return;
+            const previous = early?.text;
+            const at = take.lastSpeech();
+            // One recognition at a time: a newer pause waits for the one before.
+            const text = Promise.resolve(previous)
+              .then(() => engine.transcribe(soFar, language))
+              .then((r) => r.text);
+            text.catch(() => {});
+            early = { at, text };
+          },
+        });
         recording.current = take;
         const { samples, speech } = await take.done.finally(() => {
           recording.current = undefined;
         });
+        const ended = performance.now();
         if (!speech) {
           setState((s) => ({ ...s, phase: 'missed', heard: undefined }));
           return;
         }
         setState((s) => ({ ...s, phase: 'thinking' }));
-        transcript = (await engine.transcribe(samples, language)).text;
+        const head = early as { at: number; text: Promise<string> } | undefined;
+        if (head && head.at === take.lastSpeech()) transcript = await head.text;
+        else {
+          await head?.text.catch(() => {});
+          transcript = (await engine.transcribe(samples, language)).text;
+        }
+        const ms = (t: number) => Math.round(t);
+        console.info(
+          `voice: heard "${transcript}" (${(samples.length / 16_000).toFixed(1)} s of audio; ` +
+            `recording ${ms(ended - pressed)} ms, then recognised in ${ms(performance.now() - ended)} ms, ` +
+            `${engine.device ?? '?'})`,
+        );
       }
       // The question may have been answered another way meanwhile.
       if (target.current?.challenge.id !== question.challenge.id) {
@@ -155,6 +190,7 @@ export function useVoice(
       console.warn('voice answer failed', error);
       setState((s) => ({ ...s, phase: 'error', language }));
     } finally {
+      unhush();
       busy.current = false;
     }
   }, [config.enabled, target, send]);

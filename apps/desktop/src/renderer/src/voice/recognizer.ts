@@ -1,4 +1,5 @@
-import type { WorkerReply, WorkerRequest } from './whisper.worker.ts';
+import micTapUrl from './mic.worklet.ts?worker&url';
+import type { VoiceDevice, WorkerReply, WorkerRequest } from './whisper.worker.ts';
 
 /** Hugging Face repositories of the speech models (the main process allows only these). */
 const MODELS = {
@@ -18,7 +19,13 @@ export class Recognizer {
   private waiting = new Map<number, (reply: WorkerReply) => void>();
   private loading: Promise<number> | undefined;
 
-  constructor(private model: VoiceModel) {}
+  /** Where the model ended up running (after warm()). */
+  device: VoiceDevice | undefined;
+
+  constructor(
+    private model: VoiceModel,
+    private wantedDevice: VoiceDevice | 'auto' = 'auto',
+  ) {}
 
   private start(): Worker {
     if (!this.worker) {
@@ -44,8 +51,14 @@ export class Recognizer {
 
   /** Loads the model (downloading it the first time). Resolves with the time it took, in ms. */
   warm(): Promise<number> {
-    this.loading ??= this.ask({ type: 'load', model: MODELS[this.model] }, 0).then((reply) => {
-      if (reply.type === 'loaded') return reply.ms;
+    this.loading ??= this.ask(
+      { type: 'load', model: MODELS[this.model], device: this.wantedDevice },
+      0,
+    ).then((reply) => {
+      if (reply.type === 'loaded') {
+        this.device = reply.device;
+        return reply.ms;
+      }
       this.loading = undefined;
       throw new Error(reply.type === 'error' ? reply.message : 'could not load the model');
     });
@@ -87,67 +100,132 @@ export interface Recording {
   speech: boolean;
 }
 
+export interface RecordOptions {
+  maxMs?: number;
+  waitMs?: number;
+  /** Silence after speech that ends the recording. */
+  silenceMs?: number;
+  /** A shorter pause after speech: `onPause` gets everything so far (to try an early answer). */
+  pauseMs?: number;
+  onPause?: (samples: Float32Array) => void;
+}
+
+let graph: Promise<AudioContext> | undefined;
+
+/**
+ * One 16 kHz audio context with the microphone tap loaded, made once and kept (suspended
+ * between answers). The audio graph resamples the microphone to 16 kHz, what Whisper hears.
+ */
+export function audioGraph(): Promise<AudioContext> {
+  graph ??= (async () => {
+    const context = new AudioContext({ sampleRate: SAMPLE_RATE });
+    await context.audioWorklet.addModule(micTapUrl);
+    await context.suspend();
+    return context;
+  })();
+  graph.catch(() => {
+    graph = undefined;
+  });
+  return graph;
+}
+
+/** Loudness above which the microphone hears speech, not room noise. */
+const SPEECH_LEVEL = 0.02;
+
 /**
  * Records from the microphone until the player stops talking (a short silence after speech),
- * after `maxMs`, after `waitMs` without speech, or when `stop` is called. 16 kHz mono.
+ * after `maxMs`, after `waitMs` without speech, or when `stop` is called. Raw 16 kHz mono
+ * samples straight from the audio graph (no encoding), so nothing waits on a file.
  */
-export function recordSpeech(
-  options: { maxMs?: number; waitMs?: number; silenceMs?: number } = {},
-): { done: Promise<Recording>; stop: () => void } {
-  const { maxMs = 8_000, waitMs = 5_000, silenceMs = 900 } = options;
+export function recordSpeech(options: RecordOptions = {}): {
+  done: Promise<Recording>;
+  stop: () => void;
+  /** When speech was last heard (performance.now()), 0 before any. */
+  lastSpeech: () => number;
+} {
+  const { maxMs = 8_000, waitMs = 5_000, silenceMs = 700, pauseMs = 250, onPause } = options;
   let stopNow = () => {};
+  let stopped = false;
+  let lastLoud = 0;
+  const stop = () => {
+    stopped = true;
+    stopNow();
+  };
   const done = (async (): Promise<Recording> => {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-    });
-    const context = new AudioContext();
+    // The audio graph is ready before the microphone opens, so the first word is not lost.
+    const [context, stream] = await Promise.all([
+      audioGraph(),
+      navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          // Whisper copes with noise itself; Chromium's noise suppression can cut soft words.
+          noiseSuppression: false,
+        },
+      }),
+    ]);
+    await context.resume();
     try {
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 1024;
-      context.createMediaStreamSource(stream).connect(analyser);
-      const recorder = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (e) => chunks.push(e.data);
-      const stopped = new Promise<void>((resolve) => {
-        recorder.onstop = () => resolve();
-      });
-      recorder.start();
-
+      const source = context.createMediaStreamSource(stream);
+      const tap = new AudioWorkletNode(context, 'gl-mic-tap');
+      const chunks: Float32Array[] = [];
+      let length = 0;
       let speech = false;
-      const level = new Float32Array(analyser.fftSize);
+      let pausedAt = -1;
+      // Speech is judged on ~64 ms windows (the audio thread sends 8 ms blocks).
+      let windowLength = 0;
+      let windowSum = 0;
       const started = performance.now();
-      let lastLoud = started;
+      const all = () => {
+        const out = new Float32Array(length);
+        let at = 0;
+        for (const c of chunks) {
+          out.set(c, at);
+          at += c.length;
+        }
+        return out;
+      };
       await new Promise<void>((resolve) => {
-        const timer = setInterval(() => {
-          analyser.getFloatTimeDomainData(level);
-          let sum = 0;
-          for (const v of level) sum += v * v;
+        stopNow = resolve;
+        if (stopped) resolve();
+        tap.port.onmessage = (event: MessageEvent<Float32Array>) => {
+          const block = event.data;
+          chunks.push(block);
+          length += block.length;
+          for (const v of block) windowSum += v * v;
+          windowLength += block.length;
+          if (windowLength < 1024) return;
+          const loud = Math.sqrt(windowSum / windowLength) > SPEECH_LEVEL;
+          windowLength = 0;
+          windowSum = 0;
           const now = performance.now();
-          if (Math.sqrt(sum / level.length) > 0.02) {
+          if (loud) {
             speech = true;
             lastLoud = now;
           }
-          const finished =
+          const quiet = now - lastLoud;
+          if (speech && onPause && quiet >= pauseMs && pausedAt !== lastLoud) {
+            pausedAt = lastLoud;
+            onPause(all());
+          }
+          if (
             now - started > maxMs ||
             (!speech && now - started > waitMs) ||
-            (speech && now - lastLoud > silenceMs);
-          if (finished) stopNow();
-        }, 50);
-        stopNow = () => {
-          clearInterval(timer);
-          resolve();
+            (speech && quiet > silenceMs)
+          ) {
+            resolve();
+          }
         };
+        source.connect(tap);
       });
-      recorder.stop();
-      await stopped;
-      const encoded = await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer();
-      // Decoding in a 16 kHz context resamples to what Whisper expects.
-      const audio = await new OfflineAudioContext(1, 1, SAMPLE_RATE).decodeAudioData(encoded);
-      return { samples: audio.getChannelData(0), speech };
+      tap.port.onmessage = null;
+      tap.disconnect();
+      source.disconnect();
+      return { samples: all(), speech };
     } finally {
       for (const track of stream.getTracks()) track.stop();
-      void context.close();
+      void context.suspend();
     }
   })();
-  return { done, stop: () => stopNow() };
+  return { done, stop, lastSpeech: () => lastLoud };
 }
