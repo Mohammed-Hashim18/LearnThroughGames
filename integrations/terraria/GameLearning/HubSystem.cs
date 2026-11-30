@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.Diagnostics;
 using GameLearning.Core;
 using Newtonsoft.Json.Linq;
 using Terraria;
@@ -58,13 +59,39 @@ public sealed class HubSystem : ModSystem
         }
     }
 
+    /// <summary>Wall clock for the lag check (game time stops while the game hangs).</summary>
+    private static readonly Stopwatch Clock = Stopwatch.StartNew();
+    private static long _lastUpdateMs = -1;
+    private static string _lastFromApp = "nothing yet";
+    private static long _lastFromAppMs;
+
+    /// <summary>
+    /// Lag check: when the game stood still for 0.4 s or more between two updates, the log says so,
+    /// with what last came from the app and how long ago, to tell our work from the game's own
+    /// (autosave, world loading).
+    /// </summary>
+    private void CheckLag()
+    {
+        var now = Clock.ElapsedMilliseconds;
+        var gap = now - _lastUpdateMs;
+        if (_lastUpdateMs >= 0 && gap >= 400 && !Main.gameMenu && !Main.gamePaused)
+        {
+            Mod.Logger.Info($"lag: the game stood still for {gap} ms; last from the app: {_lastFromApp}, "
+                + $"{now - _lastFromAppMs} ms before; window in front: {Main.hasFocus}");
+        }
+        _lastUpdateMs = now;
+    }
+
     public override void PostUpdateEverything()
     {
         var hub = Hub;
         if (hub == null || Main.dedServ) return;
+        CheckLag();
 
         while (hub.TryDequeueScreen(out var message))
         {
+            _lastFromApp = (string?)message["type"] ?? "?";
+            _lastFromAppMs = Clock.ElapsedMilliseconds;
             FreeNurseVisit(hub, message);
             CompanionSystem.Brain.OnMessage(message, QuestionCardSystem.Now);
             // A pack Terraria's font cannot draw (Arabic): the card and its text are on the app's
@@ -76,6 +103,11 @@ public sealed class HubSystem : ModSystem
 
         var arrived = new List<PendingEffect>();
         while (hub.TryDequeueEffect(out var effect)) arrived.Add(effect);
+        if (arrived.Count > 0)
+        {
+            _lastFromApp = "effect " + arrived[^1].Name;
+            _lastFromAppMs = Clock.ElapsedMilliseconds;
+        }
         var player = Main.LocalPlayer;
         if (Main.gameMenu || player == null || !player.active)
         {
