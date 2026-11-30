@@ -248,6 +248,11 @@ export const ChallengeMessage = z.object({
       line: z.string().optional(),
     }),
   ),
+  /**
+   * The in-game rewards in `offer` are already multiplied by this streak bonus (e.g. 2 on every
+   * 3rd right answer in a row). Absent: no bonus. The card says so before the player answers.
+   */
+  streakBonus: z.number().positive().optional(),
 });
 
 export const Answer = z.discriminatedUnion('kind', [

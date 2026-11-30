@@ -300,6 +300,10 @@
             "required": ["kind", "name", "amount"],
             "additionalProperties": false
           }
+        },
+        "streakBonus": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       },
       "required": ["type", "id", "reason", "language", "view", "offer"],

@@ -97,7 +97,8 @@
     "whyWrong": "Good try. Here is the reason",
     "whyBonus": "Bonus for knowing why",
     "raceQuestion": "Race question",
-    "raceDefend": "Defend! Answer right to block the sabotage"
+    "raceDefend": "Defend! Answer right to block the sabotage",
+    "streakBonus": "Streak bonus ×{times}"
   },
   "home": {
     "player": "Player",

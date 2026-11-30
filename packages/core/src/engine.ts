@@ -1406,6 +1406,7 @@ export class Engine {
           )
         : [];
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
+    const multiplier = streakMultiplier(this.#options.store.streak + 1, rewards);
     // The reward fits the moment (why it was asked), plus a streak bonus if this answer makes one.
     const offered = rewardsFor(rewards, reason, this.#options.store.streak + 1)
       .filter((e) => !xpOnly && game?.effects.has(e.name))
@@ -1413,10 +1414,7 @@ export class Engine {
         ...e,
         amount: e.fixed
           ? e.amount
-          : Math.round(
-              (rewards.knowledgeBonus ? e.amount * this.#bonus() : e.amount) *
-                streakMultiplier(this.#options.store.streak + 1, rewards),
-            ),
+          : Math.round((rewards.knowledgeBonus ? e.amount * this.#bonus() : e.amount) * multiplier),
       }));
     const message: ChallengeMessage = {
       type: 'challenge',
@@ -1438,6 +1436,7 @@ export class Engine {
           ...(e.line ? { line: e.line } : {}),
         })),
       ],
+      ...(multiplier > 1 && offered.some((e) => !e.fixed) ? { streakBonus: multiplier } : {}),
     };
     this.#active = {
       message,
