@@ -619,7 +619,8 @@
     "copyFailed": "Could not copy the prompt.",
     "hotkey": "Open this box any time with {hotkey}.",
     "offline": "Searches your own lessons and facts on this PC. Nothing is sent anywhere.",
-    "askAbout": "Ask a question",
+    "askAbout": "Ask a question"
+  },
   "why": {
     "prompt": "{question} {answer}. Why is that?",
     "promptNoAnswer": "{question} Why is that?"

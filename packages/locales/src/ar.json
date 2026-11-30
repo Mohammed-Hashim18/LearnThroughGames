@@ -612,7 +612,8 @@
     "copyFailed": "تعذّر نسخ النص.",
     "hotkey": "افتح هذا المربع في أي وقت بالاختصار {hotkey}.",
     "offline": "يبحث في دروسك وحقائقك على هذا الجهاز. لا يُرسَل شيء إلى أي مكان.",
-    "askAbout": "اطرح سؤالًا",
+    "askAbout": "اطرح سؤالًا"
+  },
   "why": {
     "prompt": "{question} {answer}. لماذا؟",
     "promptNoAnswer": "{question} لماذا؟"
