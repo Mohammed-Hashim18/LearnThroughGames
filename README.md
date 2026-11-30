@@ -38,6 +38,7 @@
 | **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                        | ✅     |
 |               | Import Anki, Quizlet, CSV (no AI needed)                                             | 🧪     |
 |               | Example packs: Arabic (amazing animals), English (solar system, water cycle)         | ✅     |
+|               | Teacher review page (keep / edit / remove) and "Checked by a teacher" badge          | 🧪     |
 | **App**       | Windows installer, auto-update, Arabic / English switch                              | ✅     |
 |               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
