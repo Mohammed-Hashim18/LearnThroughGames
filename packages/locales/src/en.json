@@ -296,7 +296,9 @@
       "raceAskEverySeconds": "A race question every N seconds (0 = only game moments)",
       "raceLanPort": "Race port (hosting on this network)",
       "raceLanAllowAny": "Accept players from any address (only for other VPNs, never on public Wi-Fi)",
-      "raceRelayUrl": "Online relay address (https://…, empty = online races off)"
+      "raceRelayUrl": "Online relay address (https://…, empty = online races off)",
+      "liveVoiceLanguageOnly": "Only the pack's language (Arabic pack: it speaks and takes answers only in Arabic)",
+      "liveVoiceTopics": "What it may talk about"
     },
     "groups": {
       "play": "How to play",
@@ -354,7 +356,10 @@
       "egyptian": "Egyptian (مصري)",
       "levantine": "Levantine (شامي)",
       "when-asked": "When it asks, or with the hotkey",
-      "wake-word": "Also when I call it (\"hey buddy\")"
+      "wake-word": "Also when I call it (\"hey buddy\")",
+      "material": "Only my study material",
+      "school": "My material and school knowledge",
+      "open": "Open chat (still safe for children)"
     },
     "live": {
       "consentTitle": "Before you turn on live voice",

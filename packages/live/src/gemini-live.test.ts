@@ -6,7 +6,7 @@ import {
   floatToPcm16,
   pcm16ToBase64,
 } from './audio.ts';
-import { GeminiLiveLink, liveUrl, setupMessage } from './gemini-live.ts';
+import { GeminiLiveLink, liveLanguageCode, liveUrl, setupMessage } from './gemini-live.ts';
 import type { SocketLike } from './link.ts';
 import { systemPrompt } from './prompt.ts';
 import { mintLiveToken } from './token.ts';
@@ -74,6 +74,24 @@ describe('GeminiLiveLink', () => {
     expect(setup.tools[0].functionDeclarations[0].name).toBe('t');
     expect(setup.inputAudioTranscription).toEqual({});
     expect(setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs).toBe(300);
+  });
+
+  it('only the pack language: it speaks one language (ar-XA, en-US), with the voice kept', () => {
+    expect(liveLanguageCode('ar-YE')).toBe('ar-XA');
+    expect(liveLanguageCode('en')).toBe('en-US');
+    expect(liveLanguageCode('fr')).toBeUndefined();
+    const setup = setupMessage({
+      auth: { kind: 'key', key: 'k' },
+      model: 'm',
+      systemInstruction: 'hi',
+      tools: [],
+      voice: 'Kore',
+      languageCode: 'ar-XA',
+    }).setup as Record<string, any>;
+    expect(setup.generationConfig.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } },
+      languageCode: 'ar-XA',
+    });
   });
 
   it('queues text until set up, then reports audio, transcripts, tools and turns', async () => {

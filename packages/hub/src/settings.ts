@@ -175,6 +175,16 @@ export const Settings = z.object({
   liveVoiceVoice: z
     .enum(['default', 'Puck', 'Kore', 'Aoede', 'Charon', 'Fenrir', 'Leda', 'Orus', 'Zephyr'])
     .default('default'),
+  /**
+   * Only the pack's language: with an Arabic pack the companion speaks only Arabic and takes
+   * answers only in Arabic (it asks again in Arabic); the same for English.
+   */
+  liveVoiceLanguageOnly: z.boolean().default(true),
+  /**
+   * What the companion may talk about: only the study material (and the questions), school
+   * knowledge (the default), or open chat. Always kind and safe for children.
+   */
+  liveVoiceTopics: z.enum(['material', 'school', 'open']).default('school'),
   /** Which Arabic it speaks: "any" (its choice), standard, Gulf, Yemeni, Egyptian or Levantine. */
   liveVoiceDialect: z
     .enum(['any', 'msa', 'gulf', 'yemeni', 'egyptian', 'levantine'])

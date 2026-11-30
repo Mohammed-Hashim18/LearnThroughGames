@@ -105,6 +105,8 @@ const FIELD_GROUP: Record<string, string> = {
   liveVoiceReact: 'live',
   liveVoiceVoice: 'live',
   liveVoiceDialect: 'live',
+  liveVoiceLanguageOnly: 'live',
+  liveVoiceTopics: 'live',
   liveVoiceDuck: 'live',
   liveVoiceModel: 'live',
   liveVoiceGroqModel: 'live',
