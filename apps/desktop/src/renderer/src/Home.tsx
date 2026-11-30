@@ -227,6 +227,7 @@ export function HomeApp() {
         <button type="button" onClick={() => act('review')}>
           <ClipboardCheck size="1em" aria-hidden className="icon" /> {t.review}
           {lock}
+        </button>
         <button type="button" disabled={status.locked} onClick={() => act('openPackFile')}>
           <FolderOpen size="1em" aria-hidden className="icon" /> {t.openPackFile}
           {lock}
