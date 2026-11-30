@@ -573,6 +573,12 @@ function ChallengeCard(props: {
           <Gift size="1em" aria-hidden className="icon" />{' '}
           {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
         </span>
+        {challenge.streakBonus && (
+          <span className="streak-bonus">
+            <Flame size="1em" aria-hidden className="icon" />{' '}
+            {t(lang, 'streakBonus').replace('{times}', String(challenge.streakBonus))}
+          </span>
+        )}
         {hintsLeft > 0 && (
           <button
             type="button"

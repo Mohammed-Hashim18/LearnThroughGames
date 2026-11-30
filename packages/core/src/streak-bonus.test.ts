@@ -41,6 +41,8 @@ function setup(rules: Partial<RewardRules> = { streakBonusEvery: 3 }) {
   });
   engine.gameConnected(hello);
   let n = 0;
+  /** What each question's card said about the streak bonus (undefined: none). */
+  const badges: (number | undefined)[] = [];
   /** A death and an answer; returns the Geo the game was asked to give (0 when none). */
   const answer = (correct: boolean): number => {
     now = new Date(now.getTime() + 60_000);
@@ -52,6 +54,7 @@ function setup(rules: Partial<RewardRules> = { streakBonusEvery: 3 }) {
     });
     const challenge = out.find((o) => o.message.type === 'challenge')?.message;
     if (challenge?.type !== 'challenge') throw new Error('no challenge');
+    badges.push(challenge.streakBonus);
     const result = engine.handleAnswer({
       type: 'answer',
       challengeId: challenge.id,
@@ -60,7 +63,7 @@ function setup(rules: Partial<RewardRules> = { streakBonusEvery: 3 }) {
     const effect = result.find((o) => o.message.type === 'effect')?.message;
     return effect?.type === 'effect' ? Number(effect.params.amount) : 0;
   };
-  return { answer };
+  return { answer, badges };
 }
 
 describe('streak bonus (issue #18)', () => {
@@ -92,5 +95,13 @@ describe('streak bonus (issue #18)', () => {
     ).toBe(3);
     expect(streakMultiplier(4, { xpForCorrect: 0, effects: [], streakBonusEvery: 5 })).toBe(1);
     expect(streakMultiplier(0, { xpForCorrect: 0, effects: [], streakBonusEvery: 3 })).toBe(1);
+  });
+
+  it('the card says so before the answer (streakBonus on the challenge)', () => {
+    const { answer, badges } = setup();
+    answer(true);
+    answer(true);
+    answer(true);
+    expect(badges).toEqual([undefined, undefined, 2]);
   });
 });

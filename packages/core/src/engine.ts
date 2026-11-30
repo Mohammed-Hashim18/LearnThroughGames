@@ -663,6 +663,8 @@ export class Engine {
           )
         : [];
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
+    const effects = rewards.effects.filter((e) => game?.effects.has(e.name));
+    const multiplier = streakMultiplier(this.#options.store.streak + 1, rewards);
     const message: ChallengeMessage = {
       type: 'challenge',
       id: this.#newId(),
@@ -676,17 +678,15 @@ export class Engine {
       ...(hintCount > 0 ? { hints: hintCount } : {}),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
-        ...rewards.effects
-          .filter((e) => game?.effects.has(e.name))
-          .map((e) => ({
-            kind: 'effect' as const,
-            name: e.name,
-            amount: Math.round(
-              (rewards.knowledgeBonus ? e.amount * this.#bonus() : e.amount) *
-                streakMultiplier(this.#options.store.streak + 1, rewards),
-            ),
-          })),
+        ...effects.map((e) => ({
+          kind: 'effect' as const,
+          name: e.name,
+          amount: Math.round(
+            (rewards.knowledgeBonus ? e.amount * this.#bonus() : e.amount) * multiplier,
+          ),
+        })),
       ],
+      ...(multiplier > 1 && effects.length > 0 ? { streakBonus: multiplier } : {}),
     };
     this.#active = {
       message,
