@@ -105,6 +105,61 @@
       "properties": {
         "type": {
           "type": "string",
+          "const": "request"
+        },
+        "what": {
+          "type": "string",
+          "enum": ["question", "lesson"]
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": ["type", "what"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "companion.bonus"
+        },
+        "size": {
+          "type": "string",
+          "enum": ["small", "big"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["type", "size", "reason"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "companion.voice"
+        },
+        "speaking": {
+          "type": "boolean"
+        },
+        "listening": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "speaking"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
           "const": "dismiss"
         },
         "challengeId": {

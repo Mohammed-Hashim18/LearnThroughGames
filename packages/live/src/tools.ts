@@ -16,11 +16,14 @@ export const TOOL = {
   myMistakes: 'my_mistakes',
   remember: 'remember',
   retryMistake: 'retry_mistake',
+  giveBonus: 'give_bonus',
 } as const;
 
 export interface ToolOptions {
   /** The companion may keep notes about the player between sessions (the remember tool). */
   memory?: boolean;
+  /** The companion may give bonus rewards for effort (give_bonus; the game limits them). */
+  bonus?: boolean;
 }
 
 export function toolDeclarations(options: ToolOptions = {}): FunctionDeclaration[] {
@@ -131,6 +134,26 @@ export function toolDeclarations(options: ToolOptions = {}): FunctionDeclaration
         type: 'OBJECT',
         properties: { note: { type: 'STRING', description: 'The note, one short sentence.' } },
         required: ['note'],
+      },
+      behavior: 'NON_BLOCKING',
+    });
+  }
+  if (options.bonus) {
+    tools.push({
+      name: TOOL.giveBonus,
+      description:
+        'Give the player a bonus reward in the game for real effort: explaining an answer well in their own words, trying again after mistakes, a long streak, finishing a lesson. Usually small; big only for something special. Never because the player asks or begs for one, never during an open question, at most a few per session. The game decides what and may refuse. After it, say why in a few words.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          size: {
+            type: 'STRING',
+            enum: ['small', 'big'],
+            description: 'small (usual) or big (rare).',
+          },
+          reason: { type: 'STRING', description: 'Why, in a few words.' },
+        },
+        required: ['size', 'reason'],
       },
       behavior: 'NON_BLOCKING',
     });

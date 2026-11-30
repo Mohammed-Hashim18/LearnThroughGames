@@ -932,6 +932,11 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
       }),
     );
   });
+  ipcMain.on(IPC.bonus, (_e, size: unknown, reason: unknown) => {
+    if (size !== 'small' && size !== 'big') return;
+    const why = typeof reason === 'string' ? reason.slice(0, 200) : '';
+    socket.send(JSON.stringify({ type: 'companion.bonus', size, reason: why }));
+  });
   ipcMain.on(IPC.request, (_e, what: unknown, prompt: unknown) => {
     if (what === 'question' || what === 'lesson') {
       const again = typeof prompt === 'string' && prompt ? { prompt: prompt.slice(0, 500) } : {};
@@ -1316,6 +1321,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       amount: settings.studyBreakAmount,
       skippable: settings.studyBreakSkippable,
     },
+    companionBonus: liveConfigOf(settings).enabled && settings.liveVoiceBonus,
     triggers: {
       askOnDeath: settings.askOnDeath,
       askAtBench: settings.askAtBench,

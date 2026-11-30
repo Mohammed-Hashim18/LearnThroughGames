@@ -560,6 +560,39 @@
       },
       "required": ["type", "challengeId", "removeChoices", "remaining"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "talk"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "moment"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+:)?[a-z0-9-]+(\\.[a-z0-9-]+)*$"
+        },
+        "data": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        }
+      },
+      "required": ["type", "name"],
+      "additionalProperties": false
     }
   ]
 }

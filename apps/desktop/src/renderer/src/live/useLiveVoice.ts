@@ -64,6 +64,7 @@ export function useLiveVoice(
     | 'liveMemory'
     | 'saveLiveMemory'
     | 'request'
+    | 'bonus'
     | 'companionVoice'
     | 'chainStart'
     | 'chainStep'
@@ -146,7 +147,7 @@ export function useLiveVoice(
             ...(resume ? { resumeHandle: resume } : {}),
             ...(config.voice ? { voice: config.voice } : {}),
             ...(languageCode ? { languageCode } : {}),
-            tools: toolDeclarations({ memory: Boolean(memory) }),
+            tools: toolDeclarations({ memory: Boolean(memory), bonus: config.bonus }),
           },
           events,
         );
@@ -157,6 +158,7 @@ export function useLiveVoice(
       lookUp: (topic) => bridge.liveLookUp(topic),
       ...(memory ? { memory } : {}),
       request: (what, prompt) => bridge.request(what, prompt),
+      ...(config.bonus ? { bonus: (size, reason) => bridge.bonus(size, reason) } : {}),
       reactToGame: config.react,
       teachLessons: config.teach,
       speakFacts: config.facts,

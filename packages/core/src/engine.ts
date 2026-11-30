@@ -48,8 +48,16 @@ export function knowledgeMultiplier(streak: number, masteredShare: number): numb
   return 1 + streakBonus + masteryBonus;
 }
 
+/** Bonuses the companion may give (live voice): at most `max` in `perMinutes` minutes. */
+export interface CompanionBonusLimit {
+  max: number;
+  perMinutes: number;
+}
+
 export interface EngineOptions {
   pack: { id: string; title: string; language: string };
+  /** The companion may give bonuses (live voice, give_bonus); absent: never. */
+  companionBonus?: CompanionBonusLimit;
   questions: Question[];
   /** Address of the pre-made audio for a question, or undefined if there is none. */
   audioUrl?: (questionId: string) => string | undefined;
@@ -292,6 +300,40 @@ export class Engine {
    * something"). Nothing happens while something is already open. `prompt` asks that question
    * again (found by its words), e.g. one the player got wrong before.
    */
+  /** When the companion gave its last bonuses (ms), for the limit. */
+  #bonusTimes: number[] = [];
+
+  /**
+   * Live voice: the companion gives a bonus for effort. The engine decides what: the usual
+   * in-game rewards the game in play supports, half of them (small) or all (big). Not while a
+   * question is open (no bonus for an answer before it is graded), and only a few per window.
+   */
+  handleCompanionBonus(size: 'small' | 'big'): Outbound[] {
+    const limit = this.#options.companionBonus;
+    if (!limit || limit.max <= 0 || this.#active) return [];
+    const now = this.#clock().getTime();
+    this.#bonusTimes = this.#bonusTimes.filter((t) => now - t < limit.perMinutes * 60_000);
+    if (this.#bonusTimes.length >= limit.max) return [];
+    const [integrationId, game] =
+      [...this.#games.entries()].find(([, g]) => g.playing) ?? [...this.#games.entries()][0] ?? [];
+    if (!integrationId || !game) return [];
+    const effects = this.#options.rewards.effects.filter((e) => game.effects.has(e.name));
+    if (effects.length === 0) return [];
+    this.#bonusTimes.push(now);
+    const bonusId = this.#newId();
+    const factor = size === 'big' ? 1 : 0.5;
+    return effects.map((e) => {
+      const amount = Math.max(1, Math.round(e.amount * factor));
+      const effectId = this.#newId();
+      this.#pendingEffects.set(effectId, { challengeId: bonusId, name: e.name, amount });
+      return {
+        to: 'game' as const,
+        integrationId,
+        message: { type: 'effect' as const, id: effectId, name: e.name, params: { amount } },
+      };
+    });
+  }
+
   handleRequest(what: 'question' | 'lesson', prompt?: string): Outbound[] {
     const now = this.#clock();
     this.#dropStale(now);

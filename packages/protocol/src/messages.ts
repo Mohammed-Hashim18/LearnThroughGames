@@ -341,6 +341,17 @@ export const RequestMessage = z.object({
 });
 
 /**
+ * Live voice: the companion gives a bonus for effort (a great explanation, trying again). The
+ * hub decides: only rewards the game supports, a fixed size, and a few per 10 minutes.
+ */
+export const CompanionBonusMessage = z.object({
+  type: z.literal('companion.bonus'),
+  size: z.enum(['small', 'big']),
+  /** Why, in a few words (for the log). */
+  reason: z.string().max(200),
+});
+
+/**
  * Live voice: the companion's voice starts or stops, or the microphone opens or closes (sent by
  * the screen that plays it). The hub passes it to games, which show the companion talking (its
  * mouth moving), a "listening" sign, and may lower their own sound meanwhile.
@@ -440,6 +451,7 @@ export const HubToGame = z.discriminatedUnion('type', [
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
   RequestMessage,
+  CompanionBonusMessage,
   CompanionVoiceMessage,
   DismissMessage,
   LessonDoneMessage,
