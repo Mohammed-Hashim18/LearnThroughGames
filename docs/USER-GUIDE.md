@@ -53,6 +53,17 @@ The pack's own files are never changed. Your decisions are saved at once in a sm
 
 When every question is reviewed, the pack shows **Checked by a teacher**, with your name and the date, in the main window and in **My progress**. If the pack gets new questions later, it says how many are not reviewed yet. **Export a reviewed copy…** writes a copy of the pack, with your changes, into a folder you choose (as `<pack id>-reviewed`), ready to share; when it is fully reviewed, the badge travels with it. With a parent PIN, the page asks for the PIN first.
 
+## Translate a pack (Arabic ↔ English)
+
+**ترجم حزمة / Translate a pack** in the main window (or the tray menu) makes an English copy of an Arabic pack, or the reverse, with the AI chat you already use (ChatGPT, Gemini, Claude…). No key, no account:
+
+1. Choose the pack: the one you are studying, an example pack, or one of **My packs**.
+2. Press **Copy part 1**, paste it into your AI chat and paste its whole answer back into the box. Long packs come in a few parts so each fits in one chat answer; send them one after another in the same chat.
+3. The answer is checked as you paste it: every fact and lesson must come back, and each question must keep its number of choices, items and pairs. A question that comes back changed is left out (the app says how many).
+4. **Make the translated pack** saves it in **My packs** (its id gets the other language, e.g. `example-ar-animals` → `example-en-animals`). **Study it now** switches to it.
+
+Only the words are sent: which answer is right, the order of items and which fact a question tests are never in the prompt, so the AI cannot change them. Audio is not copied (it was in the other language). From the command line: `pnpm translate -p <pack>` writes the prompts, `pnpm translate -p <pack> -a answer1.txt answer2.txt` writes the new pack.
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:

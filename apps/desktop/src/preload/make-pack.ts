@@ -21,6 +21,10 @@ const bridge: MakePackBridge = {
     ipcRenderer.invoke(MAKE_PACK_IPC.checkReview, review, answer, language),
   checkAnswer: (answer, language) =>
     ipcRenderer.invoke(MAKE_PACK_IPC.checkAnswer, answer, language),
+  translateSources: () => ipcRenderer.invoke(MAKE_PACK_IPC.translateSources),
+  translateCopy: (dir, part) => ipcRenderer.invoke(MAKE_PACK_IPC.translateCopy, dir, part),
+  translateCheck: (dir, answers) => ipcRenderer.invoke(MAKE_PACK_IPC.translateCheck, dir, answers),
+  translateMake: (dir, answers) => ipcRenderer.invoke(MAKE_PACK_IPC.translateMake, dir, answers),
   onProgress: (listener) => {
     const handler = (_e: unknown, progress: MakePackProgress) => listener(progress);
     ipcRenderer.on(MAKE_PACK_IPC.progress, handler);

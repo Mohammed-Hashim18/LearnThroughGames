@@ -648,6 +648,7 @@ function reviewChanged() {
     })
     .catch((error) => log(`review: ${String(error)}`));
 }
+let openTranslatePack = () => {};
 
 /** Studies a pack: the pack folder is a restart setting. */
 function studyPack(dir: string) {
@@ -763,6 +764,7 @@ function registerHomeHandlers() {
         'choosePack',
         'openPackFile',
         'makePack',
+        'translatePack',
         'usePack',
         'phone',
       ].includes(action);
@@ -789,6 +791,8 @@ function registerHomeHandlers() {
       case 'review':
         // The review window asks for the PIN itself when one is set.
         return openReview();
+      case 'translatePack':
+        return openTranslatePack();
       case 'usePack':
         // Only packs made on this PC, from the list the main window shows.
         if (value && isInside(myPacksDir(), value) && isPack(value)) {
@@ -1151,6 +1155,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       { label: 'Choose content pack…', enabled: !locked, click: () => void choosePack() },
       { label: 'Make a pack from my notes…', enabled: !locked, click: () => openMakePack() },
       { label: locked ? 'Review this pack… 🔒' : 'Review this pack…', click: () => openReview() },
+      { label: 'Translate a pack…', enabled: !locked, click: () => openTranslatePack() },
       {
         label: 'Template',
         enabled: !locked,
@@ -1581,8 +1586,16 @@ app.whenReady().then(async () => {
   } catch (error) {
     log(`could not clean half-made packs: ${String(error)}`);
   }
-  openMakePack = setUpMakePack({
+  const makePack = setUpMakePack({
     packsRoot: myPacksDir(),
+    translatable: () => ({
+      dirs: [
+        packDir(currentSettings()),
+        ...Object.values(EXAMPLE_FOR).map((name) => join(examplesDir, name)),
+        ...listMyPacks(myPacksDir()).map((p) => p.dir),
+      ],
+      studying: packDir(currentSettings()),
+    }),
     keyFile: join(configDir(), 'gemini-key.bin'),
     language: () => ((homeInfo?.language ?? 'en').startsWith('ar') ? 'ar' : 'en'),
     locked: () => hasPin(),
@@ -1591,7 +1604,9 @@ app.whenReady().then(async () => {
     onMade: () => pushHome(),
     prepare: scaleText,
     icon: join(resourcesDir, 'tray.png'),
-  }).open;
+  });
+  openMakePack = makePack.open;
+  openTranslatePack = makePack.openTranslate;
   openReview = setUpReview({
     packDir: () => homeInfo?.packDir ?? running.packDir,
     builtIn: (dir) => isInside(examplesDir, dir) || resolve(dir) === resolve(examplesDir),

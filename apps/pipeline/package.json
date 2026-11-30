@@ -11,6 +11,8 @@
     "./draft-question": "./src/draft-question.ts",
     "./make-pack": "./src/make-pack.ts",
     "./own-ai": "./src/own-ai.ts",
+    "./translate": "./src/translate.ts",
+    "./translate-files": "./src/translate-files.ts",
     "./fake-llm": "./src/fake-llm.ts",
     "./pdf": "./src/pdf.ts"
   },
@@ -21,7 +23,8 @@
     "start": "tsx src/cli.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests",
-    "import-deck": "tsx src/import-cli.ts"
+    "import-deck": "tsx src/import-cli.ts",
+    "translate": "tsx src/translate-cli.ts"
   },
   "dependencies": {
     "@game-learning/content": "workspace:*",

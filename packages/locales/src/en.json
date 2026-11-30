@@ -144,7 +144,8 @@
     "connectHelp": "For games that connect by hand, like the free game Luanti: install the Game Learning mod, then type this once in the game's chat:",
     "copy": "Copy",
     "connectNote": "The port and token stay the same when the app restarts. Keep the token to yourself.",
-    "review": "Review this pack"
+    "review": "Review this pack",
+    "translatePack": "Translate a pack"
   },
   "settings": {
     "title": "Settings",
@@ -634,6 +635,41 @@
       "running": "A pack is already being made.",
       "failed": "Something went wrong while making the pack. Please try again.",
       "bad-answer": "This answer could not be used. Go back, check the answer, or ask your AI again."
+    },
+    "translate": {
+      "title": "Translate a pack",
+      "intro": "Turn a pack into the other language with the AI chat you already use (ChatGPT, Gemini, Claude…). No key. Only the words change: which answer is right, the order and the lessons stay exactly as they are.",
+      "back": "Make a pack from my notes instead",
+      "choose": "Which pack?",
+      "studying": "studying now",
+      "none": "There is no pack to translate yet.",
+      "languages": {
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "info": "{from} → {to} · {questions} questions",
+      "partsNote": "This pack goes in {parts} parts, so each fits in one chat answer. Send them one after another in the same chat.",
+      "part": "Part {n} of {total}",
+      "copy": "Copy part {n}",
+      "copied": "Copied! Paste it into your AI chat and wait for the full answer.",
+      "answerPlaceholder": "Paste the AI's answer to part {n} here (it starts with { )",
+      "check": "Check the translation",
+      "ok": "All good: {questions} questions translated.",
+      "leftOut": "{count} question(s) will be left out because they came back changed.",
+      "problems": {
+        "empty": "Paste the AI's answers first.",
+        "no-json": "An answer does not look like the translation ({detail}). Paste the AI's whole answer, from { to }.",
+        "bad-json": "An answer has a mistake in its format ({detail}). Ask the AI: \"Your JSON is not valid, please send it again, complete.\"",
+        "missing": "Something did not come back ({detail}). Ask the AI to translate everything and keep every id.",
+        "wrong-shape": "An answer is not in the same shape ({detail}). Ask the AI to keep the exact shape of the prompt.",
+        "unknown-pack": "This pack is not available any more. Choose another one."
+      },
+      "make": "Make the translated pack",
+      "made": "Made \"{title}\": {questions} questions. It is in My packs.",
+      "study": "Study it now",
+      "failed": "The pack could not be saved. The log has the details.",
+      "quality": "Translated by your own AI: read a few questions before you study, and fix or tell us if one is wrong.",
+      "sent": "Only the pack's words go to the AI chat, pasted by you. Your name, progress and answers are never in the prompt."
     }
   },
   "ask": {

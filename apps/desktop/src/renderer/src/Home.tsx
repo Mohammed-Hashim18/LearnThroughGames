@@ -260,6 +260,10 @@ export function HomeApp() {
           <ClipboardCheck size="1em" aria-hidden className="icon" /> {t.review}
           {lock}
         </button>
+        <button type="button" disabled={status.locked} onClick={() => act('translatePack')}>
+          <Languages size="1em" aria-hidden className="icon" /> {t.translatePack}
+          {lock}
+        </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
