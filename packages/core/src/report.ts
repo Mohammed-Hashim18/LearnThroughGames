@@ -3,6 +3,8 @@
  * report can be printed by the CLI today and shown in a parent view or on a phone later.
  */
 
+import type { Question } from '@game-learning/content';
+
 /** Answer counts for one question. Stored next to the spaced-repetition card. */
 export interface AnswerStats {
   asked: number;
@@ -220,4 +222,66 @@ export function lastDays(
     const asked = days[dayKey(d)]?.asked ?? 0;
     return { day: dayKey(d), asked, met: goal > 0 && asked >= goal };
   });
+}
+
+/** A question the player got wrong the last time, for the mistake notebook. */
+export interface Mistake {
+  questionId: string;
+  prompt: string;
+  /** The right answer as text (true/false come as "true" / "false", for the page to translate). */
+  answer: string;
+  explanation: string;
+  lastAt: string;
+}
+
+/** The right answer of a question as plain text. */
+export function answerText(question: Question): string {
+  switch (question.type) {
+    case 'multiple-choice':
+      return question.choices[question.answerIndex] ?? '';
+    case 'true-false':
+      return String(question.answer);
+    case 'typed':
+      return question.answers[0] ?? '';
+    case 'ordering':
+      return question.items.join(' ← ');
+    case 'matching':
+      return question.pairs.map((p) => `${p.left}: ${p.right}`).join(' · ');
+  }
+}
+
+/** Questions answered wrong the last time they were asked, most recent first. */
+export function mistakes(
+  questions: readonly Question[],
+  answers: Record<string, AnswerStats> | undefined,
+  limit = 20,
+): Mistake[] {
+  if (!answers) return [];
+  return questions
+    .flatMap((q) => {
+      const stats = answers[q.id];
+      return stats && !stats.lastCorrect
+        ? [
+            {
+              questionId: q.id,
+              prompt: q.prompt,
+              answer: answerText(q),
+              explanation: q.explanation,
+              lastAt: stats.lastAt,
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
+    .slice(0, limit);
+}
+
+/** Share of a lesson's facts that must be strong for its certificate. */
+export const CERTIFICATE_SHARE = 0.8;
+
+/** Lessons the player has mastered (at least 80% of their facts strong): one certificate each. */
+export function earnedCertificates(report: ProgressReport): LessonReport[] {
+  return report.lessons.filter(
+    (l) => l.facts.length > 0 && l.counts.strong / l.facts.length >= CERTIFICATE_SHARE,
+  );
 }

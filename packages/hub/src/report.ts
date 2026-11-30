@@ -1,14 +1,18 @@
-import { Pack } from '@game-learning/content/fs';
+import type { ReviewBadge } from '@game-learning/content';
 import {
   buildReport,
   dayKey,
   dayStreak,
+  earnedCertificates,
   type FactStatus,
   lastDays,
+  type Mistake,
+  mistakes,
   type ProgressReport,
 } from '@game-learning/core';
-import { messages } from '@game-learning/locales';
+import { format, messages } from '@game-learning/locales';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
+import { readReviewedPack } from './review.ts';
 
 /** Builds the progress report of one pack from its files and the saved progress. */
 export interface DailyReport {
@@ -24,9 +28,9 @@ export async function packReport(
   packDir: string,
   progress?: ProgressFile,
   options: { dailyGoal?: number; now?: Date } = {},
-): Promise<ProgressReport & { daily?: DailyReport }> {
-  const pack = new Pack(packDir);
-  const manifest = await pack.manifest();
+): Promise<ProgressReport & { daily?: DailyReport; review?: ReviewBadge; mistakes?: Mistake[] }> {
+  const reviewed = await readReviewedPack(packDir);
+  const manifest = reviewed.manifest;
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
   const goal = options.dailyGoal ?? 0;
   const now = options.now ?? new Date();
@@ -40,17 +44,23 @@ export async function packReport(
           calendar: lastDays(days, goal, now, 28),
         }
       : undefined;
+  const missed = mistakes(reviewed.questions, saved.answers);
   const report = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
     ),
-    facts: await pack.readFacts(),
-    questions: await pack.readQuestions(),
+    facts: reviewed.facts,
+    questions: reviewed.questions,
     cards: saved.cards as Record<string, { state?: number; reps?: number; lapses?: number }>,
     ...(saved.answers ? { answers: saved.answers } : {}),
     xp: saved.xp,
   });
-  return daily ? { ...report, daily } : report;
+  return {
+    ...report,
+    ...(daily ? { daily } : {}),
+    ...(missed.length ? { mistakes: missed } : {}),
+    review: reviewed.badge,
+  };
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -95,8 +105,8 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport & { daily?: DailyReport },
-  options: { title: string; language: string },
+  report: ProgressReport & { daily?: DailyReport; review?: ReviewBadge; mistakes?: Mistake[] },
+  options: { title: string; language: string; player?: string; now?: Date },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
   const text = messages(lang).report as unknown as Record<string, string>;
@@ -133,12 +143,94 @@ td{text-align:center;width:70px}.bar{width:30%}.bar div{display:flex;height:10px
 .bar .strong{background:#5fd38d}.bar .learning{background:#6fb3ff}.bar .weak{background:#ffb454}.bar .not-seen{background:#3a404c}
 li{margin:4px 0}small{color:#a7adbb}
 </style></head><body>
-<h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
+<h1>${text.heading}</h1>${report.review ? badgeHtml(report.review, lang) : ''}<p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
 ${report.daily ? dailyHtml(report.daily, text) : ''}
+${mistakesHtml(report.mistakes ?? [], lang, text)}
 <h2>${text.practise}</h2>${weakList}
+${certificatesHtml(report, options, lang, text)}
 </body></html>`;
+}
+
+/** "Checked by a teacher" (or how many new questions are not reviewed). Nothing when unreviewed. */
+export function badgeHtml(badge: ReviewBadge, language: string): string {
+  const t = messages(language).review.badge;
+  const day = (iso: string) => escapeHtml(iso.slice(0, 10));
+  if (badge.state === 'checked') {
+    const by = badge.reviewer ? format(t.by, { name: escapeHtml(badge.reviewer) }) : '';
+    return `<p class="badge checked" role="note">✔ ${t.checked}${by ? ` · <bdi>${by}</bdi>` : ''} · <bdi>${day(badge.date)}</bdi></p>
+<style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.checked{background:#1d3a2a;color:#7be0a4}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
+  }
+  if (badge.state === 'outdated') {
+    return `<p class="badge outdated" role="note">⚠ ${format(t.outdated, { count: badge.notReviewed })}</p>
+<style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
+  }
+  return '';
+}
+
+/** The mistake notebook: what was missed last time, with the right answer and why. */
+function mistakesHtml(list: Mistake[], lang: 'ar' | 'en', text: Record<string, string>): string {
+  if (list.length === 0) return '';
+  const overlay = messages(lang).overlay as Record<string, string>;
+  const shown = (answer: string) =>
+    answer === 'true'
+      ? (overlay.true ?? answer)
+      : answer === 'false'
+        ? (overlay.false ?? answer)
+        : answer;
+  const items = list
+    .map(
+      (m) => `<li class="mistake"><b><bdi>${escapeHtml(m.prompt)}</bdi></b>
+<div class="right">${text.mistakeAnswer}: <bdi>${escapeHtml(shown(m.answer))}</bdi></div>
+${m.explanation ? `<div class="why"><bdi>${escapeHtml(m.explanation)}</bdi></div>` : ''}</li>`,
+    )
+    .join('');
+  return `<h2>${text.mistakesHeading}</h2><p><small>${text.mistakesNote}</small></p>
+<ul class="mistakes">${items}</ul>
+<style>.mistakes{list-style:none;padding:0}.mistake{background:#1f232c;border-radius:10px;padding:10px 14px;margin:8px 0}
+.mistake .right{color:#5fd38d;margin-top:4px}.mistake .why{color:#a7adbb;font-size:14px;margin-top:4px}</style>`;
+}
+
+/**
+ * Certificates for mastered lessons (see core's earnedCertificates). The page prints only
+ * them (Ctrl+P: print, or save as PDF).
+ */
+function certificatesHtml(
+  report: ProgressReport,
+  options: { title: string; player?: string; now?: Date },
+  lang: 'ar' | 'en',
+  text: Record<string, string>,
+): string {
+  const earned = earnedCertificates(report);
+  const date = (options.now ?? new Date()).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const player = escapeHtml(options.player ?? '');
+  const certificates = earned
+    .map(
+      (l) => `<section class="certificate"><div class="seal">★</div>
+<h3>${text.certTitle}</h3>
+<p class="who">${player}</p>
+<p>${text.certMastered}</p>
+<p class="what"><bdi>${escapeHtml(l.title)}</bdi></p>
+<p class="pack"><bdi>${escapeHtml(options.title)}</bdi></p>
+<p class="date">${escapeHtml(date)} · Game Learning</p></section>`,
+    )
+    .join('');
+  return `<h2 class="no-print">${text.certHeading}</h2>
+<p class="no-print"><small>${earned.length ? text.certPrint : text.certNone}</small></p>
+<div class="certificates">${certificates}</div>
+<style>
+.certificate{background:#fbf7ec;color:#2a2418;border:6px double #b8902f;border-radius:14px;padding:28px 24px;margin:16px 0;text-align:center;max-width:640px}
+.certificate h3{font-size:26px;margin:6px 0 14px;color:#7a5a12}.certificate .seal{font-size:34px;color:#b8902f}
+.certificate .who{font-size:24px;font-weight:bold;margin:8px 0}.certificate .what{font-size:22px;font-weight:bold;color:#1d4f8f}
+.certificate .pack,.certificate .date{color:#6b5e45;font-size:14px}
+@media print{body{background:#fff;margin:0}body>*:not(.certificates){display:none}
+.certificates{display:block}.certificate{page-break-after:always;margin:40px auto}}
+</style>`;
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */

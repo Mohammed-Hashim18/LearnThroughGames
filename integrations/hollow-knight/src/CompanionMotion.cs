@@ -127,22 +127,32 @@ internal static class CompanionMotion
         return EaseOut(sinceMood / 0.9f) * 360f;
     }
 
-    /// <summary>Entrance, drop: from above the top of the screen to its place, with a small bounce.</summary>
-    public static float DropY(float progress, float fromY, float toY)
+    /// <summary>Entrance: it counts as having reached the Knight this close to its place (world units).</summary>
+    public const float ReachedUnits = 1.5f;
+
+    /// <summary>
+    /// Entrance, where the flight starts: just off the screen at the top corner behind the Knight,
+    /// so it flies in toward him. Unity screen pixels (y up from the bottom).
+    /// </summary>
+    public static (float X, float Y) ApproachStart(bool heroFacingRight, float half, float width, float height) =>
+        (heroFacingRight ? -half : width + half, height + half);
+
+    public static bool Reached((float X, float Y) position, (float X, float Y) place)
     {
-        var t = Clamp01(progress);
-        // Ease out with an overshoot, then settle (like the overlay's cubic-bezier(0.3, 1.3, 0.5, 1)).
-        const float s = 1.6f;
-        var u = t - 1f;
-        var eased = 1f + (s + 1f) * u * u * u + s * u * u;
-        return fromY + (toY - fromY) * eased;
+        var dx = place.X - position.X;
+        var dy = place.Y - position.Y;
+        return dx * dx + dy * dy <= ReachedUnits * ReachedUnits;
     }
 
-    /// <summary>Entrance, falling into darkness: how dark (0 normal, 1 black) and how far it sinks.</summary>
-    public static (float Darkness, float SinkPixels) Dark(float progress, float scale)
+    /// <summary>
+    /// Entrance, the change into the game's style (progress 0 to 1): it swells and flashes with soul
+    /// light, swaps its look at the peak (halfway), then settles.
+    /// </summary>
+    public static (float Scale, float Flash, bool NewLook) Change(float progress)
     {
         var t = Clamp01(progress);
-        return (EaseOut(t), t * t * 18f * scale);
+        var peak = (float)Math.Sin(Math.PI * t);
+        return (1f + 0.3f * peak, peak, t >= 0.5f);
     }
 
     /// <summary>Keeps the companion (half its size from its centre) inside the screen.</summary>

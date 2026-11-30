@@ -6,7 +6,18 @@ What changed in each release, for players and contributors. The format follows [
 
 ### Added
 
+- **Review this pack** (desktop app, «مراجعة الحزمة»): a teacher or parent sees every question on one page, grouped by lesson, with its answer, wrong choices, explanation and the fact it comes from, and can **Keep**, **Edit** (question, choices, which is right, explanation) or **Remove** it. Filters: not reviewed yet, flagged by the pipeline's checks, removed. A progress bar ("34 of 60 reviewed") and keys K / E / R / U and ↑ ↓ make it fast. The pack's own files never change: decisions go to a small review file (`review.json` next to the pack, or `<config>/reviews/<id>.json` for built-in packs) that is applied when the pack loads, so removed questions are never asked and edited ones are used. Edits are checked with the pack's own schemas. **Export a reviewed copy…** writes a folder to share. Asks for the parent PIN when one is set.
+- **"Checked by a teacher" badge:** when every question is reviewed, the main window and the progress report show it with the reviewer's name and the date; an exported copy carries it in `pack.json` (`review`). If the pack gets new questions later, it says "3 new questions not reviewed".
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
+- **One-file packs (`.glpack`):** share the pack you study as one file and open one with a double click (checked before anything is written: safe paths, allowed file types, size limits, a valid manifest). `@game-learning/content/bundle`.
+- **Mistake notebook** in "My progress": the questions answered wrong last time, newest first, with the right answer and the explanation.
+- **Certificates:** "My progress" shows a certificate for each lesson the player has mastered (80% of its facts strong), with the player's name, the lesson and the date; Ctrl+P prints only the certificates (or saves them as a PDF).
+
+### Changed
+
+- **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+- **Mistakes at the bench:** resting at a bench asks a question you got wrong the last time you saw it (also from an earlier day) when there is one, so benches become a calm review of your mistakes. Other moments keep the usual spaced-repetition order.
+- **Focus (tomorrow's test):** choose a lesson in the main window and every question comes from it, until "All lessons" is chosen again (setting `focusLesson`, applied at once).
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 

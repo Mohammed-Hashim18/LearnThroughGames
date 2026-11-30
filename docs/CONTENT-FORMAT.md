@@ -191,6 +191,45 @@ pnpm pipeline audio --pack <pack folder>
 
 Makes `audio/<questionId>.wav` for every question with Gemini text-to-speech (free tier works; a free key from https://aistudio.google.com/apikey in `.env`). It reads the prompt, then the numbered choices, so the player hears the same numbers they press. Existing files are skipped, so if the daily limit is reached, run it again the next day. Audio files are not committed: anyone can rebuild them. Voices by language: Arabic packs use Sawtak Arabi when `SAWTAK_API_KEY` and `SAWTAK_VOICE` are set; other packs use Gemini (`gemini-3.8-flash-tts` by default). Optional: `GL_TTS_MODEL` and `GL_VOICE` (a Gemini voice such as `Charon` or `Kore`) in `.env`.
 
+## Teacher review (review.json)
+
+A teacher's decisions about a pack's questions (desktop app: **Review this pack**). The pack's files are never changed; the review is an overlay applied when the pack loads. It lives in `review.json` in the pack folder, or in `<config>/reviews/<pack id>.json` for built-in packs. Schema and logic: [`packages/content/src/review.ts`](../packages/content/src/review.ts).
+
+```json
+{
+  "formatVersion": 1,
+  "packId": "example-solar-system",
+  "reviewer": "Ms Huda",
+  "questions": {
+    "u1-l1-q01": {
+      "decision": "removed",
+      "fingerprint": "8a1f03c2",
+      "at": "2026-11-28T10:00:00.000Z"
+    },
+    "u1-l1-q02": {
+      "decision": "edited",
+      "fingerprint": "41d9e7b0",
+      "at": "2026-11-28T10:01:00.000Z",
+      "question": { "id": "u1-l1-q02", "type": "multiple-choice", "…": "the whole edited question" }
+    },
+    "u1-l1-q03": { "decision": "keep", "fingerprint": "c07e55aa", "at": "2026-11-28T10:01:30.000Z" }
+  },
+  "completedAt": "2026-11-28T10:05:00.000Z"
+}
+```
+
+- `decision`: `keep`, `edited` (then `question` is the teacher's version, valid against the question schema, same `id`, `type` and `factIds`) or `removed` (never asked).
+- `fingerprint`: a short hash of the pack's question when the teacher decided. If the pack's question changes later, the decision no longer applies and the question shows as not reviewed again.
+- `completedAt`: the first time every question was reviewed.
+
+A **reviewed copy** (export) has the teacher's questions in `questions.json` and, when every question was reviewed, the badge in `pack.json`:
+
+```json
+"review": { "reviewer": "Ms Huda", "date": "2026-11-28", "fingerprints": ["8a1f03c2", "…"] }
+```
+
+The badge shows "Checked by a teacher" while every question's fingerprint is in the list; questions added later count as "not reviewed".
+
 ## Licenses
 
 Packs we publish use **CC BY-SA 4.0**. Packs made from copyrighted books stay private in `content/private/`, which git ignores.

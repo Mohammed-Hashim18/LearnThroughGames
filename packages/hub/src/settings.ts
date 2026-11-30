@@ -108,6 +108,11 @@ export const Settings = z.object({
    * letter, then the lesson part. A right answer after a hint earns half.
    */
   hints: z.number().int().min(0).max(3).default(0),
+  /**
+   * "Tomorrow's test": a lesson id of the studied pack; questions come only from it. Empty: all
+   * lessons. Chosen in the main window.
+   */
+  focusLesson: z.string().max(80).default(''),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */

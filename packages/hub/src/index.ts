@@ -24,7 +24,19 @@ export {
   progressFile,
   readProgressFile,
 } from './progress-store.ts';
-export { formatReport, packReport, reportHtml } from './report.ts';
+export { badgeHtml, formatReport, packReport, reportHtml } from './report.ts';
+export {
+  exportReviewedPack,
+  findReviewFile,
+  REVIEW_FILE,
+  type ReviewedPack,
+  readCoverageIfAny,
+  readReview,
+  readReviewedPack,
+  reviewFileFor,
+  userReviewFile,
+  writeReview,
+} from './review.ts';
 export { Hub, type HubOptions, type SettingsMenu } from './server.ts';
 export {
   DEFAULT_SETTINGS,
