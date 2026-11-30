@@ -87,13 +87,29 @@ const FIELD_GROUP: Record<string, string> = {
   liveVoiceModel: 'live',
   liveVoiceGroqModel: 'live',
   liveVoiceServer: 'live',
+  streamerMode: 'streamer',
+  streamerChannel: 'streamer',
+  streamerChatDecides: 'streamer',
+  streamerTopChatters: 'streamer',
+  streamerVoteSeconds: 'streamer',
 };
 
 /** Set only through the agreement screen, never as a checkbox. */
 const HIDDEN_FIELDS = new Set(['preset', 'games', 'liveVoiceAgreed']);
 
 // Voice answers are experimental (slow, strict about words): last, after everything else.
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'live', 'more', 'voice'];
+const GROUP_ORDER = [
+  'play',
+  'when',
+  'break',
+  'rewards',
+  'screen',
+  'pack',
+  'live',
+  'streamer',
+  'more',
+  'voice',
+];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };

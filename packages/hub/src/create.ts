@@ -15,6 +15,8 @@ import {
 } from '@game-learning/core';
 import { FileProgressStore, progressFile } from './progress-store.ts';
 import { Hub, type HubOptions } from './server.ts';
+import { StreamerChat, type StreamerOptions } from './streamer.ts';
+import type { ChatSource } from './twitch-chat.ts';
 
 export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   /** Folder of the content pack to study. */
@@ -56,6 +58,10 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
     amount: number;
     skippable: boolean;
   };
+  /** Streamer mode: the streamer's Twitch chat votes on the questions (off by default). */
+  streamer?: StreamerOptions;
+  /** Tests: where chat comes from instead of Twitch. */
+  chatSource?: (channel: string) => ChatSource;
 }
 
 /** Wires a hub from a content pack with the default mechanics and rewards. */
@@ -79,6 +85,13 @@ export async function createHub(options: CreateHubOptions) {
   });
   const hub: Hub = new Hub({ ...options, engine, audioDir: pack.path('audio') });
   await hub.start();
+  const streamer = new StreamerChat(options.streamer ?? STREAMER_OFF, {
+    send: (message) => hub.sendToClients(message),
+    answer: (message) => hub.answer(message),
+    ...(options.chatSource ? { source: options.chatSource } : {}),
+    ...(options.log ? { log: options.log } : {}),
+  });
+  hub.observe((message) => streamer.observe(message));
   return {
     hub,
     manifest,
@@ -86,20 +99,31 @@ export async function createHub(options: CreateHubOptions) {
     questions: questions.length,
     /**
      * Applies changed settings without a restart: moments, rewards, powers, hints, time limit,
-     * daily goal, study breaks, voice. (The pack, the player and where questions appear still
+     * daily goal, study breaks, voice, streamer mode. (The pack, the player and where questions appear still
      * need a restart.)
      */
     reconfigure(changed: Omit<CreateHubOptions, 'port'>) {
       hub.reconfigure(liveOptions(changed, store, audioUrl));
+      streamer.update(changed.streamer ?? STREAMER_OFF);
     },
     /** Saves progress now (before reading it for a report). */
     flushProgress: () => store.flush(),
     async stop() {
       store.flush();
+      streamer.stop();
       await hub.stop();
     },
   };
 }
+
+/** Streamer mode off (the default). */
+export const STREAMER_OFF: StreamerOptions = {
+  enabled: false,
+  channel: '',
+  chatDecides: false,
+  topChatters: true,
+  voteSeconds: 20,
+};
 
 /**
  * The companion's powers: offered with every right answer, used only by games that support them

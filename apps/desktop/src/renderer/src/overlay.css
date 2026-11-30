@@ -503,3 +503,81 @@ body,
   background: #000;
   color: #fff;
 }
+/* Streamer mode: what Twitch chat votes, at the side of the screen (never takes clicks). */
+.chat-panel {
+  position: fixed;
+  inset-inline-start: 16px;
+  inset-block-start: 30%;
+  width: min(300px, 28vw);
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgb(145 70 255 / 55%);
+  background: rgb(14 12 30 / 88%);
+  color: #f4f1e8;
+  font-size: 14px;
+  pointer-events: none;
+}
+.chat-title {
+  font-weight: 600;
+  color: #c9a8ff;
+  margin-block-end: 8px;
+}
+.chat-title small,
+.chat-status {
+  color: #a7adbb;
+  font-weight: 400;
+}
+.chat-status {
+  margin-block-end: 6px;
+}
+.chat-bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  margin-block-end: 5px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+  overflow: hidden;
+}
+.chat-bar.top {
+  outline: 2px solid #c9a8ff;
+}
+.chat-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: rgb(145 70 255 / 45%);
+  transition: width 0.25s ease-out;
+}
+.chat-label,
+.chat-count {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-count {
+  flex: none;
+  color: #ddd3f5;
+}
+.chat-line {
+  margin-block-start: 6px;
+  color: #ddd3f5;
+}
+.chat-right {
+  color: #7ee2a8;
+}
+.chat-wrong {
+  color: #ffb4a2;
+}
+.contrast .chat-panel {
+  background: #000;
+  border-color: #fff;
+  color: #fff;
+}
+.still .chat-fill {
+  transition: none;
+}

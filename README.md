@@ -43,6 +43,7 @@
 |               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
+|               | Streamer mode: Twitch chat votes on each question (read-only, no login)              | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                  | ✅     |
 |               | Luanti (free, open source): mod with questions in game windows                       | 🧪     |
 |               | More games                                                                           | 🗺️     |

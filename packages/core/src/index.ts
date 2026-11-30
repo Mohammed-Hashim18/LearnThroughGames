@@ -8,6 +8,20 @@ export {
   summarizeChecks,
 } from './check.ts';
 export {
+  answerChoice,
+  type ChatLine,
+  type ChatRoundResult,
+  type Chatter,
+  ChatVotes,
+  channelName,
+  chatLineFromIrc,
+  choiceAnswer,
+  type IrcMessage,
+  parseIrcLine,
+  parseVote,
+  votableChoices,
+} from './chat-votes.ts';
+export {
   daysToExam,
   Engine,
   type EngineOptions,

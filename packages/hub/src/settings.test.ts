@@ -41,6 +41,24 @@ describe('loadSettings', () => {
     expect(loadSettings(file, () => {}).companionPlace).toBe('follow');
   });
 
+  it('keeps streamer mode off by default and reads its settings', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({
+      streamerMode: false,
+      streamerChannel: '',
+      streamerChatDecides: false,
+      streamerTopChatters: true,
+    });
+    const file = tempFile();
+    writeFileSync(
+      file,
+      JSON.stringify({ streamerMode: true, streamerChannel: 'my_channel', streamerVoteSeconds: 2 }),
+    );
+    const settings = loadSettings(file, () => {});
+    expect(settings.streamerMode).toBe(true);
+    expect(settings.streamerChannel).toBe('my_channel');
+    expect(settings.streamerVoteSeconds).toBe(20); // too short: the default
+  });
+
   it('falls back to the defaults when the file is not JSON', () => {
     const file = tempFile();
     writeFileSync(file, '{ cooldownSeconds: 10');

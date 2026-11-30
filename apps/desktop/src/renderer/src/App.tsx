@@ -1,7 +1,9 @@
 import { canAnswerByVoice } from '@game-learning/core/voice';
+import { format } from '@game-learning/locales';
 import type {
   Answer,
   ChallengeMessage,
+  ChatVotesMessage,
   FactMessage,
   FeedbackMessage,
   HintMessage,
@@ -19,6 +21,7 @@ import {
   Flame,
   Gift,
   Lightbulb,
+  MessagesSquare,
   Mic,
   Star,
   Timer,
@@ -83,6 +86,11 @@ export function App() {
   const [fact, setFact] = useState<FactMessage | undefined>();
   const [studyBreak, setStudyBreak] = useState<StudyBreakMessage | undefined>();
   const [state, setState] = useState<StateMessage | undefined>();
+  /** Streamer mode: how Twitch chat votes on the question (with that question, for its choices). */
+  const [chat, setChat] = useState<
+    { votes: ChatVotesMessage; challenge: ChallengeMessage } | undefined
+  >();
+  const lastChallenge = useRef<ChallengeMessage | undefined>(undefined);
   // Start hidden until the main process says the player's preference.
   const [xpBadge, setXpBadge] = useState<XpBadgeMode>('never');
   const [xpHidden, setXpHidden] = useState(false);
@@ -120,6 +128,14 @@ export function App() {
           setState(message);
           gameShowsQuestions.current = message.games.some((g) => g.showsChallenges === true);
           if (!gameShowsQuestions.current) setGameQuestion(undefined);
+        }
+        if (message.type === 'challenge') {
+          lastChallenge.current = message;
+          setChat((c) => (c && c.challenge.id !== message.id ? undefined : c));
+        }
+        if (message.type === 'chat.votes') {
+          const challenge = lastChallenge.current;
+          if (challenge?.id === message.challengeId) setChat({ votes: message, challenge });
         }
         if (message.type === 'challenge' && gameShowsQuestions.current) {
           setGameQuestion({ challenge: message, removedChoices: [] });
@@ -189,6 +205,13 @@ export function App() {
       }),
     [],
   );
+
+  // The chat panel stays a while after the answer (as long as the feedback), then goes.
+  useEffect(() => {
+    if (!chat?.votes.result) return;
+    const timer = setTimeout(() => setChat(undefined), display.feedbackSeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [chat, display.feedbackSeconds]);
 
   // Voice answers: to the question card on screen, or (game mode) to the question the game shows.
   const [voiceConfig, setVoiceConfig] = useState<VoiceConfig>({
@@ -397,6 +420,7 @@ export function App() {
           </div>
         </div>
       )}
+      {chat && <ChatPanel key={chat.challenge.id} votes={chat.votes} challenge={chat.challenge} />}
       {(speech.state.phase !== 'idle' || speech.state.download) && (
         <VoiceBadge state={speech.state} />
       )}
@@ -814,6 +838,100 @@ function FeedbackCard(props: {
       </button>
     </div>
   );
+}
+
+/**
+ * Streamer mode: what the streamer's Twitch chat votes, next to the question (also when the game
+ * shows the question itself). Only for fun: the player's own answer is the one that counts.
+ */
+function ChatPanel(props: { votes: ChatVotesMessage; challenge: ChallengeMessage }) {
+  const { votes, challenge } = props;
+  const lang = challenge.language;
+  const labels = options(challenge).map((o) => o.label);
+  const total = votes.counts.reduce((a, b) => a + b, 0);
+  const left = useCountdown(votes.decides && !votes.result ? votes.decideSeconds : undefined);
+  const keys =
+    labels.length === 2
+      ? '1/2 · A/B'
+      : `1-${labels.length} · A-${String.fromCharCode(64 + labels.length)}`;
+  const result = votes.result;
+  return (
+    <div className="chat-panel enter" aria-live="polite">
+      <div className="chat-title">
+        <MessagesSquare size="1em" aria-hidden className="icon" /> {t(lang, 'chatSays')}
+        <small> · twitch.tv/{votes.channel}</small>
+      </div>
+      {votes.status !== 'connected' && (
+        <div className="chat-status">
+          {t(
+            lang,
+            votes.status === 'connecting'
+              ? 'chatConnecting'
+              : votes.status === 'not-found'
+                ? 'chatNotFound'
+                : 'chatOffline',
+          )}
+        </div>
+      )}
+      {labels.map((label, i) => {
+        const count = votes.counts[i] ?? 0;
+        const percent = total > 0 ? Math.round((100 * count) / total) : 0;
+        const majority = result?.majority === i;
+        return (
+          <div key={label} className={`chat-bar${majority ? ' top' : ''}`}>
+            <div className="chat-fill" style={{ width: `${percent}%` }} />
+            <span className="chat-label">
+              <span className="key">{i + 1}</span> {label}
+            </span>
+            <span className="chat-count">
+              {count} · {percent}%
+            </span>
+          </div>
+        );
+      })}
+      <div className="chat-line">
+        {result ? (
+          <strong className={result.right ? 'chat-right' : 'chat-wrong'}>
+            {result.majority === undefined
+              ? t(lang, 'chatNoVotes')
+              : t(lang, result.right ? 'chatRight' : 'chatWrong')}
+            {result.decided ? ` · ${t(lang, 'chatDecided')}` : ''}
+          </strong>
+        ) : (
+          <>
+            {format(t(lang, 'chatHow'), { keys })} ·{' '}
+            {format(t(lang, 'chatVotes'), { count: votes.voters })}
+            {left !== undefined && <> · {format(t(lang, 'chatDecidesIn'), { seconds: left })}</>}
+          </>
+        )}
+      </div>
+      <div className="chat-line">
+        {format(t(lang, 'chatScore'), votes.score)}
+        {votes.top && votes.top.length > 0 && (
+          <>
+            {' · '}
+            {t(lang, 'chatTop')}: {votes.top.map((c) => `${c.name} (${c.right})`).join(', ')}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Seconds left from `seconds` (counts down once per second); undefined when there is none. */
+function useCountdown(seconds: number | undefined): number | undefined {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    setLeft(seconds);
+    if (seconds === undefined) return;
+    const started = Date.now();
+    const timer = setInterval(
+      () => setLeft(Math.max(0, Math.ceil(seconds - (Date.now() - started) / 1000))),
+      250,
+    );
+    return () => clearInterval(timer);
+  }, [seconds]);
+  return left;
 }
 
 function showXpBadge(mode: XpBadgeMode, hiddenByHotkey: boolean, questionOnScreen: boolean) {

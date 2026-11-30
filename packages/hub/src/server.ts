@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { dirname, join } from 'node:path';
 import type { Engine, LiveEngineOptions, Outbound } from '@game-learning/core';
 import {
+  type AnswerMessage,
   ClientToHub,
   type GameHello,
   GameToHub,
@@ -104,6 +105,7 @@ export class Hub {
   #discoveryPath: string | undefined;
   #ticker: ReturnType<typeof setInterval> | undefined;
   #bridge: HttpGameBridge | undefined;
+  readonly #observers = new Set<(message: HubToClient) => void>();
 
   constructor(options: HubOptions) {
     this.#options = options;
@@ -390,6 +392,27 @@ export class Hub {
     return engine.handleDismiss(data.challengeId);
   }
 
+  /**
+   * Calls `listener` with every message sent to the screens (questions, feedback…), e.g. for
+   * streamer mode. Returns a function that stops it.
+   */
+  observe(listener: (message: HubToClient) => void): () => void {
+    this.#observers.add(listener);
+    return () => this.#observers.delete(listener);
+  }
+
+  /** Sends a message to every screen (clients only; games with their own UI do not get it). */
+  sendToClients(message: HubToClient): void {
+    for (const peer of this.#peers) {
+      if (peer.role === 'client') send(peer.socket, peer.rewrite ? peer.rewrite(message) : message);
+    }
+  }
+
+  /** Answers for the player, like a screen would (e.g. streamer mode's "chat decides"). */
+  answer(message: AnswerMessage): void {
+    this.#dispatch(this.#options.engine.handleAnswer(message));
+  }
+
   /** Applies new settings to the running engine and tells every screen (no restart). */
   reconfigure(changes: Partial<LiveEngineOptions>) {
     this.#dispatch(this.#options.engine.reconfigure(changes));
@@ -426,6 +449,10 @@ export class Hub {
         ) {
           peer.link.send(item.message);
         }
+      }
+      // After the screens got it, so what observers send (e.g. chat votes) comes second.
+      if (item.to === 'clients') {
+        for (const observer of this.#observers) observer(item.message);
       }
     }
   }

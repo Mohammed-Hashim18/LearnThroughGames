@@ -69,7 +69,20 @@
     "liveLeft": "{n} free voice sessions left today",
     "liveOffline": "Answer by voice on this PC: press {hotkey}.",
     "liveMicError": "The microphone could not be opened",
-    "liveWakeHint": "Say “{wake}” or press {hotkey} to talk"
+    "liveWakeHint": "Say “{wake}” or press {hotkey} to talk",
+    "chatSays": "Chat says",
+    "chatConnecting": "Connecting to the chat…",
+    "chatOffline": "Chat is not connected",
+    "chatNotFound": "Channel not found: check the name in Settings (Streamer mode)",
+    "chatHow": "Vote in chat: {keys}",
+    "chatDecidesIn": "Chat decides in {seconds} s",
+    "chatRight": "Chat was right!",
+    "chatWrong": "Chat was wrong",
+    "chatNoVotes": "Chat did not vote",
+    "chatDecided": "Chat's answer was sent",
+    "chatScore": "Chat score: {right}/{rounds}",
+    "chatTop": "Top chatters",
+    "chatVotes": "{count} votes"
   },
   "home": {
     "player": "Player",
@@ -219,7 +232,12 @@
       "liveVoiceServer": "Free-minutes server address (for \"our free minutes\")",
       "liveVoiceAgreed": "Agreed to what live voice sends",
       "liveVoiceListen": "When it listens (besides questions)",
-      "liveVoiceWakeWords": "My own wake words, comma separated (empty: \"hey buddy\", \"يا رفيق\")"
+      "liveVoiceWakeWords": "My own wake words, comma separated (empty: \"hey buddy\", \"يا رفيق\")",
+      "streamerMode": "Streamer mode: your Twitch chat votes on each question (reads public chat only, posts nothing)",
+      "streamerChannel": "Twitch channel (name or link)",
+      "streamerChatDecides": "Chat decides: when time runs out and you did not answer, chat's top vote is the answer",
+      "streamerTopChatters": "Show the top 3 chatters",
+      "streamerVoteSeconds": "Seconds chat has to vote (chat decides, no time limit)"
     },
     "groups": {
       "play": "How to play",
@@ -230,7 +248,9 @@
       "pack": "What to study",
       "more": "More",
       "voice": "Experimental: voice answers (not ready yet)",
-      "live": "Live voice: talk with the companion (online, experimental)"
+      "live": "Live voice: talk with the companion (online, experimental)",
+      "streamer": "Streamer mode (Twitch chat)",
+      "voice": "Experimental: voice answers (not ready yet)"
     },
     "options": {
       "gentle": "Gentle (default)",

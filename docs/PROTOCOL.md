@@ -125,6 +125,7 @@ Live voice adds three small messages:
 - `{"type": "request", "what": "question", "prompt"?: "…"}`: with `prompt`, that question is asked again (found by its words), e.g. a mistake retried by voice.
 - `{"type": "companion.voice", "speaking": true | false, "listening"?: true | false}` (screen → hub → games): the companion's voice started or stopped, or the microphone opened or closed for it. Games that draw the companion show it talking and a "listening" sign; games may lower their own sound meanwhile (setting `liveVoiceDuck`).
 - `{"type": "talk"}` (hub → screens): the game's talk button was pressed (event `voice.talk`).
+With streamer mode on, screens also get `chat.votes`: how the streamer's Twitch chat votes on the question on screen (`counts` per choice, `voters`, then `result` after the answer, chat's session `score` and optional `top` chatters). It is only for screens (games with their own UI do not get it); screens that do not know it can ignore it.
 
 ## 6. Surfaces and other devices
 

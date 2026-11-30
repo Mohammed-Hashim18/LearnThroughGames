@@ -121,6 +121,18 @@ Turn it on in **Settings → Live voice**:
 A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.
 
 **Privacy:** live voice is the only feature that sends your voice online, and only after you agree. What goes out and where: [PRIVACY.md](PRIVACY.md).
+## Streamer mode (Twitch chat plays along)
+
+When you stream, your Twitch chat can vote on each question. In Settings, group **Streamer mode (Twitch chat)**: turn on **Streamer mode** and type your channel name (or paste its link, `twitch.tv/yourname`).
+
+- When a multiple-choice or true/false question appears, viewers type **1-4** (or **!1**, or **A-D**; true/false: **1/2**, **A/B**, **true/false**). Each viewer's first vote counts.
+- A small **Chat says** panel at the side of the screen shows the votes per choice (count and %), also when the game shows the question itself. Capture the overlay window in OBS to show it on stream.
+- After you answer: **Chat was right!** or **Chat was wrong**, chat's score for the session, and the top 3 chatters by right answers (setting **Show the top 3 chatters**).
+- **Your answer is the one that counts.** With **Chat decides** (off by default), if the time runs out and you did not answer, chat's top vote is sent as your answer. Without a time limit, chat has **Seconds chat has to vote** (20 by default).
+- Typed, ordering and matching questions have no chat vote.
+- If the panel says **Channel not found**, check the channel name: Twitch sends no error for a name that does not exist, so the app waits about 10 seconds for Twitch to confirm the channel, then says so and tries again once a minute.
+
+The app only **reads** public chat, anonymously; it never posts and needs no Twitch login. Votes and scores are forgotten when the app closes ([PRIVACY.md](PRIVACY.md)).
 
 ## Settings
 

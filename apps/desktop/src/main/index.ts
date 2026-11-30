@@ -1509,6 +1509,15 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       factsOnLoading: settings.factsOnLoading,
       npcFacts: settings.npcFacts,
     },
+    streamer: {
+      enabled: settings.streamerMode,
+      channel: settings.streamerChannel,
+      chatDecides: settings.streamerChatDecides,
+      topChatters: settings.streamerTopChatters,
+      voteSeconds: settings.streamerVoteSeconds,
+      // Tests only: a local fake Twitch chat server instead of Twitch.
+      ...(process.env.GL_TWITCH_IRC ? { ircUrl: process.env.GL_TWITCH_IRC } : {}),
+    },
     settingsMenu: gameSettingsMenu,
     log,
   };
