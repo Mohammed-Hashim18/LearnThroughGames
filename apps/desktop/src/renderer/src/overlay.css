@@ -945,3 +945,55 @@ body,
   animation: none;
   transition: none;
 }
+
+/* ── Polish (the same night-and-gold look as the app windows) ─────────────── */
+.card {
+  border: 1px solid rgb(245 233 200 / 22%);
+  background:
+    radial-gradient(520px 140px at 50% -40px, rgb(244 185 66 / 16%), transparent 75%),
+    linear-gradient(170deg, rgb(24 30 58 / 95%), rgb(11 14 30 / 95%));
+  box-shadow:
+    0 24px 70px rgb(0 0 0 / 60%),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+  backdrop-filter: blur(6px);
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 22%;
+  inset-block-start: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #f4b942, transparent);
+}
+.choice {
+  border-color: rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 5%);
+  transition:
+    background 120ms,
+    border-color 120ms,
+    transform 120ms;
+}
+.choice:hover,
+.choice:focus-visible {
+  background: rgb(244 185 66 / 14%);
+  border-color: rgb(244 185 66 / 55%);
+  outline: none;
+}
+.choice:active {
+  transform: scale(0.99);
+}
+.key {
+  background: linear-gradient(180deg, #ffd377, #e8b23e);
+  box-shadow: 0 2px 0 #9c6f14;
+}
+.hud {
+  background: rgb(10 14 30 / 72%);
+  border: 1px solid rgb(245 233 200 / 18%);
+  backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
+}

@@ -434,7 +434,7 @@ async function showWeekly(running: Awaited<ReturnType<typeof createHub>>, onlyIf
       width: 760,
       height: 720,
       autoHideMenuBar: true,
-      backgroundColor: '#14161c',
+      backgroundColor: '#0f1220',
       webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
     });
   }
@@ -467,7 +467,7 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
       width: 900,
       height: 720,
       autoHideMenuBar: true,
-      backgroundColor: '#14161c',
+      backgroundColor: '#0f1220',
       webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
     });
   }
@@ -575,7 +575,7 @@ function showMap() {
     width: 1120,
     height: 780,
     autoHideMenuBar: true,
-    backgroundColor: '#14161c',
+    backgroundColor: '#0f1220',
     title: 'Game Learning: Knowledge map',
     icon: join(resourcesDir, 'tray.png'),
     webPreferences: {
@@ -724,11 +724,12 @@ function openHome() {
     return;
   }
   homeWindow = new BrowserWindow({
-    width: 720,
-    height: 840,
+    width: 1000,
+    minWidth: 560,
+    height: 880,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: '#14161c',
+    backgroundColor: '#0f1220',
     title: 'Game Learning',
     icon: join(resourcesDir, 'tray.png'),
     webPreferences: {
@@ -929,7 +930,7 @@ img{background:#fff;padding:10px;border-radius:12px}ol{text-align:start;line-hei
       width: 460,
       height: 720,
       autoHideMenuBar: true,
-      backgroundColor: '#14161c',
+      backgroundColor: '#0f1220',
       webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
     });
   }
@@ -945,10 +946,11 @@ function openSettings(language: string) {
     return;
   }
   settingsWindow = new BrowserWindow({
-    width: 820,
+    width: 1040,
+    minWidth: 600,
     height: 860,
     autoHideMenuBar: true,
-    backgroundColor: '#14161c',
+    backgroundColor: '#0f1220',
     title: 'Game Learning: Settings',
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/settings.cjs'),

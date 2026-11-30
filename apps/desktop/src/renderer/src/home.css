@@ -1,74 +1,323 @@
-.home h1 small {
-  font-size: 13px;
-  color: #7d8494;
-  font-weight: normal;
+/* ── Main window ──────────────────────────────────────────────────────────────
+ * A header (name, language), the game status, the pack being studied with today's numbers,
+ * then two columns: what to do now (question of the day, ask, learning check) and where to go
+ * (progress, packs, settings). The race and the help notes come last.
+ */
+.home {
+  max-width: 1080px;
+  padding: 20px 26px 40px;
 }
+.home-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.home .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home .brand h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.home h1 small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-inline-start: 4px;
+}
+.home .orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff4c2, var(--gold) 58%, #a8700f);
+  box-shadow:
+    0 0 0 4px var(--gold-soft),
+    0 0 22px rgb(244 185 66 / 0.45);
+}
+.lang-switch {
+  margin: 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.lang-switch .icon {
+  margin-inline: 8px 2px;
+}
+.lang-switch button {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: transparent;
+  font-size: 14px;
+}
+.lang-switch button.primary {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+/* The game: connected (green, a soft pulse) or not yet. */
 .home .status {
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #2a2330;
-  border: 1px solid #4a3a52;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-2);
   margin-bottom: 14px;
 }
 .home .status.ok {
-  background: #1d2b24;
-  border-color: #2f5a44;
+  background: linear-gradient(90deg, var(--ok-soft), transparent 70%), var(--surface);
+  border-color: rgb(79 198 133 / 0.35);
+  color: var(--text);
+}
+.home .status .pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6c738a;
+  flex-shrink: 0;
+}
+.home .status.ok .pulse {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 rgb(79 198 133 / 0.6);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgb(79 198 133 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(79 198 133 / 0);
+  }
+}
+.home .update {
+  justify-content: space-between;
+}
+
+/* The pack being studied, who plays, and today's numbers. */
+.home .hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px 24px;
+  align-items: center;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  border-radius: calc(var(--radius) + 4px);
+  background:
+    radial-gradient(600px 220px at 100% 0%, rgb(244 185 66 / 0.1), transparent 70%),
+    linear-gradient(160deg, #1b2140, var(--surface));
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+.home .eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.home .pack-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 6px 0 2px;
+  line-height: 1.3;
+}
+.home .pack-meta {
+  margin: 0 0 14px;
+  color: var(--text-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.home .hero-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.home .mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.home .mini-field select {
+  min-width: 180px;
+  font-size: 14px;
+  padding: 6px 10px;
+}
+.home .mini-field.wide select {
+  min-width: 240px;
 }
 .home .stats {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 10px;
 }
-.home .stats div {
-  background: #1f232c;
-  border-radius: 10px;
-  padding: 8px 14px;
-  min-width: 110px;
-  color: #a7adbb;
-  font-size: 14px;
+.home .stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.22);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
 }
 .home .stats b {
   display: block;
-  font-size: 22px;
-  color: #eef0f4;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
-.home select {
-  min-width: 240px;
+.home .stat .icon {
+  margin-bottom: 2px;
+}
+.home .icon.gold {
+  color: var(--gold);
+}
+.home .icon.flame {
+  color: #ff8a4c;
+}
+/* Today's goal as a ring around the number. */
+.home .stat.goal {
+  position: relative;
+  min-width: 110px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+}
+.home .stat.goal .ring {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold) var(--goal), rgb(255 255 255 / 0.08) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+.home .stat.goal.met .ring {
+  background: conic-gradient(var(--ok) var(--goal), rgb(255 255 255 / 0.08) 0);
+}
+.home .stat.goal b {
+  font-size: 20px;
+}
+.home .locked-note {
+  margin: -6px 0 14px;
+}
+
+/* Two columns: what to do now, and where to go. */
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.home-grid .col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.home .panel,
+.home .check {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 .home .actions {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 10px;
-  margin: 18px 0;
+  margin: 0;
 }
 .home .actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  font-size: 15px;
+  text-align: start;
+  justify-content: flex-start;
+}
+/* Big tiles: progress, map, week, phone. */
+.home .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.home .tiles .tile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 92px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  border-color: var(--line);
+  font-size: 15px;
+}
+.home .tiles .tile .icon {
+  color: var(--gold);
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: 10px;
+  background: var(--gold-soft);
+}
+.home .tiles .tile:hover:not(:disabled) {
+  border-color: rgb(244 185 66 / 0.45);
+  background: linear-gradient(160deg, var(--surface-3), var(--surface-2));
+}
+.home .list-actions {
+  grid-template-columns: 1fr 1fr;
+}
+.home .list-actions button.primary {
+  grid-column: 1 / -1;
+  justify-content: center;
   padding: 12px;
-  font-size: 16px;
-  cursor: pointer;
 }
-.home .actions button.primary {
-  background: #2c4a86;
-  border-color: #3d62ad;
+.home .setup-actions {
+  grid-template-columns: 1fr 1fr;
 }
-.home .actions button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.home .setup-actions button {
+  background: transparent;
+}
+.home .home-foot {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 .home .quit {
   margin-top: 6px;
-  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
 }
-.home .update {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+.home .quit:hover:not(:disabled) {
+  color: var(--bad);
+  border-color: rgb(239 107 107 / 0.5);
+  background: var(--bad-soft);
 }
 
 /* "Connect another game": the /gl_connect line for Luanti. */
 .home .connect summary {
   cursor: pointer;
+  color: var(--text-2);
+  padding: 4px 0;
 }
 .home .connect-line {
   display: flex;
@@ -79,44 +328,42 @@
   flex: 1;
   overflow-wrap: anywhere;
   user-select: all;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   font-size: 13px;
-}
-.home .connect-line button {
-  cursor: pointer;
-}
-
-/* Language switch (two buttons side by side). */
-.lang-switch {
-  display: inline-flex;
-  gap: 0.4em;
 }
 
 /* The learning check: the same few questions before and after playing. */
-.home .check {
-  margin: 18px 0 4px;
-  padding: 14px 16px 4px;
-  border-radius: 12px;
-  background: #1a1e27;
-  border: 1px solid #2c3342;
-}
 .home .check h2 {
-  font-size: 18px;
+  font-size: 16px;
   margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: var(--text);
 }
 .home .check .actions {
-  margin: 12px 0;
+  margin: 12px 0 2px;
+}
+.home .check-stats {
+  margin: 8px 0;
+}
+.home .check-stats > div {
+  min-width: 80px;
+  padding: 8px 10px;
+}
+.home .check-stats b {
+  font-size: 19px;
 }
 .home .check-stats .up b {
-  color: #7fd6a0;
+  color: var(--ok);
 }
 .home .check-question small {
-  color: #8d94a5;
+  color: var(--muted);
 }
 .home .check-prompt {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.5;
   margin: 6px 0 12px;
 }
@@ -126,27 +373,28 @@
   margin-bottom: 8px;
 }
 .home .check-choices button {
-  padding: 12px;
-  font-size: 16px;
+  padding: 11px 14px;
   text-align: start;
-  cursor: pointer;
 }
 .home .check-question .link {
   background: none;
   border: none;
-  color: #8fb4ff;
-  cursor: pointer;
-  padding: 6px 0 12px;
+  color: var(--info);
+  padding: 6px 0 4px;
 }
 .home .check-result {
   font-size: 16px;
   margin: 4px 0 10px;
 }
+
 /* "My packs": packs made from the player's notes. */
+.home .my-packs h2 {
+  margin-top: 18px;
+}
 .home .my-packs ul {
   list-style: none;
   padding: 0;
-  margin: 0 0 14px;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -155,20 +403,37 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #1f232c;
-  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
 }
 .home .my-packs .title {
   font-weight: 700;
 }
 .home .my-packs small {
-  color: #a7adbb;
+  color: var(--muted);
   margin-inline-end: auto;
 }
 .home .my-packs .current {
-  color: #5fd08e;
+  color: var(--ok);
   font-size: 14px;
+}
+
+/* Narrow window: one column. */
+@media (max-width: 820px) {
+  .home-grid,
+  .home .hero {
+    grid-template-columns: 1fr;
+  }
+  .home .hero-stats {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .status.ok .pulse {
+    animation: none;
+  }
 }
 
 /* "Ask the companion" box (AskPanel.tsx). */
@@ -176,8 +441,8 @@
   margin: 8px 0 16px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: #1f232c;
-  border: 1px solid #2f3542;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 .home .daily {
   background: linear-gradient(160deg, #1f2540, #1a1e2b);
@@ -225,8 +490,8 @@
   gap: 8px;
 }
 .home .race {
-  background: #1a1e27;
-  border: 1px solid #343b4c;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 4px 16px 14px;
   margin: 0 0 18px;
@@ -261,8 +526,9 @@
   font-weight: normal;
 }
 .home .race button.primary {
-  background: #2c4a86;
-  border-color: #3d62ad;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
 }
 .home .race button:disabled {
   opacity: 0.5;
@@ -284,7 +550,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 14px;
-  color: #a7adbb;
+  color: var(--muted);
 }
 .home .race-join label.wide {
   grid-column: 1 / -1;
@@ -360,7 +626,7 @@
 .home .daily .later {
   background: transparent;
   border-color: transparent;
-  color: #a7adbb;
+  color: var(--muted);
 }
 .home .daily .verdict {
   font-size: 20px;
@@ -368,7 +634,7 @@
 }
 .home .daily .verdict.good,
 .home .daily .reward {
-  color: #5fd38d;
+  color: var(--ok);
 }
 .home .daily .verdict.bad {
   color: #ffb454;
@@ -399,7 +665,7 @@
   background: #343a4f;
 }
 .home .daily .dot.on {
-  background: #5fd38d;
+  background: var(--ok);
 }
 .review-badge {
   display: inline-flex;
@@ -472,7 +738,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #1f232c;
+  background: var(--surface-2);
   border-radius: 10px;
   padding: 8px 12px;
 }
@@ -485,10 +751,10 @@
   gap: 8px;
 }
 .home .race-players .ready {
-  color: #a7adbb;
+  color: var(--muted);
 }
 .home .race-players .ready.yes {
-  color: #5fd08e;
+  color: var(--ok);
 }
 .home .race-players .score {
   display: flex;
@@ -537,5 +803,51 @@
   font-size: 14px;
 }
 .home .race-end li small {
-  color: #a7adbb;
+  color: var(--muted);
+}
+
+/* ── Refinements for the panels above ─────────────────────────────────────── */
+.home .home-ask,
+.home .daily {
+  margin: 0;
+  border-radius: var(--radius);
+}
+.home .home-ask {
+  background: var(--surface);
+}
+.home .daily {
+  background:
+    radial-gradient(420px 160px at 100% 0%, rgb(244 185 66 / 0.12), transparent 70%),
+    linear-gradient(160deg, #1d2342, var(--surface));
+  border-color: rgb(244 185 66 / 0.28);
+}
+.home .list-actions button {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.home .race {
+  margin-top: 18px;
+  padding: 6px 20px 18px;
+  border-radius: var(--radius);
+}
+/* Hosting: two cards; the main one has a gold edge, not a gold fill (its small text stays readable). */
+.home .race-host button,
+.home .race-host button.primary {
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  border-radius: var(--radius);
+}
+.home .race-host button.primary {
+  border-color: rgb(244 185 66 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(244 185 66 / 0.25);
+}
+.home .race-host button .icon {
+  color: var(--gold);
+}
+.home .race-host button small {
+  color: var(--muted);
+}
+.home .race-host button:hover:not(:disabled) {
+  border-color: var(--gold);
 }
