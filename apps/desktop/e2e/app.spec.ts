@@ -106,7 +106,7 @@ test('the learning check: 5 questions, a score, then the change after a second c
 
 test('live voice asks for agreement before it turns on, and saves it', async () => {
   const main = await windowTitled('Game Learning');
-  await main.getByRole('button', { name: /Settings/ }).click();
+  await main.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = await windowTitled('Game Learning: Settings');
   const choose = settings.locator('#field-liveVoice');
   await expect(choose).toHaveValue('off');
