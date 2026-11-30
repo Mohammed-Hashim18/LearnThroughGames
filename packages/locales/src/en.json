@@ -154,7 +154,32 @@
     "connectNote": "The port and token stay the same when the app restarts. Keep the token to yourself.",
     "review": "Review this pack",
     "translatePack": "Translate a pack",
-    "race": "Race with friends"
+    "race": "Race with friends",
+    "level": "Level",
+    "ranks": {
+      "r1": "Novice",
+      "r2": "Explorer",
+      "r3": "Adventurer",
+      "r4": "Scholar",
+      "r5": "Champion",
+      "r6": "Legend"
+    },
+    "navMain": "Main menu",
+    "navHome": "Home",
+    "navMore": "More",
+    "navStats": "Your stats",
+    "greeting": "Welcome back, {name}",
+    "heroReady": "Ready for your next run?",
+    "heroPlaying": "You're in the game. Keep going!",
+    "heroSub": "Play your game as usual. Questions come at the right moments: answer them to earn XP, power-ups and rewards.",
+    "toNext": "{xp} XP to level {level}",
+    "streakTitle": "Streak",
+    "quests": "Today's quests",
+    "questPlay": "Start your game",
+    "questGoal": "Answer {goal} questions",
+    "questDaily": "Answer the question of the day",
+    "nowPlaying": "Now playing",
+    "notPlaying": "Waiting for a game"
   },
   "settings": {
     "title": "Settings",

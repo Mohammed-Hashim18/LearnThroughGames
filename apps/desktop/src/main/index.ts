@@ -724,7 +724,7 @@ function openHome() {
     return;
   }
   homeWindow = new BrowserWindow({
-    width: 1000,
+    width: 1120,
     minWidth: 560,
     height: 880,
     show: false,

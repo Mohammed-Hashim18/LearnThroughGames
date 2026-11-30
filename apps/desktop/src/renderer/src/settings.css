@@ -5,42 +5,46 @@
  */
 :root {
   color-scheme: dark;
-  --bg: #0f1220;
-  --bg-glow: #1a2140;
-  --surface: #161a2b;
-  --surface-2: #1d2236;
-  --surface-3: #252b42;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.14);
-  --text: #eef0f6;
-  --text-2: #b4bacb;
-  --muted: #858ca1;
-  --gold: #f4b942;
-  --gold-soft: rgb(244 185 66 / 0.14);
-  --gold-ink: #241a05;
+  --bg: #0a0c16;
+  --bg-glow: #1c1a3f;
+  --surface: #11142a;
+  --surface-2: #171b34;
+  --surface-3: #20253f;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.13);
+  --text: #f0f1f8;
+  --text-2: #b7bcd2;
+  --muted: #8a90aa;
+  --faint: #646a86;
+  --gold: #f5b83d;
+  --gold-soft: rgb(245 184 61 / 0.13);
+  --gold-ink: #2a1c02;
+  --violet: #8b7bff;
   --ok: #4fc685;
   --ok-soft: rgb(79 198 133 / 0.12);
   --bad: #ef6b6b;
   --bad-soft: rgb(239 107 107 / 0.12);
-  --info: #7aa7ff;
-  --radius: 14px;
+  --info: #8fb4ff;
+  --radius: 16px;
   --radius-sm: 10px;
-  --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-  --focus: 0 0 0 3px rgb(244 185 66 / 0.45);
-  font-family:
-    "Segoe UI Variable Text", "Segoe UI", "Noto Sans Arabic", system-ui, Tahoma, sans-serif;
+  --shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+  --focus: 0 0 0 3px rgb(245 184 61 / 0.45);
+  /* Rubik (OFL, bundled): rounded and bold, a game menu's letters; Arabic in Noto Sans Arabic. */
+  --font-display: "Rubik Variable", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  font-family: "Rubik Variable", "Noto Sans Arabic", "Segoe UI", system-ui, Tahoma, sans-serif;
   background: var(--bg);
   color: var(--text);
 }
 [lang="ar"] {
-  font-family: "Noto Sans Arabic", "Segoe UI", system-ui, Tahoma, sans-serif;
+  font-family: "Noto Sans Arabic", "Rubik Variable", "Segoe UI", system-ui, Tahoma, sans-serif;
+  --font-display: "Rubik Variable", "Noto Sans Arabic", system-ui, sans-serif;
 }
 body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(900px 420px at 85% -10%, var(--bg-glow), transparent 70%),
-    radial-gradient(700px 380px at -10% 110%, #17142b, transparent 70%), var(--bg);
+    radial-gradient(900px 480px at 85% -10%, var(--bg-glow), transparent 70%),
+    radial-gradient(700px 380px at -10% 110%, #1a1430, transparent 70%), var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
@@ -50,7 +54,8 @@ main {
   padding: 24px 28px 96px;
 }
 h1 {
-  font-size: 24px;
+  font-family: var(--font-display);
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.01em;
   margin: 0 0 14px;
@@ -156,13 +161,14 @@ button:disabled {
 }
 .primary,
 button.primary {
-  background: var(--gold);
+  background: linear-gradient(180deg, #ffcb5c, var(--gold));
   border-color: var(--gold);
   color: var(--gold-ink);
   font-weight: 700;
 }
 button.primary:hover:not(:disabled) {
-  background: #ffc95c;
+  background: linear-gradient(180deg, #ffd577, #ffc24f);
+  box-shadow: 0 6px 20px -6px rgb(245 184 61 / 0.7);
   border-color: #ffc95c;
 }
 .secondary {

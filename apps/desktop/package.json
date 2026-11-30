@@ -51,5 +51,8 @@
   },
   "productName": "Game Learning",
   "author": "Game Learning contributors",
-  "homepage": "https://github.com/Mohammed-Hashim18/LearnThroughGames"
+  "homepage": "https://github.com/Mohammed-Hashim18/LearnThroughGames",
+  "dependencies": {
+    "@fontsource-variable/rubik": "^5.3.0"
+  }
 }
