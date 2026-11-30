@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test everything (the try/all build)</title>
+<style>
+:root {
+  --bg: #0e1116; --panel: #161b23; --panel2: #1c222c; --line: #2a3240; --text: #e8ebf1;
+  --muted: #9aa3b2; --gold: #f4b942; --ok: #4fc685; --bad: #ef6b6b; --skip: #7d8696;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+code { background: #232a35; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+  font: 13px Consolas, "Cascadia Code", monospace; color: #ffd98a; }
+pre { background: #0a0d12; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  overflow-x: auto; } pre code { background: none; border: 0; padding: 0; color: #cfe3ff; }
+strong { color: #fff; }
+header.top { position: sticky; top: 0; z-index: 5; background: rgba(14,17,22,.92);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 16px;
+  align-items: center; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+.orb { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff4c2, var(--gold) 60%, #b07a14);
+  box-shadow: 0 0 14px rgba(244,185,66,.45); }
+.overall { flex: 1; min-width: 220px; }
+.bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; display: flex; }
+.bar span { display: block; height: 100%; transition: width .3s; }
+.bar .ok { background: var(--ok); } .bar .bad { background: var(--bad); } .bar .skip { background: var(--skip); }
+.summary { font-size: 13px; color: var(--muted); margin-top: 4px; display: flex; gap: 14px; flex-wrap: wrap; }
+.summary b.ok { color: var(--ok); } .summary b.bad { color: var(--bad); } .summary b.skip { color: var(--skip); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 9px;
+  padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.btn:hover { border-color: #3d4759; } .btn.primary { background: var(--gold); color: #1a1406; border-color: var(--gold); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+select.btn { padding-inline-end: 28px; }
+.layout { max-width: 1180px; margin: 0 auto; padding: 22px 20px 80px; display: grid;
+  grid-template-columns: 260px 1fr; gap: 26px; }
+nav.side { position: sticky; top: 86px; align-self: start; display: flex; flex-direction: column; gap: 4px; }
+nav.side .label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px 10px; }
+nav.side a { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 12px;
+  border-radius: 9px; color: var(--text); text-decoration: none; font-size: 14px; border: 1px solid transparent; }
+nav.side a:hover { background: var(--panel); } nav.side a.active { background: var(--panel); border-color: var(--line); }
+.nav-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav-count.done { color: var(--ok); } .nav-count.has-bad { color: var(--bad); }
+main { min-width: 0; }
+.intro, section.sec { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px 22px; margin-bottom: 18px; }
+.intro h1 { margin: 0 0 8px; font-size: 26px; }
+section.sec > h2 { margin: 0; font-size: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sec-bar { height: 4px; margin: 12px 0 6px; } .sec-bar.bar { background: var(--panel2); }
+h3 { font-size: 15px; color: var(--gold); margin: 18px 0 8px; }
+ul.notes { margin: 8px 0; padding-inline-start: 20px; } ul.notes li.d1 { margin-inline-start: 18px; list-style: circle; }
+ol.items { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.item { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
+  display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; transition: border-color .2s, opacity .2s; }
+.item-main { display: flex; gap: 10px; align-items: flex-start; }
+.dot { flex: none; width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; border: 2px solid #4a5468; }
+.item[data-state="ok"] { border-color: rgba(79,198,133,.45); } .item[data-state="ok"] .dot { background: var(--ok); border-color: var(--ok); }
+.item[data-state="bad"] { border-color: rgba(239,107,107,.6); } .item[data-state="bad"] .dot { background: var(--bad); border-color: var(--bad); }
+.item[data-state="skip"] { opacity: .62; } .item[data-state="skip"] .dot { background: var(--skip); border-color: var(--skip); }
+.item[data-state="ok"] .text { color: #c9d1dd; }
+.actions { display: flex; gap: 6px; }
+.actions button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
+  padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.actions button:hover { color: var(--text); border-color: #3d4759; }
+.item[data-state="ok"] [data-set="ok"] { background: var(--ok); color: #06210f; border-color: var(--ok); }
+.item[data-state="bad"] [data-set="bad"] { background: var(--bad); color: #2a0606; border-color: var(--bad); }
+.item[data-state="skip"] [data-set="skip"] { background: var(--skip); color: #0d0f13; border-color: var(--skip); }
+.note { grid-column: 1 / -1; display: none; width: 100%; background: #0f1319; color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+.item[data-state="bad"] .note, .item.has-note .note, .item.note-open .note { display: block; }
+.actions .note-btn { border-style: dashed; }
+.note:focus, .actions button:focus-visible, .btn:focus-visible, nav.side a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.item.hidden { display: none; }
+.table { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(30px); opacity: 0;
+  background: var(--ok); color: #06210f; padding: 10px 18px; border-radius: 10px; font-weight: 600; transition: .25s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.hint { font-size: 13px; color: var(--muted); }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav.side { position: static; } .item { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media print { header.top, nav.side, .actions, .tools { display: none; } body { background: #fff; color: #000; }
+  .intro, section.sec, .item { background: #fff; border-color: #ccc; } .note { display: block; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <div class="brand"><span class="orb" aria-hidden="true"></span>Test everything (the try/all build)</div>
+  <div class="overall">
+    <div class="bar" id="bar"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+    <div class="summary" id="summary"></div>
+  </div>
+  <div class="tools">
+    <select class="btn" id="filter" aria-label="Show">
+      <option value="all">Show all</option><option value="todo">Not tested yet</option>
+      <option value="bad">Broken</option><option value="ok">Works</option>
+    </select>
+    <button class="btn primary" id="copy" type="button">Copy report</button>
+    <button class="btn" id="reset" type="button" title="Clear every result">Reset</button>
+  </div>
+</div></header>
+<div class="layout">
+  <nav class="side" aria-label="Sessions"><div class="label">Sessions</div><a href="#session-1-the-app-on-its-own-15-minutes-no-game" data-sec="session-1-the-app-on-its-own-15-minutes-no-game"><span class="nav-title">the app on its own (15 minutes, no game)</span><span class="nav-count" data-count="session-1-the-app-on-its-own-15-minutes-no-game">0/13</span></a><a href="#session-2-questions-and-rewards-with-the-simulator-20-minutes" data-sec="session-2-questions-and-rewards-with-the-simulator-20-minutes"><span class="nav-title">questions and rewards with the simulator (20 minutes)</span><span class="nav-count" data-count="session-2-questions-and-rewards-with-the-simulator-20-minutes">0/13</span></a><a href="#session-3-hollow-knight-1-hour-of-real-play" data-sec="session-3-hollow-knight-1-hour-of-real-play"><span class="nav-title">Hollow Knight (1 hour of real play)</span><span class="nav-count" data-count="session-3-hollow-knight-1-hour-of-real-play">0/8</span></a><a href="#session-4-terraria-30-minutes" data-sec="session-4-terraria-30-minutes"><span class="nav-title">Terraria (30 minutes)</span><span class="nav-count" data-count="session-4-terraria-30-minutes">0/5</span></a><a href="#session-5-make-a-pack-20-minutes" data-sec="session-5-make-a-pack-20-minutes"><span class="nav-title">Make a pack (20 minutes)</span><span class="nav-count" data-count="session-5-make-a-pack-20-minutes">0/6</span></a><a href="#session-6-the-web-demo-15-minutes" data-sec="session-6-the-web-demo-15-minutes"><span class="nav-title">the web demo (15 minutes)</span><span class="nav-count" data-count="session-6-the-web-demo-15-minutes">0/5</span></a><a href="#session-7-with-other-people-or-extra-setup" data-sec="session-7-with-other-people-or-extra-setup"><span class="nav-title">with other people or extra setup</span><span class="nav-count" data-count="session-7-with-other-people-or-extra-setup">0/5</span></a>
+    <p class="hint" style="margin:14px 10px 0">Keys: hover an item, then <b>W</b> works, <b>B</b> broken, <b>S</b> skip. Results stay in this browser.</p>
+  </nav>
+  <main>
+    <div class="intro"><h1>Test everything (the try/all build)</h1><p><code>try/all</code> is one test build that contains every feature branch from both sessions, on top of <code>main</code>. Nothing here is merged into <code>main</code>. Test from this build; when a feature works, its own branch or PR can be merged.</p>
+<p><strong>Not in this build:</strong> <strong>Redemption</strong> (held rewards). It collides with "Rewards that fit the moment" (both rebuilt how rewards are paid), and joining them is a design decision, not a merge. Test it on its own branch <code>feature/redemption</code>.</p>
+<p><strong>Already checked automatically in this build</strong> (so you can focus on what only a person can judge: does it feel right, does it look right, does it work in the real game):</p>
+<ul class="notes"><li class="d0">every unit test (15 packages);</li><li class="d0">the Hollow Knight mod's 184 tests and the Terraria mod's 39;</li><li class="d0">the desktop app's browser tests (42) and the web demo's (11);</li><li class="d0">typecheck and lint.</li></ul></div>
+    <section class="sec" id="before-you-start" data-sec="before-you-start">
+  <h2><span>Before you start</span></h2>
+  
+  <ul class="notes"><li class="d0">Quit any running Game Learning app (tray icon → Quit, or <strong>Ctrl+Shift+Q</strong>).</li><li class="d0">Start this build:</li></ul>
+<pre><code>cd C:\Users\moham\Desktop\gl-try-all
+pnpm app</code></pre>
+<ul class="notes"><li class="d0"><strong>Hollow Knight:</strong> install this build's mod: <code>pnpm mod:install</code> (in the same folder), then start the game.</li><li class="d0"><strong>No game at hand?</strong> The simulator plays a fake game in a terminal. Run both, each in its own terminal, from the same folder:</li><li class="d1"><code>pnpm sim</code> is the fake game. Keys: <strong>d</strong> die, <strong>b</strong> bench, <strong>a</strong> new area, <strong>s</strong> (or <strong>o</strong>) boss starts, <strong>e</strong> boss ends, <strong>f</strong> fight (busy), <strong>c</strong> calm, <strong>q</strong> quit.</li><li class="d1"><code>pnpm sim --client</code> shows questions in the terminal. Answer with <strong>1-4</strong>; <strong>l</strong> = Later.</li></ul>
+<p>Tick a box when it works. When something is wrong, write one line under it (what you did, what you saw), and send me the list.</p>
+</section>
+<section class="sec" id="session-1-the-app-on-its-own-15-minutes-no-game" data-sec="session-1-the-app-on-its-own-15-minutes-no-game">
+  <h2><span>Session 1: the app on its own (15 minutes, no game)</span><span class="nav-count" data-count="session-1-the-app-on-its-own-15-minutes-no-game">0/13</span></h2>
+  <div class="bar sec-bar" data-bar="session-1-the-app-on-its-own-15-minutes-no-game"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <h3>Main window</h3>
+<ol class="items"><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">The main window opens. It shows the pack, XP, template and language. Arabic is right to left.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Learning check:</strong> 5 questions, a score; a second check later shows the change (e.g. 2/5 → 4/5).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Focus (tomorrow's test):</strong> choose a lesson; the next questions come only from it. "All lessons" goes back.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Question of the day:</strong> the card in the main window asks one question; answering counts for today. The short review after it keeps the streak (<strong>streak shield</strong>).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Ask the companion:</strong> type "why do …?" (or «لماذا…»). The answer comes from the pack's lessons, with the source. Arabic plurals match (قلوب finds قلب). <strong>Ctrl+Shift+A</strong> opens it on the overlay.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-6">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Knowledge map</strong> (button or tray): the pack drawn as a map. Rooms fill in as you answer, while the map stays open. <strong>Practise this area</strong>: the next questions come from it, the question card says "Practising …", and it is still on after restarting the app.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-7">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>My progress:</strong> totals, the <strong>mistake notebook</strong> (wrong last time, with the right answer), <strong>certificates</strong> for mastered lessons (Ctrl+P prints them), and the <strong>"You know what you know!"</strong> badge once earned.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-8">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Weekly summary</strong> (tray): the numbers and a <strong>message for parents</strong> to copy.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-9">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Review this pack:</strong> keep / edit / remove questions; the pack shows <strong>"Checked by a teacher"</strong>.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-10">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>One-file packs (.glpack):</strong> share the pack as one file; double-click a .glpack to open it.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+<p><strong>Settings</strong> (check that each group is there, has sensible labels in English and Arabic, and saves)</p>
+<ol class="items"><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-11">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">When to ask: calm moments, question budget, back-off after "Later", boss breather, homework first, quiet hours, exam date.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-12">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Rewards: moments (death, boss, bench), Lifeblood for a streak, <strong>streak bonus</strong>, knowledge bonus, "Why?" chance and bonus.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-1-the-app-on-its-own-15-minutes-no-game-13">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Question of the day and streak, Ask the companion, Live voice, Streamer mode, Study race.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="session-2-questions-and-rewards-with-the-simulator-20-minutes" data-sec="session-2-questions-and-rewards-with-the-simulator-20-minutes">
+  <h2><span>Session 2: questions and rewards with the simulator (20 minutes)</span><span class="nav-count" data-count="session-2-questions-and-rewards-with-the-simulator-20-minutes">0/13</span></h2>
+  <div class="bar sec-bar" data-bar="session-2-questions-and-rewards-with-the-simulator-20-minutes"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <p>Run <code>pnpm sim</code> and <code>pnpm sim --client</code> as above (or use Hollow Knight).</p>
+<ol class="items"><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>d</strong> (die): a question on the overlay. The offer fits the moment: after a death, full soul ("Back on your feet").</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>s</strong> (boss): the reward is a shield for the fight ("A shield for the fight!").</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>b</strong> (bench): a calm question; if you missed one last time, <strong>that one comes back</strong> (mistakes at the bench). With "Serious study", a short lesson first.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>"I'm sure"</strong> on the card: sure and right = double reward; sure and wrong = "worth a second look".</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Streak bonus:</strong> the 3rd right answer in a row offers double Geo before you answer.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-6">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Lifeblood:</strong> every 5th right answer in a row adds a Lifeblood mask (Hollow Knight).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-7">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>"Why is that?"</strong>: sometimes, after a right answer, a second step asks for the reason; the right reason earns a bonus.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-8">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Memory tip:</strong> after a wrong answer, a short trick to remember it; the companion says it.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-9">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Calm moments:</strong> press <strong>f</strong> (fight), then <strong>d</strong> or wait for the timer: the question waits; press <strong>c</strong> (calm): it comes.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-10">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Back-off:</strong> press <strong>l</strong> (Later) 3 times within a few minutes: the companion says it will give you space, and questions come less often.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-11">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Boss breather:</strong> die 3 times to the same boss (<strong>s</strong> then <strong>d</strong>, three times): 3 calm questions; most right gives a shield at the next boss start.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-12">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Quiet hours:</strong> set the current hour as quiet: nothing is asked; unset: questions again.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-2-questions-and-rewards-with-the-simulator-20-minutes-13">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Homework first</strong> (minutes &gt; 0): a question every 2 minutes at the start of play, then lighter.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="session-3-hollow-knight-1-hour-of-real-play" data-sec="session-3-hollow-knight-1-hour-of-real-play">
+  <h2><span>Session 3: Hollow Knight (1 hour of real play)</span><span class="nav-count" data-count="session-3-hollow-knight-1-hour-of-real-play">0/8</span></h2>
+  <div class="bar sec-bar" data-bar="session-3-hollow-knight-1-hour-of-real-play"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <ol class="items"><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">The companion arrives in its own look, flies to the Knight and changes into the game's style (<strong>entrance</strong>), then follows like a pet.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">The question card inside the game: arrows/numbers, jump to answer, attack = Later. <strong>S</strong> or Quick Cast = "I'm sure".</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Rewards arrive after the respawn (soul is not wiped by the respawn). Lifeblood shows as blue masks.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Second chance:</strong> a question missed at a death comes back when you beat your Shade.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Calm moments:</strong> no question in the middle of a fight; it comes when you are safe.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-6">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Game sound fades</strong> while live voice listens or talks (if live voice is on).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-7">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">The in-game settings menu (Options → Mods → Game Learning) changes the app's settings.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-3-hollow-knight-1-hour-of-real-play-8">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Nothing feels too frequent or annoying over an hour. Write down any moment that did.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="session-4-terraria-30-minutes" data-sec="session-4-terraria-30-minutes">
+  <h2><span>Session 4: Terraria (30 minutes)</span><span class="nav-count" data-count="session-4-terraria-30-minutes">0/5</span></h2>
+  <div class="bar sec-bar" data-bar="session-4-terraria-30-minutes"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <p>Start <code>pnpm app</code>, then tModLoader → Workshop → Develop Mods → Game Learning → <strong>Build + Reload</strong>. Use an English pack (with Arabic, questions go to the overlay).</p>
+<ol class="items"><li class="item" data-id="session-4-terraria-30-minutes-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Mods list shows the icon. Settings → Mod Configuration → Game Learning shows the app's settings; a change appears in the app.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-4-terraria-30-minutes-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Die: the question card in the middle of the screen (blue panels). Answer by click and by 1-4 / T-F; the hotbar does not change. <strong>Later</strong> works.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-4-terraria-30-minutes-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Right answer: silver coins at your feet, life, Ironskin. A free Nurse visit after a right answer at a death.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-4-terraria-30-minutes-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">The companion floats beside you, thinks during a question, cheers or is sad after it.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-4-terraria-30-minutes-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Sleep in a bed with "Serious study": a short lesson, then a question. Bosses and new biomes ask too.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="session-5-make-a-pack-20-minutes" data-sec="session-5-make-a-pack-20-minutes">
+  <h2><span>Session 5: Make a pack (20 minutes)</span><span class="nav-count" data-count="session-5-make-a-pack-20-minutes">0/6</span></h2>
+  <div class="bar sec-bar" data-bar="session-5-make-a-pack-20-minutes"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <ol class="items"><li class="item" data-id="session-5-make-a-pack-20-minutes-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Your own AI (no key):</strong> paste notes, <strong>Copy the prompt</strong>, paste into ChatGPT/Gemini/Claude, paste the answer back: "Found N facts…", then <strong>Make it</strong>.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-5-make-a-pack-20-minutes-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">A messy answer (types like <code>multiple_choice</code>, answers as letters) still works; an answer cut off in the middle says to ask the AI to "continue".</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-5-make-a-pack-20-minutes-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Photos:</strong> tick "My notes are photos", attach photos of a page in the AI chat.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-5-make-a-pack-20-minutes-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Second opinion:</strong> copy the check prompt into another AI chat, paste its answer; questions with a serious problem are removed.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-5-make-a-pack-20-minutes-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>With a Gemini key:</strong> a pack from notes or a PDF (takes about 2 minutes).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-5-make-a-pack-20-minutes-6">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Translate a pack</strong> (Arabic ↔ English) with your own AI.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="session-6-the-web-demo-15-minutes" data-sec="session-6-the-web-demo-15-minutes">
+  <h2><span>Session 6: the web demo (15 minutes)</span><span class="nav-count" data-count="session-6-the-web-demo-15-minutes">0/5</span></h2>
+  <div class="bar sec-bar" data-bar="session-6-the-web-demo-15-minutes"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <p><code>cd apps\web-demo</code>, <code>pnpm dev</code>, open the address it prints (or the live site after merging).</p>
+<ol class="items"><li class="item" data-id="session-6-the-web-demo-15-minutes-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text">Play, fall, answer, get the reward. Arabic is right to left.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-6-the-web-demo-15-minutes-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Judge mode</strong> (button or <code>?tour=1</code>): the one-minute guided tour.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-6-the-web-demo-15-minutes-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Use my own notes → Your own AI:</strong> JSON notes copy; an answer pasted into the notes box is offered as the answer; a cut-off answer says so.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-6-the-web-demo-15-minutes-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>With a Gemini key:</strong> a pack in about 3 minutes.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-6-the-web-demo-15-minutes-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Live voice</strong> (optional): asks for agreement first.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="session-7-with-other-people-or-extra-setup" data-sec="session-7-with-other-people-or-extra-setup">
+  <h2><span>Session 7: with other people or extra setup</span><span class="nav-count" data-count="session-7-with-other-people-or-extra-setup">0/5</span></h2>
+  <div class="bar sec-bar" data-bar="session-7-with-other-people-or-extra-setup"><span class="ok"></span><span class="bad"></span><span class="skip"></span></div>
+  <ol class="items"><li class="item" data-id="session-7-with-other-people-or-extra-setup-1">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Study race</strong> (two players): host on the LAN, the other joins with the code; race to the goal, play cards, defend questions. Online races need the relay address (Settings → Study race).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-7-with-other-people-or-extra-setup-2">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Streamer mode:</strong> your Twitch channel; viewers vote 1-4 in chat, the panel shows the votes. A wrong channel name says "Channel not found".</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-7-with-other-people-or-extra-setup-3">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Phone:</strong> pair the phone; questions and the question of the day work on it.</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-7-with-other-people-or-extra-setup-4">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Live voice:</strong> talk with the companion; ask "why?", ask for a hint; wake word "hey buddy".</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li><li class="item" data-id="session-7-with-other-people-or-extra-setup-5">
+  <div class="item-main"><span class="dot" aria-hidden="true"></span><span class="text"><strong>Luanti</strong> (if installed): the main window shows how to connect (/gl_connect …).</span></div>
+  <div class="actions" role="group" aria-label="Result">
+    <button type="button" data-set="ok" title="Works (W)">✓ Works</button>
+    <button type="button" data-set="bad" title="Broken (B)">✗ Broken</button>
+    <button type="button" data-set="skip" title="Skip (S)">– Skip</button>
+    <button type="button" class="note-btn" title="Add a note">+ Note</button>
+  </div>
+  <textarea class="note" rows="2" placeholder="What did you do, what did you see?" aria-label="Note"></textarea>
+</li></ol>
+</section>
+<section class="sec" id="where-things-came-from" data-sec="where-things-came-from">
+  <h2><span>Where things came from</span></h2>
+  
+  <div class="table"><table><thead><tr><th>Feature</th><th>Branch</th><th>PR</th></tr></thead><tbody><tr><td>Older batch (memory tips, learning check, second chance, .glpack, quiet hours, certificates, mistake notebook, focus, exam countdown, I'm sure, word check, homework first, bench mistakes, photos, second opinion, parent message, judge mode, companion feel, HK card)</td><td>in <code>try/next</code> (other session)</td><td></td></tr><tr><td>Live voice, voice answers on the PC</td><td><code>feature/voice-live</code>, <code>feature/voice-fast</code></td><td></td></tr><tr><td>Luanti</td><td><code>feature/luanti</code></td><td></td></tr><tr><td>Streamer mode</td><td><code>feature/streamer-mode</code></td><td></td></tr><tr><td>Ask the companion</td><td><code>feature/ask-companion</code></td><td></td></tr><tr><td>Knowledge map</td><td><code>feature/knowledge-map</code></td><td></td></tr><tr><td>"Why is that?"</td><td><code>feature/why-followup</code></td><td></td></tr><tr><td>Question of the day, streak shields</td><td><code>feature/question-of-the-day</code></td><td></td></tr><tr><td>Review this pack</td><td><code>feature/teacher-review</code></td><td></td></tr><tr><td>Calm moments, budget, back-off</td><td><code>feature/calm-triggers</code></td><td></td></tr><tr><td>Rewards that fit the moment, Lifeblood</td><td><code>feature/moment-rewards</code></td><td></td></tr><tr><td>Boss breather</td><td><code>feature/boss-breather</code></td><td></td></tr><tr><td>Translate a pack</td><td><code>feature/translate-pack</code></td><td></td></tr><tr><td>Study race (LAN, online, Hollow Knight effects)</td><td><code>feature/study-race</code></td><td></td></tr><tr><td>Terraria</td><td><code>feature/terraria</code></td><td></td></tr><tr><td>Simulator boss keys, game badge, tests, animals pack, tutorial, streak bonus</td><td></td><td>#129-#136</td></tr><tr><td>Own AI answers, web demo notes and copy</td><td><code>fix/own-ai-answers</code></td><td>#137</td></tr><tr><td>Redemption</td><td><code>feature/redemption</code></td><td>not in this build</td></tr></tbody></table></div>
+</section>
+  </main>
+</div>
+<div class="toast" id="toast">Copied</div>
+<script>
+(() => {
+  const KEY = 'gl-test-everything-v1';
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const items = [...document.querySelectorAll('.item')];
+  const save = () => localStorage.setItem(KEY, JSON.stringify(saved));
+  const textOf = (li) => li.querySelector('.text').textContent.trim();
+  const sectionOf = (li) => li.closest('section');
+
+  function paint(li) {
+    const s = saved[li.dataset.id] || {};
+    if (s.state) li.dataset.state = s.state; else delete li.dataset.state;
+    const note = li.querySelector('.note');
+    if (note.value !== (s.note || '')) note.value = s.note || '';
+    li.classList.toggle('has-note', !!s.note);
+  }
+  function setBar(bar, ok, bad, skip, total) {
+    const [a, b, c] = bar.children;
+    a.style.width = (ok / total * 100) + '%'; b.style.width = (bad / total * 100) + '%'; c.style.width = (skip / total * 100) + '%';
+  }
+  function totals() {
+    let ok = 0, bad = 0, skip = 0;
+    document.querySelectorAll('section.sec').forEach((sec) => {
+      const list = [...sec.querySelectorAll('.item')]; if (!list.length) return;
+      const n = { ok: 0, bad: 0, skip: 0 };
+      list.forEach((li) => { const st = (saved[li.dataset.id] || {}).state; if (st) n[st]++; });
+      ok += n.ok; bad += n.bad; skip += n.skip;
+      const done = n.ok + n.bad + n.skip;
+      document.querySelectorAll('[data-count="' + sec.id + '"]').forEach((el) => {
+        el.textContent = done + '/' + list.length;
+        el.classList.toggle('done', done === list.length && !n.bad);
+        el.classList.toggle('has-bad', n.bad > 0);
+      });
+      const bar = sec.querySelector('[data-bar]'); if (bar) setBar(bar, n.ok, n.bad, n.skip, list.length);
+    });
+    const total = items.length, done = ok + bad + skip;
+    setBar(document.getElementById('bar'), ok, bad, skip, total);
+    document.getElementById('summary').innerHTML =
+      '<span>' + done + ' of ' + total + ' tested</span><b class="ok">' + ok + ' work</b><b class="bad">' + bad + ' broken</b><b class="skip">' + skip + ' skipped</b>';
+  }
+  function set(li, state) {
+    const s = saved[li.dataset.id] || (saved[li.dataset.id] = {});
+    s.state = s.state === state ? undefined : state;
+    if (!s.state && !s.note) delete saved[li.dataset.id];
+    save(); paint(li); totals(); applyFilter();
+    if (s.state === 'bad') li.querySelector('.note').focus();
+  }
+  items.forEach((li) => {
+    paint(li);
+    li.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => set(li, b.dataset.set)));
+    li.querySelector('.note-btn').addEventListener('click', () => {
+      li.classList.add('note-open');
+      li.querySelector('.note').focus();
+    });
+    li.querySelector('.note').addEventListener('input', (e) => {
+      const s = saved[li.dataset.id] || (saved[li.dataset.id] = {});
+      s.note = e.target.value; if (!s.state && !s.note) delete saved[li.dataset.id];
+      li.classList.toggle('has-note', !!s.note); save();
+    });
+  });
+  let hovered;
+  items.forEach((li) => li.addEventListener('mouseenter', () => (hovered = li)));
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('textarea, select, input') || e.ctrlKey || e.metaKey || e.altKey || !hovered) return;
+    const map = { w: 'ok', b: 'bad', s: 'skip' }; const st = map[e.key.toLowerCase()];
+    if (st) { e.preventDefault(); set(hovered, st); }
+  });
+  const filter = document.getElementById('filter');
+  function applyFilter() {
+    const f = filter.value;
+    items.forEach((li) => {
+      const st = (saved[li.dataset.id] || {}).state;
+      li.classList.toggle('hidden', f === 'todo' ? !!st : f === 'all' ? false : st !== f);
+    });
+  }
+  filter.addEventListener('change', applyFilter);
+  document.getElementById('copy').addEventListener('click', async () => {
+    const out = ['Test report (try/all) — ' + new Date().toLocaleString()];
+    const line = (li, mark) => {
+      const s = saved[li.dataset.id] || {};
+      return '- ' + mark + ' ' + textOf(li).replace(/\s+/g, ' ') + (s.note ? '\n    note: ' + s.note.trim().replace(/\n/g, ' / ') : '');
+    };
+    const groups = { bad: [], ok: [], skip: [], todo: [] };
+    items.forEach((li) => { const st = (saved[li.dataset.id] || {}).state || 'todo'; groups[st].push(li); });
+    const sec = (li) => sectionOf(li).querySelector('h2 span').textContent;
+    const block = (title, list, mark) => {
+      if (!list.length) return;
+      out.push('', '## ' + title + ' (' + list.length + ')');
+      let last;
+      list.forEach((li) => { const s = sec(li); if (s !== last) { out.push('[' + s + ']'); last = s; } out.push(line(li, mark)); });
+    };
+    block('Broken', groups.bad, '✗'); block('Works', groups.ok, '✓'); block('Skipped', groups.skip, '–');
+    out.push('', 'Not tested yet: ' + groups.todo.length);
+    const text = out.join('\n');
+    try { await navigator.clipboard.writeText(text); }
+    catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+    const toast = document.getElementById('toast'); toast.textContent = 'Report copied: paste it to Claude';
+    toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 1800);
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!confirm('Clear every result and note?')) return;
+    for (const k of Object.keys(saved)) delete saved[k];
+    save(); items.forEach(paint); totals(); applyFilter();
+  });
+  // Highlight the session in view.
+  const links = new Map([...document.querySelectorAll('nav.side a')].map((a) => [a.dataset.sec, a]));
+  const spy = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    links.forEach((a) => a.classList.remove('active'));
+    links.get(en.target.id)?.classList.add('active');
+  }), { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('section.sec').forEach((sec) => spy.observe(sec));
+  totals();
+})();
+</script>
+</body>
+</html>
