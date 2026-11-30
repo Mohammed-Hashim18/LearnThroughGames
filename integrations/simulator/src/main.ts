@@ -47,7 +47,7 @@ socket.on('open', () => {
       // It reports calm moments (f / c) and pretends to be Hollow Knight for rewards, so the
       // calm-moment timing and every moment's reward can be tried by hand.
       capabilities: {
-        events: [...SIMULATOR_EVENTS, 'player.calm', 'player.busy'],
+        events: [...SIMULATOR_EVENTS, 'boss.ended', 'player.calm', 'player.busy'],
         effects: [...new Set([...HOLLOW_KNIGHT_EFFECTS, ...SIMULATOR_EFFECTS])],
       },
     });
@@ -117,6 +117,7 @@ const KEYS: Record<string, string> = {
   a: 'area.entered',
   s: 'boss.started',
   o: 'boss.started',
+  e: 'boss.ended',
   f: 'player.busy',
   c: 'player.calm',
 };
@@ -157,5 +158,5 @@ process.stdin.on('keypress', (_text: string, key: { name?: string; ctrl?: boolea
 console.log(
   values.client
     ? 'terminal client: answer with 1-4, l = later, q quits'
-    : 'simulator: d = die, b = bench, a = new area, s = boss, f = fight (busy), c = calm, q = quit',
+    : 'simulator: d = die, b = bench, a = new area, s = boss, e = boss ends, f = fight (busy), c = calm, q = quit',
 );
