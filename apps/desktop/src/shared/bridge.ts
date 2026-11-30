@@ -69,6 +69,8 @@ export interface LiveConfig {
   dialect: ArabicDialect;
   /** Speak and take answers only in the pack's language. */
   languageOnly: boolean;
+  /** Hide the question card while the companion asks it out loud. */
+  voiceOnly: boolean;
   /** What it may talk about. */
   topics: LiveTopics;
   model: string;

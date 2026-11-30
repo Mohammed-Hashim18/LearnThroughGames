@@ -140,6 +140,16 @@ export const Settings = z.object({
    * knowledge (the default), or open chat. Always kind and safe for children.
    */
   liveVoiceTopics: z.enum(['material', 'school', 'open']).default('school'),
+  /**
+   * The question card while the companion asks out loud: shown, or voice only (the card stays
+   * hidden while live voice works, and comes back when it cannot be reached).
+   */
+  liveVoiceCard: z.enum(['show', 'voice-only']).default('show'),
+  /**
+   * With live voice on, a question every N minutes of play, at a calm moment (0: only the
+   * usual moments). Talking is quicker than the card, so it can ask more often.
+   */
+  liveVoiceAskEveryMinutes: z.number().min(0).max(60).default(4),
   /** Which Arabic it speaks: "any" (its choice), standard, Gulf, Yemeni, Egyptian or Levantine. */
   liveVoiceDialect: z
     .enum(['any', 'msa', 'gulf', 'yemeni', 'egyptian', 'levantine'])

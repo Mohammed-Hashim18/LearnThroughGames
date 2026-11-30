@@ -71,6 +71,7 @@ import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import {
+  askEveryMinutes,
   installId,
   LiveService,
   liveConfigOf,
@@ -1320,7 +1321,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       askAtBench: settings.askAtBench,
       askOnNewArea: settings.askOnNewArea,
       askBeforeBoss: settings.askBeforeBoss,
-      askEveryMinutes: settings.askEveryMinutes,
+      askEveryMinutes: askEveryMinutes(settings),
       warmUpQuestions: settings.warmUpQuestions,
       // Live voice teaches the bench lesson out loud, so the hub sends one.
       lessonAtBench:

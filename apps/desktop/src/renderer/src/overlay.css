@@ -475,3 +475,26 @@ body,
   background: #000;
   color: #fff;
 }
+
+/* Live voice, "voice only": instead of the question card, a small chip says to answer out loud. */
+.voice-only-chip {
+  position: absolute;
+  left: 50%;
+  bottom: 14vh;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgb(15 18 32 / 0.88);
+  border: 1px solid rgb(244 185 66 / 0.55);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+.contrast .voice-only-chip {
+  background: #000;
+  border-color: #fff;
+}
