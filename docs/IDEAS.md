@@ -330,3 +330,20 @@ The own-AI prompt worked well with a real chat (clean answers in about 10 s, abo
 | **Explain it like a gamer**             | Copy a lesson into your AI chat with a prompt that rewrites it with examples from the game being played                                                                         | 3     | 1      | V2    |
 | **Parent message** ✅ (branch)          | One button copies a short, friendly WhatsApp-ready summary of the week (minutes, right answers, what to practise)                                                               | 3     | 1      | Built |
 | **More questions for a weak lesson**    | When a lesson stays weak, a prompt asks your AI for 10 new questions about only those facts, so practice does not repeat the same wording                                       | 4     | 2      | V2    |
+
+## Live voice ideas (28 Nov)
+
+After live voice rounds 1-3 (docs/VOICE-LIVE.md). Value 1-5, effort 1-5. 📌 = picked as a task; ✅ = built (feature/voice-live).
+
+| Idea                                  | What it does                                                                                                                                                                          | Value | Effort | When  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **Ready before the question** ✅      | The question already arrives at the death, so instead the session stays open between questions while playing (no "Connecting…" for the next one), and a hung setup retries after 10 s | 4     | 1      | Built |
+| **Free minutes left** ✅              | "12 voice sessions left today" in Settings and the web demo (Worker `/left`); a gentle warning when few are left                                                                      | 3     | 1      | Next  |
+| **Retry old mistakes by voice** ✅    | "Quiz me on what I got wrong" reopens a remembered mistake; answering it right removes it from memory                                                                                 | 4     | 2      | Next  |
+| **Reacts to the game** ✅             | One short spoken line at game moments: "Ooh, a boss! Quick question before you go?", "You made it to Greenpath!"; rate-limited, can be turned off                                     | 5     | 3      | Next  |
+| **Longer conversations** ✅           | Session resumption past Gemini's 15-minute limit, so long study breaks keep their context                                                                                             | 3     | 2      | Built |
+| **Voice and dialect** ✅              | Choose the companion's voice, and Gulf, Yemeni or standard Arabic                                                                                                                     | 3     | 1      | Built |
+| **Offline fallback** ✅               | No internet: switch to local Whisper and Windows voices by itself instead of an error                                                                                                 | 3     | 3      | Built |
+| **Ordering and matching by voice** ✅ | "Sun first, then Mercury…" answers the questions that still need buttons                                                                                                              | 3     | 3      | Built |
+| **The companion sees the game**       | Screenshots to Gemini Live: "what's this enemy?" tied back to the lesson; own opt-in (sends the screen, costs more)                                                                   | 4     | 4      | V3    |
+| **Voice summary for parents**         | "This week Sami answered 40 questions and finally got the heart ones right", from memory and progress                                                                                 | 3     | 2      | V2    |

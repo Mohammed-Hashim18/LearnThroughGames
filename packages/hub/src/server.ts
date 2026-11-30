@@ -68,6 +68,17 @@ const HELLO_TIMEOUT_MS = 5_000;
  * The hub: accepts games and screens over WebSocket and runs the engine.
  * It is platform-neutral: a "screen" can be a PC overlay, a phone page, or a game's own UI.
  */
+/** Game events passed on to screens as "moment" messages (docs/PROTOCOL.md). */
+const MOMENTS = new Set([
+  'player.died',
+  'player.rested',
+  'boss.started',
+  'boss.ended',
+  'area.entered',
+  'play.started',
+  'play.stopped',
+]);
+
 export class Hub {
   readonly token: string;
   readonly #options: HubOptions;
@@ -278,6 +289,16 @@ export class Hub {
     const data = message.data;
     if (data.type === 'event') {
       this.#log(`hub: event ${data.name} from ${peer.integrationId}`);
+      // Live voice: the game's talk button opens the microphone on the screens.
+      if (data.name === 'voice.talk') this.#toClients({ type: 'talk' });
+      // Live voice reacts to a few game moments ("ooh, a boss!").
+      if (MOMENTS.has(data.name)) {
+        this.#toClients({
+          type: 'moment',
+          name: data.name,
+          ...(data.data ? { data: data.data } : {}),
+        });
+      }
       this.#dispatch(engine.handleGameEvent(peer.integrationId, data));
     } else if (data.type === 'settings.set') {
       const ok = this.#options.settingsMenu?.set(data.key, data.value) ?? false;
@@ -296,14 +317,25 @@ export class Hub {
   #onClientMessage(peer: Extract<Peer, { role: 'client' }>, raw: unknown) {
     const message = ClientToHub.safeParse(parse(raw));
     if (!message.success) return send(peer.socket, badMessage(message.error.message));
-    this.#dispatch(this.#fromScreen(message.data));
+    const data = message.data;
+    // Live voice: games show the companion talking while its voice plays on a screen.
+    if (data.type === 'companion.voice') {
+      for (const other of this.#peers) if (other.role === 'game') send(other.socket, data);
+      return;
+    }
+    this.#dispatch(this.#fromScreen(data));
+  }
+
+  #toClients(message: HubToClient) {
+    for (const peer of this.#peers) if (peer.role === 'client') send(peer.socket, message);
   }
 
   /** Answers, dismissals and "lesson read" from any screen (a client or a game's own UI). */
-  #fromScreen(data: ClientToHub): Outbound[] {
+  #fromScreen(data: Exclude<ClientToHub, { type: 'companion.voice' }>): Outbound[] {
     const { engine } = this.#options;
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
+    if (data.type === 'request') return engine.handleRequest(data.what, data.prompt);
     if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
     if (data.type === 'hint.request') return engine.handleHintRequest(data.challengeId);
     return engine.handleDismiss(data.challengeId);

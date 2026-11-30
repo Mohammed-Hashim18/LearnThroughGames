@@ -1,7 +1,12 @@
 import { LOCALES } from '@game-learning/locales';
 import { Lock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import type { SettingsBridge, SettingsData } from '../../shared/settings-bridge.ts';
+import type {
+  LiveKeyKind,
+  LiveKeySource,
+  SettingsBridge,
+  SettingsData,
+} from '../../shared/settings-bridge.ts';
 
 declare global {
   interface Window {
@@ -67,10 +72,28 @@ const FIELD_GROUP: Record<string, string> = {
   voiceAnswers: 'voice',
   voiceModel: 'voice',
   voiceHotkey: 'voice',
+  liveVoice: 'live',
+  liveVoiceEngine: 'live',
+  liveVoiceMode: 'live',
+  liveVoiceListen: 'live',
+  liveVoiceWakeWords: 'live',
+  liveVoiceTeach: 'live',
+  liveVoiceFacts: 'live',
+  liveVoiceMemory: 'live',
+  liveVoiceReact: 'live',
+  liveVoiceVoice: 'live',
+  liveVoiceDialect: 'live',
+  liveVoiceDuck: 'live',
+  liveVoiceModel: 'live',
+  liveVoiceGroqModel: 'live',
+  liveVoiceServer: 'live',
 };
 
+/** Set only through the agreement screen, never as a checkbox. */
+const HIDDEN_FIELDS = new Set(['preset', 'games', 'liveVoiceAgreed']);
+
 // Voice answers are experimental (slow, strict about words): last, after everything else.
-const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more', 'voice'];
+const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'live', 'more', 'voice'];
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };
@@ -88,6 +111,8 @@ export function SettingsApp() {
   const [wrongPin, setWrongPin] = useState(false);
   /** '' = all games; otherwise the game whose own settings are shown. */
   const [scope, setScope] = useState('');
+  /** The live voice choice waiting for agreement (the agreement screen is open). */
+  const [askLive, setAskLive] = useState<string | undefined>();
 
   const loadAll = (game = scope) =>
     api.load(game || undefined).then((d) => {
@@ -114,7 +139,7 @@ export function SettingsApp() {
   const grouped = useMemo(() => {
     const groups = new Map<string, string[]>();
     for (const key of Object.keys(data?.schema.properties ?? {})) {
-      if (key === 'preset' || key === 'games') continue; // template picker; game picker
+      if (HIDDEN_FIELDS.has(key)) continue; // template picker; game picker; agreement
       const group = FIELD_GROUP[key] ?? 'more';
       groups.set(group, [...(groups.get(group) ?? []), key]);
     }
@@ -165,6 +190,17 @@ export function SettingsApp() {
   const set = (key: string, value: unknown) => {
     setValues((v) => ({ ...v, [key]: value }));
     setChanged((c) => new Set(c).add(key));
+  };
+
+  // Live voice sends the player's voice online: turning it on asks for agreement first; turning
+  // it off forgets the agreement, so it is asked again next time.
+  const setField = (key: string, value: unknown) => {
+    if (key === 'liveVoice' && value !== 'off' && values.liveVoiceAgreed !== true) {
+      setAskLive(String(value));
+      return;
+    }
+    set(key, value);
+    if (key === 'liveVoice' && value === 'off') set('liveVoiceAgreed', false);
   };
 
   // Every setting some template decides.
@@ -341,11 +377,46 @@ export function SettingsApp() {
               fromPreset={key in preset && !(key in data.written) && !changed.has(key)}
               presetNote={text.fromPreset}
               chooseLabel={text.choose}
-              onChange={(v) => set(key, v)}
+              onChange={(v) => setField(key, v)}
             />
           ))}
+          {group === 'live' && values.liveVoice === 'hosted' && <LiveFreeLeft lang={lang} />}
+          {group === 'live' && <LiveKeys lang={lang} />}
         </section>
       ))}
+
+      {askLive && (
+        <div className="consent" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+          <div className="consent-card">
+            <h2 id="consent-title">{text.live.consentTitle}</h2>
+            <p>{text.live.consentIntro}</p>
+            <ul>
+              <li>{text.live.consentSends}</li>
+              <li>{text.live.consentMemory}</li>
+              <li>{text.live.consentTo}</li>
+              <li>{text.live.consentMic}</li>
+              <li>{text.live.consentChild}</li>
+              <li>{text.live.consentOff}</li>
+            </ul>
+            <div className="row">
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  set('liveVoice', askLive);
+                  set('liveVoiceAgreed', true);
+                  setAskLive(undefined);
+                }}
+              >
+                {text.live.agree}
+              </button>
+              <button type="button" className="secondary" onClick={() => setAskLive(undefined)}>
+                {text.live.cancel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section>
         <h2>
@@ -383,6 +454,109 @@ export function SettingsApp() {
         </button>
       </footer>
     </main>
+  );
+}
+
+/** The player's own keys for live voice: shown only as "saved / none", never read back. */
+function LiveKeys(props: { lang: Lang }) {
+  const text = TEXT[props.lang].live;
+  const [sources, setSources] = useState<Record<LiveKeyKind, LiveKeySource>>();
+  const [typed, setTyped] = useState<Record<LiveKeyKind, string>>({ gemini: '', groq: '' });
+  const [problem, setProblem] = useState<LiveKeyKind | undefined>();
+  useEffect(() => {
+    void api.liveKeys().then(setSources);
+  }, []);
+  const refresh = () => void api.liveKeys().then(setSources);
+  const sourceText = (source: LiveKeySource | undefined) =>
+    source === 'saved'
+      ? text.keySaved
+      : source === 'session'
+        ? text.keySession
+        : source === 'env'
+          ? text.keyEnv
+          : text.keyNone;
+  return (
+    <div className="live-keys">
+      <h3>{text.keys}</h3>
+      <p className="note">{text.keysNote}</p>
+      {(['gemini', 'groq'] as const).map((kind) => (
+        <div className="field" key={kind}>
+          <label className="label" htmlFor={`key-${kind}`}>
+            {text[kind]} <small>· {sourceText(sources?.[kind])}</small>
+          </label>
+          <span className="row">
+            <input
+              id={`key-${kind}`}
+              type="password"
+              autoComplete="off"
+              value={typed[kind]}
+              onChange={(e) => setTyped((t) => ({ ...t, [kind]: e.target.value }))}
+            />
+            <button
+              type="button"
+              disabled={!typed[kind].trim()}
+              onClick={() =>
+                void api.saveLiveKey(kind, typed[kind]).then(
+                  () => {
+                    setProblem(undefined);
+                    setTyped((t) => ({ ...t, [kind]: '' }));
+                    refresh();
+                  },
+                  () => setProblem(kind),
+                )
+              }
+            >
+              {text.saveKey}
+            </button>
+            {(sources?.[kind] === 'saved' || sources?.[kind] === 'session') && (
+              <button type="button" onClick={() => void api.clearLiveKey(kind).then(refresh)}>
+                {text.clearKey}
+              </button>
+            )}
+          </span>
+          {problem === kind && <span className="changed">{text.badKey}</span>}
+        </div>
+      ))}
+      <LiveMemory lang={props.lang} />
+    </div>
+  );
+}
+
+/** Our free minutes: how many sessions are left today (asked from the server, none used). */
+function LiveFreeLeft(props: { lang: Lang }) {
+  const text = TEXT[props.lang].live;
+  const [left, setLeft] = useState<{ left: number; perDay: number } | null>();
+  useEffect(() => {
+    void api.liveSessionsLeft().then((l) => setLeft(l ?? null));
+  }, []);
+  if (left === undefined) return null;
+  return (
+    <p className="note" data-testid="live-left">
+      {left === null
+        ? text.leftUnknown
+        : text.left.replace('{left}', String(left.left)).replace('{perDay}', String(left.perDay))}
+    </p>
+  );
+}
+
+/** What the companion remembers about the player: one button forgets it all. */
+function LiveMemory(props: { lang: Lang }) {
+  const text = TEXT[props.lang].live;
+  const [done, setDone] = useState(false);
+  return (
+    <div className="field">
+      <span className="label">{text.memory}</span>
+      <p className="note">{text.memoryNote}</p>
+      <span className="row">
+        <button
+          type="button"
+          disabled={done}
+          onClick={() => void api.forgetLiveMemory().then(() => setDone(true))}
+        >
+          {done ? text.forgotten : text.forget}
+        </button>
+      </span>
+    </div>
   );
 }
 

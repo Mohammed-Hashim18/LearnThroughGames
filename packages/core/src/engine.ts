@@ -335,6 +335,37 @@ export class Engine {
     return [...this.#games.values()].some((g) => g.playing);
   }
 
+  /**
+   * The player asked for a question or a lesson now (by voice: "quiz me", "teach me
+   * something"). Nothing happens while something is already open. `prompt` asks that question
+   * again (found by its words), e.g. one the player got wrong before.
+   */
+  handleRequest(what: 'question' | 'lesson', prompt?: string): Outbound[] {
+    const now = this.#clock();
+    this.#dropStale(now);
+    // The game in play shows it (if it draws questions); otherwise the screens do.
+    const [integrationId, game] =
+      [...this.#games.entries()].find(([, g]) => g.playing) ?? [...this.#games.entries()][0] ?? [];
+    const out: Outbound[] = [];
+    const ctx = this.#context(now, integrationId, game, out);
+    const again = prompt ? this.#questionByPrompt(prompt) : undefined;
+    if (what === 'question' && again) {
+      if (!ctx.challengeActive) out.push(...this.#ask('player.retry', integrationId, now, again));
+    } else if (what === 'lesson') ctx.teach('player.asked');
+    else ctx.ask('player.asked');
+    return out;
+  }
+
+  #questionByPrompt(prompt: string): Question | undefined {
+    const words = (text: string) =>
+      text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+    const wanted = words(prompt);
+    return this.#options.questions.find((q) => words(q.prompt) === wanted);
+  }
+
   /** The player ends a study break early (when allowed). */
   handleBreakSkip(breakId: string): Outbound[] {
     const options = this.#options.studyBreak;

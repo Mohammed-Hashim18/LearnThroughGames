@@ -1,0 +1,25 @@
+# Free live-voice minutes (docs/VOICE-LIVE.md, apps/live-worker/README.md).
+name = "game-learning-live"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Daily counters. Create it once with:  npx wrangler@4 kv namespace create LIMITS
+# and paste the id it prints here.
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "02e459112e9d4c0daedf8a28288187e2"
+
+[vars]
+# Models the app may ask for (comma list); the first is used when the asked one is not allowed.
+ALLOWED_MODELS = "gemini-3.8-live,gemini-3.1-flash-live-preview"
+# Sessions a day: per install, per network (IP address) and for everyone together.
+SESSIONS_PER_INSTALL = "20"
+SESSIONS_PER_IP = "60"
+# Cloudflare's free KV allows about 1000 writes a day and each session writes 3 counters.
+SESSIONS_TOTAL = "300"
+# Longest session in minutes (each token opens one session).
+SESSION_MINUTES = "10"
+# Web pages that may ask from the browser (the web demo on GitHub Pages; localhost always may).
+ALLOWED_ORIGINS = "https://mohammed-hashim18.github.io"
+
+# The Gemini key is a secret, never in this file:  npx wrangler@4 secret put GEMINI_API_KEY

@@ -227,6 +227,7 @@ internal sealed class HubConnection
                         _companionInbox.Enqueue(message);
                         break;
                     case "reward":
+                    case "companion.voice":
                         _companionInbox.Enqueue(message);
                         break;
                     case "settings":

@@ -71,6 +71,17 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 | `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                                          |
 | `npc.talked`                   | The player started talking to a character (`data.npc`)                                                                        |
 | `game.paused` / `game.resumed` | The game was paused or resumed                                                                                                |
+| Name                           | When                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `player.died`                  | The player died                                                                                                    |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                                                                     |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                                                                        |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)                                                           |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath                                                |
+| `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                               |
+| `npc.talked`                   | The player started talking to a character (`data.npc`)                                                             |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                                                                     |
+| `voice.talk`                   | The player pressed the game's talk button (live voice): the hub sends `talk` to screens, which open the microphone |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 
@@ -106,6 +117,14 @@ Apply it **on the game's main thread**, then answer:
 ## 5. Screens (clients)
 
 Screens say hello with `"role": "client"` and a `client` object instead of `integration`/`game`. They receive `state`, `challenge`, `feedback` and `reward` messages, and send `answer` and `dismiss`. The answer to a question never reaches a screen before the player answers.
+
+Live voice adds three small messages:
+
+- `{"type": "request", "what": "question" | "lesson"}` (screen → hub): the player asked for a question or a lesson now ("quiz me"). Ignored while something is already open.
+- `{"type": "moment", "name": "boss.started", "data"?: {...}}` (hub → screens): a game moment a screen may react to (live voice says a short line). Sent for player.died, player.rested, boss.started, boss.ended, area.entered, play.started and play.stopped.
+- `{"type": "request", "what": "question", "prompt"?: "…"}`: with `prompt`, that question is asked again (found by its words), e.g. a mistake retried by voice.
+- `{"type": "companion.voice", "speaking": true | false, "listening"?: true | false}` (screen → hub → games): the companion's voice started or stopped, or the microphone opened or closed for it. Games that draw the companion show it talking and a "listening" sign; games may lower their own sound meanwhile (setting `liveVoiceDuck`).
+- `{"type": "talk"}` (hub → screens): the game's talk button was pressed (event `voice.talk`).
 
 ## 6. Surfaces and other devices
 

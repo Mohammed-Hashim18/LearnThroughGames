@@ -102,6 +102,22 @@ describe('Hub', () => {
     game.socket.close();
   });
 
+  it('live voice: the game talk button reaches screens; the companion voice reaches games; "quiz me" asks', async () => {
+    const h = await startHub();
+    const game = await connect(h, gameHello);
+    await game.next('welcome');
+    const client = await connect(h, clientHello);
+    await client.next('welcome');
+    game.send({ type: 'event', id: 't1', name: 'voice.talk', at: new Date().toISOString() });
+    expect(await client.next('talk')).toEqual({ type: 'talk' });
+    client.send({ type: 'companion.voice', speaking: true });
+    expect(await game.next('companion.voice')).toEqual({ type: 'companion.voice', speaking: true });
+    client.send({ type: 'request', what: 'question' });
+    expect(await client.next('challenge')).toMatchObject({ reason: 'player.asked' });
+    client.socket.close();
+    game.socket.close();
+  });
+
   it('rejects a wrong token', async () => {
     const h = await startHub();
     const peer = await connect(h, { ...clientHello, token: 'wrong' });

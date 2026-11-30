@@ -475,4 +475,31 @@ body,
 }
 .sure-note.good {
   color: #ffd76a;
+/* Live voice: listening / what the companion says (bottom centre, never takes clicks). */
+.live-caption {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 12px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 60vw;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(16, 18, 24, 0.82);
+  color: #eef0f4;
+  font-size: 0.95em;
+  pointer-events: none;
+}
+.live-caption.listening {
+  outline: 2px solid #3ccf91;
+}
+.live-caption.problem {
+  color: #ffb454;
+}
+.live-caption .icon.on {
+  color: #3ccf91;
+}
+.stage.contrast .live-caption {
+  background: #000;
+  color: #fff;
 }

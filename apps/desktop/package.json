@@ -22,6 +22,7 @@
     "@game-learning/content": "workspace:*",
     "@game-learning/core": "workspace:*",
     "@game-learning/hub": "workspace:*",
+    "@game-learning/live": "workspace:*",
     "@game-learning/locales": "workspace:*",
     "@game-learning/pipeline": "workspace:*",
     "@game-learning/protocol": "workspace:*",

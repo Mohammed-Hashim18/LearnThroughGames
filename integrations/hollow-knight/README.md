@@ -31,6 +31,15 @@ When the Knight dies, the game pauses and a question card appears in the middle 
 | Later (skip this question) | Attack (**X**)                               | Attack (**X**) |
 | Hint (when hints are on)   | Dash (**C**) or **H**                        | Dash (**RT**)  |
 | "I'm sure" (on / off)      | **S** or Quick Cast (**F**)                  | Quick Cast     |
+| Action                                          | Keyboard (default)                           | Controller                     |
+| ----------------------------------------------- | -------------------------------------------- | ------------------------------ |
+| Choose                                          | Up / Down, or keys **1–4** (answers at once) | D-pad / stick                  |
+| Answer                                          | Jump (**Z**)                                 | Jump (**A**)                   |
+| Later (skip this question)                      | Attack (**X**)                               | Attack (**X**)                 |
+| Hint (when hints are on)                        | Dash (**C**) or **H**                        | Dash (**RT**)                  |
+| Talk to the companion (live voice on, any time) | **Ctrl+Shift+V** (the app's hotkey)          | Press the right stick (**R3**) |
+
+With live voice on, the companion's mouth moves while its voice plays. While the microphone is open for it, a small **Listening…** sign (أسمعك…) shows at the top of the screen, also in full screen and over a question card. While it listens or talks, the game's sound fades down (**Game sound while talking**, default 30%, in the game menu and the app's live voice settings; 100% leaves it unchanged) and comes back afterwards.
 
 **Settings inside the game:** Options → Mods → Game Learning lists the companion's settings (template, when questions come, hints, time limit, rewards, facts, study breaks, daily goal), changed with left/right like the game's own options. Each change is saved in the app and applies a few seconds later. The menu is in English (the game's menu font has no Arabic letters). The full list stays in the app (tray → Settings). With a PIN lock, the menu cannot change anything.
 

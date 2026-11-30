@@ -24,9 +24,10 @@ import {
   Timer,
   Volume2,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DisplaySettings,
+  LiveConfig,
   OverlayBridge,
   VoiceConfig,
   VoiceDownload,
@@ -34,6 +35,7 @@ import type {
 } from '../../shared/bridge.ts';
 import { Companion } from './Companion.tsx';
 import { isRtl, reasonText, t } from './i18n.ts';
+import { type LiveView, useLiveVoice } from './live/useLiveVoice.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
 import { useCompanion } from './useCompanion.ts';
@@ -49,6 +51,7 @@ declare global {
       onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
       onVoiceHotkey(listener: () => void): () => void;
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+      onLiveConfig(listener: (config: LiveConfig) => void): () => void;
     };
   }
 }
@@ -96,17 +99,16 @@ export function App() {
   // The message listener is set up once; it reads the current volume through a ref.
   const soundVolume = useRef(0);
   soundVolume.current = display.soundVolume;
-  const buddy = useCompanion(onHubMessage, {
-    enabled: display.companion,
-    inGame: display.companionInGame,
-    reduceMotion: display.reduceMotion,
-    questionOnScreen: card !== undefined,
-  });
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
   // the way and only reads the question aloud: the game cannot play the pack's audio.
   const gameShowsQuestions = useRef(false);
   const voice = useRef<HTMLAudioElement | null>(null);
+  // Live voice: the companion asks out loud itself, so the pack's recording is not played.
+  const [liveConfig, setLiveConfig] = useState<LiveConfig>(LIVE_OFF);
+  useEffect(() => bridge.onLiveConfig(setLiveConfig), []);
+  const liveOn = useRef(false);
+  liveOn.current = liveConfig.enabled;
   /** In game mode: the question the game shows, so the player can still answer by voice. */
   const [gameQuestion, setGameQuestion] = useState<VoiceTarget | undefined>();
 
@@ -121,7 +123,7 @@ export function App() {
         if (message.type === 'challenge' && gameShowsQuestions.current) {
           setGameQuestion({ challenge: message, removedChoices: [] });
           voice.current?.pause();
-          voice.current = message.audioUrl ? new Audio(message.audioUrl) : null;
+          voice.current = message.audioUrl && !liveOn.current ? new Audio(message.audioUrl) : null;
           voice.current?.play().catch(() => {});
           return;
         }
@@ -202,14 +204,35 @@ export function App() {
       : card === undefined
         ? gameQuestion
         : undefined;
-  const speech = useVoice(voiceConfig, voiceTarget, sendAnswer, onVoiceDownload);
+  const playing = state?.games.some((g) => g.playing === true) ?? false;
+  const live = useLiveVoice(liveConfig, bridge, playing);
+  // Live voice cannot be reached (no internet, the service is down, the free minutes are used
+  // up): answers by voice still work, heard on this PC, until a session works again.
+  const liveDown = liveConfig.enabled && live.view.phase === 'error';
+  const answerVoice = useMemo(
+    () => (liveDown && !voiceConfig.enabled ? { ...voiceConfig, enabled: true } : voiceConfig),
+    [liveDown, voiceConfig],
+  );
+  const speech = useVoice(answerVoice, voiceTarget, sendAnswer, onVoiceDownload);
+  const buddy = useCompanion(onHubMessage, {
+    enabled: display.companion,
+    inGame: display.companionInGame,
+    reduceMotion: display.reduceMotion,
+    questionOnScreen: card !== undefined,
+    speaking: live.view.phase === 'talking',
+  });
   const voiceReady =
-    voiceConfig.enabled &&
-    voiceTarget.current !== undefined &&
-    canAnswerByVoice(voiceTarget.current.challenge.view.kind);
+    (answerVoice.enabled &&
+      voiceTarget.current !== undefined &&
+      canAnswerByVoice(voiceTarget.current.challenge.view.kind)) ||
+    // Live voice: the hotkey talks to the companion any time during play.
+    (liveConfig.enabled && (playing || card !== undefined));
   useEffect(() => bridge.setVoiceReady(voiceReady), [voiceReady]);
   const listen = useRef(speech.listen);
-  listen.current = speech.listen;
+  listen.current =
+    liveConfig.enabled && !(liveDown && voiceTarget.current)
+      ? async () => live.talk()
+      : speech.listen;
   useEffect(() => bridge.onVoiceHotkey(() => void listen.current()), []);
 
   // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
@@ -337,6 +360,12 @@ export function App() {
           rtl={isRtl(buddy.language)}
         />
       )}
+      <LiveCaption
+        live={live.view}
+        config={liveConfig}
+        questionOpen={voiceTarget.current !== undefined}
+        language={card || fact || studyBreak ? language : liveConfig.language}
+      />
       {/* The companion tells the fact in its bubble when it is on screen; else the banner. */}
       {fact && !card && !(buddy.visible && buddy.factId === fact.id) && (
         <div className="fact enter">
@@ -371,12 +400,13 @@ export function App() {
       )}
       {card?.kind === 'challenge' && (
         <ChallengeCard
+          autoRead={!liveConfig.enabled}
           challenge={card.challenge}
           hint={card.hint}
           voice={
-            voiceConfig.enabled
+            answerVoice.enabled
               ? {
-                  hotkey: voiceConfig.hotkey,
+                  hotkey: answerVoice.hotkey,
                   busy: speech.state.phase === 'listening' || speech.state.phase === 'thinking',
                   onListen: () => void speech.listen(),
                 }
@@ -462,8 +492,87 @@ function VoiceBadge(props: { state: VoiceState }) {
   );
 }
 
+const LIVE_OFF: LiveConfig = {
+  enabled: false,
+  engine: 'gemini',
+  mode: 'paused',
+  language: 'en',
+  listen: 'when-asked',
+  wakeWords: [],
+  teach: false,
+  facts: false,
+  memory: false,
+  react: false,
+  dialect: 'any',
+  model: '',
+  hotkey: '',
+};
+
+/** The wake phrase to show: one in the screen's script when there is one ("يا رفيق" in Arabic). */
+function wakeFor(phrases: string[], language: string): string {
+  const arabic = (p: string) => /[؀-ۿ]/.test(p);
+  const wantArabic = language.startsWith('ar');
+  return phrases.find((p) => arabic(p) === wantArabic) ?? phrases[0] ?? '';
+}
+
+/** A small line at the bottom: listening, what the companion says, or why live voice stopped. */
+function LiveCaption(props: {
+  live: LiveView;
+  config: LiveConfig;
+  questionOpen: boolean;
+  language: string;
+}) {
+  const { live, config, language } = props;
+  if (!live.enabled) return null;
+  let text = '';
+  let tone = '';
+  if (live.micProblem) {
+    text = t(language, 'liveMicError');
+    tone = ' problem';
+  } else if (live.phase === 'error') {
+    text = t(language, 'liveError').replace('{reason}', live.error ?? '');
+    // Answers by voice still work, heard on this PC (the open question only).
+    if (props.questionOpen && config.hotkey) {
+      text += ` ${t(language, 'liveOffline').replace('{hotkey}', config.hotkey)}`;
+    }
+    tone = ' problem';
+  } else if (live.phase === 'connecting') {
+    text = t(language, 'liveConnecting');
+  } else if (live.phase === 'talking' && live.said) {
+    text = live.said.length > 140 ? `…${live.said.slice(-140)}` : live.said;
+  } else if (live.micOn) {
+    text = live.heard ? `“${live.heard.slice(-100)}”` : t(language, 'liveListening');
+    tone = ' listening';
+  } else if (
+    config.mode === 'keep-playing' &&
+    config.listen !== 'always' &&
+    props.questionOpen &&
+    config.hotkey
+  ) {
+    text =
+      config.listen === 'wake-word' && config.wakeWords[0]
+        ? t(language, 'liveWakeHint')
+            .replace('{wake}', wakeFor(config.wakeWords, language))
+            .replace('{hotkey}', config.hotkey)
+        : t(language, 'liveTalkHint').replace('{hotkey}', config.hotkey);
+  }
+  // Our free minutes running low: say so (once a session is open and nothing else shows).
+  const low = live.left !== undefined && live.left <= 3;
+  if (!text && low && live.phase === 'ready') {
+    text = t(language, 'liveLeft').replace('{n}', String(live.left));
+  }
+  if (!text) return null;
+  return (
+    <div className={`live-caption${tone}`} role="status" aria-live="polite">
+      <Mic size="1em" aria-hidden className={`icon${live.micOn ? ' on' : ''}`} /> {text}
+    </div>
+  );
+}
+
 function ChallengeCard(props: {
   challenge: ChallengeMessage;
+  /** Read the question aloud when it appears (off while live voice asks it itself). */
+  autoRead: boolean;
   hint: HintMessage | undefined;
   /** Voice answers are on. */
   voice?: { hotkey: string; busy: boolean; onListen: () => void } | undefined;
@@ -483,12 +592,12 @@ function ChallengeCard(props: {
     if (!challenge.audioUrl) return;
     const player = new Audio(challenge.audioUrl);
     audio.current = player;
-    player.play().catch(() => {});
+    if (props.autoRead) player.play().catch(() => {});
     return () => {
       player.pause();
       audio.current = null;
     };
-  }, [challenge.audioUrl]);
+  }, [challenge.audioUrl, props.autoRead]);
 
   // Countdown when the question has a time limit (the hub decides when time is up).
   const [left, setLeft] = useState(challenge.timeLimitSeconds);

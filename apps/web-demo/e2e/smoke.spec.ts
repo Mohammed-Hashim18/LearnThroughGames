@@ -251,3 +251,32 @@ test('own notes with your own AI: copy the prompt, paste the answer, play it (no
   expect(answer.questions.some((q) => text.includes(q.prompt))).toBe(true);
   expect(sent).toHaveLength(0);
 });
+
+test('live voice: asks first, then shows the free-minutes answer in the caption', async ({
+  page,
+}) => {
+  // No network in CI: the free-minutes server says today's minutes are used up.
+  await page.route('**/token', (route) =>
+    route.fulfill({
+      status: 429,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ error: 'Today’s free minutes are used up for everyone.' }),
+    }),
+  );
+  await page.goto('./?lang=en');
+  await page.getByTestId('play').click();
+  await page.getByTestId('live-on').click();
+  if (process.env.SCREENSHOTS)
+    await page.screenshot({ path: 'screenshots/29-live-consent-en.png' });
+  const consent = page.getByTestId('live-consent');
+  await expect(consent).toContainText('Google');
+  await page.getByTestId('live-agree').click();
+  await expect(consent).toBeHidden();
+  await expect(page.getByTestId('live-talk')).toBeVisible();
+  await expect(page.getByTestId('live-caption')).toContainText('free minutes are used up');
+  if (process.env.SCREENSHOTS) await page.screenshot({ path: 'screenshots/30-live-voice-en.png' });
+  expect(await page.evaluate(() => localStorage.getItem('game-learning:demo-live-agreed'))).toBe(
+    '1',
+  );
+});
