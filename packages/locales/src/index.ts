@@ -31,3 +31,20 @@ export function format(template: string, vars: Record<string, string | number>):
 
 /** Languages written right to left. */
 export const isRtl = (language: string): boolean => /^(ar|fa|he|ur)\b/i.test(language);
+
+/**
+ * What the companion says when a reward arrives in the game: the moment's own line when it has
+ * one ("Back on your feet with full soul!"), otherwise "Here you go: 25 Geo!".
+ */
+export function rewardLine(
+  language: string,
+  reward: { name: string; amount: number; line?: string | undefined },
+): string {
+  const text = messages(language);
+  const own = reward.line
+    ? (text.companion.rewardLines as Record<string, string>)[reward.line]
+    : undefined;
+  if (own) return own;
+  const name = (text.overlay as Record<string, string>)[reward.name] ?? reward.name;
+  return format(text.companion.reward, { amount: reward.amount, name });
+}

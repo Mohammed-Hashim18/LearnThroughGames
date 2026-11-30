@@ -32,6 +32,7 @@ import {
   dayStreak,
   updateDay,
 } from './report.ts';
+import { type RewardItem, rewardsFor } from './rewards.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 import {
   buildWhy,
@@ -82,7 +83,14 @@ export interface DailyOptions {
 export interface RewardRules {
   xpForCorrect: number;
   /** In-game rewards, offered only when the connected game supports the effect. */
-  effects: { name: string; amount: number }[];
+  effects: RewardItem[];
+  /**
+   * Rewards that fit the moment, by the question's reason (e.g. "player.died"): each list
+   * replaces `effects` for that reason. See momentRewardTable() in rewards.ts.
+   */
+  moments?: Record<string, RewardItem[]>;
+  /** Added to the reward every `every` right answers in a row (e.g. Lifeblood for a streak). */
+  streak?: { every: number; effects: RewardItem[] };
   /**
    * Knowledge bonus: in-game rewards grow with the answer streak (+10% per right answer in a
    * row, up to +100%) and with mastery (+ the share of questions in long-term review, up to
@@ -201,6 +209,8 @@ interface ActiveChallenge {
   /** Hints this question can still give, and the ones already given. */
   hints: HintStep[];
   hintsUsed: number;
+  /** The in-game rewards offered (what `message.offer` shows, with each effect's details). */
+  rewards: RewardItem[];
   /** Set on a "why" step: the question it follows, and its card before that answer. */
   followUp?: WhyFollowUp;
 }
@@ -247,7 +257,7 @@ export class Engine {
   readonly #seenEvents: string[] = [];
   readonly #pendingEffects = new Map<
     string,
-    { challengeId: string; name: string; amount: number }
+    { challengeId: string; name: string; amount: number; line?: string }
   >();
   #active: ActiveChallenge | undefined;
   /**
@@ -959,6 +969,10 @@ export class Engine {
       askedAt: now.getTime(),
       hints: [],
       hintsUsed: 0,
+      // The bonus for a right "why": the offer's effects, each with the default parameter.
+      rewards: why.offer
+        .filter((o) => o.kind === 'effect')
+        .map((o) => ({ name: o.name, amount: o.amount })),
       followUp: why,
     };
     return [{ to: 'clients', message }];
@@ -978,7 +992,7 @@ export class Engine {
     this.#active = undefined;
     if (correct) this.#scheduler.regradeEasy(why.question.id, why.cardBefore, why.answeredAt);
     const out: Outbound[] = [];
-    const rewards = correct ? this.#grant(active, active.message.offer, out) : [];
+    const rewards = correct ? this.#grant(active, 1, out) : [];
     out.unshift({
       to: 'clients',
       message: {
@@ -996,38 +1010,45 @@ export class Engine {
     return out;
   }
 
-  /** Gives XP now and asks the game for the effects it supports (confirmed later). */
+  /**
+   * Gives XP now and asks the game for the effects it supports (confirmed later). `factor`: a hint
+   * halves the rewards, "I'm sure" doubles them (counts that must stay small do not double).
+   */
   #grant(
     active: ActiveChallenge,
-    offers: ChallengeMessage['offer'],
+    factor: number,
     out: Outbound[],
   ): { kind: 'xp' | 'effect'; name: string; amount: number }[] {
+    const scale = (amount: number) =>
+      factor === 1 ? amount : Math.max(1, Math.round(amount * factor));
     const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
-    for (const offer of offers) {
-      if (offer.kind === 'xp') {
-        this.#options.store.addXp(offer.amount);
-        rewards.push(offer);
-      } else if (
-        active.integrationId &&
-        this.#games.get(active.integrationId)?.effects.has(offer.name)
-      ) {
-        const effectId = this.#newId();
-        this.#pendingEffects.set(effectId, {
-          challengeId: active.message.id,
-          name: offer.name,
-          amount: offer.amount,
-        });
-        out.push({
-          to: 'game',
-          integrationId: active.integrationId,
-          message: {
-            type: 'effect',
-            id: effectId,
-            name: offer.name,
-            params: { amount: offer.amount },
-          },
-        });
-      }
+    const xp = active.message.offer.find((o) => o.kind === 'xp');
+    if (xp) {
+      const reward = { ...xp, amount: scale(xp.amount) };
+      this.#options.store.addXp(reward.amount);
+      rewards.push(reward);
+    }
+    const game = active.integrationId ? this.#games.get(active.integrationId) : undefined;
+    for (const item of active.rewards) {
+      if (!active.integrationId || !game?.effects.has(item.name)) continue;
+      const amount = item.fixed && factor > 1 ? item.amount : scale(item.amount);
+      const effectId = this.#newId();
+      this.#pendingEffects.set(effectId, {
+        challengeId: active.message.id,
+        name: item.name,
+        amount,
+        ...(item.line ? { line: item.line } : {}),
+      });
+      out.push({
+        to: 'game',
+        integrationId: active.integrationId,
+        message: {
+          type: 'effect',
+          id: effectId,
+          name: item.name,
+          params: { [item.param ?? 'amount']: amount },
+        },
+      });
     }
     return rewards;
   }
@@ -1067,10 +1088,7 @@ export class Engine {
     const out: Outbound[] = [];
     // A hint halves the reward; "I'm sure" (without a hint) doubles it.
     const factor = hinted ? 0.5 : sure ? 2 : 1;
-    const offers = active.message.offer.map((o) =>
-      factor === 1 ? o : { ...o, amount: Math.max(1, Math.round(o.amount * factor)) },
-    );
-    const rewards = correct ? this.#grant(active, offers, out) : [];
+    const rewards = correct ? this.#grant(active, factor, out) : [];
 
     out.unshift({
       to: 'clients',
@@ -1179,6 +1197,7 @@ export class Engine {
           name: pending.name,
           amount: pending.amount,
           status: result.status,
+          ...(pending.line ? { line: pending.line } : {}),
         },
       },
     ];
@@ -1290,6 +1309,14 @@ export class Engine {
           )
         : [];
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
+    // The reward fits the moment (why it was asked), plus a streak bonus if this answer makes one.
+    const offered = rewardsFor(rewards, reason, this.#options.store.streak + 1)
+      .filter((e) => game?.effects.has(e.name))
+      .map((e) => ({
+        ...e,
+        amount:
+          rewards.knowledgeBonus && !e.fixed ? Math.round(e.amount * this.#bonus()) : e.amount,
+      }));
     const message: ChallengeMessage = {
       type: 'challenge',
       id: this.#newId(),
@@ -1303,13 +1330,12 @@ export class Engine {
       ...(hintCount > 0 ? { hints: hintCount } : {}),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
-        ...rewards.effects
-          .filter((e) => game?.effects.has(e.name))
-          .map((e) => ({
-            kind: 'effect' as const,
-            name: e.name,
-            amount: rewards.knowledgeBonus ? Math.round(e.amount * this.#bonus()) : e.amount,
-          })),
+        ...offered.map((e) => ({
+          kind: 'effect' as const,
+          name: e.name,
+          amount: e.amount,
+          ...(e.line ? { line: e.line } : {}),
+        })),
       ],
     };
     this.#active = {
@@ -1319,6 +1345,7 @@ export class Engine {
       askedAt: now.getTime(),
       hints,
       hintsUsed: 0,
+      rewards: offered,
     };
     return [{ to: 'clients', message }];
   }

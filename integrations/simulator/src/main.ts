@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { HubToClient, HubToGame, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import WebSocket from 'ws';
+import { checkEffect, HOLLOW_KNIGHT_EFFECTS, SIMULATOR_EVENTS } from './game.ts';
 
 const { values } = parseArgs({
   allowPositionals: true,
@@ -35,17 +36,11 @@ socket.on('open', () => {
       token: discovery.token,
       integration: { id: 'simulator', name: 'Simulator', version: '0.0.0' },
       game: { id: 'simulator', name: 'Simulated game' },
-      // It reports calm moments, so the hub's calm-moment timing can be tried by hand (f / c).
+      // It reports calm moments (f / c) and pretends to be Hollow Knight for rewards, so the
+      // calm-moment timing and every moment's reward can be tried by hand.
       capabilities: {
-        events: [
-          'player.died',
-          'player.rested',
-          'area.entered',
-          'boss.started',
-          'player.calm',
-          'player.busy',
-        ],
-        effects: ['currency.grant'],
+        events: [...SIMULATOR_EVENTS, 'player.calm', 'player.busy'],
+        effects: HOLLOW_KNIGHT_EFFECTS,
       },
     });
   }
@@ -78,7 +73,9 @@ socket.on('message', (raw) => {
         `💬 companion: ${message.kind === 'back-off' ? "I'll give you some space." : message.kind}`,
       );
     } else if (message.type === 'reward') {
-      console.log(`🎁 ${message.amount} ${message.name}: ${message.status}`);
+      console.log(
+        `🎁 ${message.amount} ${message.name}: ${message.status}${message.line ? ` (${message.line})` : ''}`,
+      );
     } else if (message.type === 'state') {
       console.log(
         `state: xp ${message.xp}, streak ${message.streak}, games: ${message.games.map((g) => g.gameName).join(', ') || 'none'}`,
@@ -90,8 +87,14 @@ socket.on('message', (raw) => {
     const message = HubToGame.parse(data);
     console.log(message);
     if (message.type === 'effect') {
-      // A real game would apply it; the simulator just confirms.
-      send({ type: 'effect.result', effectId: message.id, status: 'applied' });
+      // A real game would apply it; the simulator checks the params and confirms.
+      const problem = checkEffect(message.name, message.params);
+      send({
+        type: 'effect.result',
+        effectId: message.id,
+        status: problem ? 'failed' : 'applied',
+        ...(problem ? { message: problem } : {}),
+      });
     }
   }
 });
@@ -101,6 +104,7 @@ const KEYS: Record<string, string> = {
   b: 'player.rested',
   a: 'area.entered',
   s: 'boss.started',
+  o: 'boss.started',
   f: 'player.busy',
   c: 'player.calm',
 };

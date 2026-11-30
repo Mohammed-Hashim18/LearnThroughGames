@@ -1,4 +1,4 @@
-import { format, messages } from '@game-learning/locales';
+import { format, messages, rewardLine } from '@game-learning/locales';
 import type { HubToClient } from '@game-learning/protocol';
 import { useEffect, useRef, useState } from 'react';
 import type { Costume, Entrance, Mood } from './Companion.tsx';
@@ -213,11 +213,8 @@ export function useCompanion(
           }
           break;
         case 'reward':
-          if (m.status === 'applied') {
-            const name =
-              (messages(language.current).overlay as Record<string, string>)[m.name] ?? m.name;
-            say('cheering', format(text().reward, { amount: m.amount, name }));
-          }
+          // The moment's own line when it has one ("A shield for the fight!").
+          if (m.status === 'applied') say('cheering', rewardLine(language.current, m));
           break;
         case 'hint':
           say('talking', pick(text().hint));

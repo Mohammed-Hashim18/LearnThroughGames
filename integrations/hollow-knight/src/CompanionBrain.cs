@@ -153,21 +153,23 @@ internal sealed class CompanionBrain
     public void BreakStarted(float now) => Say(CompanionMood.Talking, CompanionLines.Pick("breakStart", Language, _random), now, LineSeconds);
 
     /// <summary>
-    /// A reward was applied in the game (Geo, soul, a shield): it cheers with sparkles. Right after
-    /// "Great job!" it keeps that line; otherwise it says what the reward was.
+    /// A reward was applied in the game (Geo, soul, a shield, Lifeblood): it cheers with sparkles.
+    /// A reward that fits the moment says its own line ("Back on your feet with full soul!"). Other
+    /// rewards right after "Great job!" keep that line; otherwise it says what the reward was.
     /// </summary>
-    public void Reward(string effect, int amount, float now)
+    public void Reward(string effect, int amount, float now, string? line = null)
     {
         var until = Math.Max(_moodUntil, now + RewardSeconds);
         _reactingUntil = Math.Max(_reactingUntil, until);
         if (Mood != CompanionMood.Cheering) SetMood(CompanionMood.Cheering, now, until);
         else _moodUntil = until;
-        if (Line != null && now - _lineAt < KeepLineSeconds)
+        var momentLine = CompanionLines.RewardLine(line, Language);
+        if (momentLine == null && Line != null && now - _lineAt < KeepLineSeconds)
         {
             _lineUntil = Math.Max(_lineUntil, until);
             return;
         }
-        Line = CompanionLines.Reward(effect, amount, Language);
+        Line = momentLine ?? CompanionLines.Reward(effect, amount, Language);
         _lineAt = now;
         _lineUntil = until;
     }
@@ -254,7 +256,20 @@ internal static class CompanionLines
         ["health.restore"] = ("صحة", "health"),
         ["hollow-knight:soul.grant"] = ("روح", "soul"),
         ["hollow-knight:shield"] = ("ثوانٍ من الدرع", "seconds of shield"),
+        ["hollow-knight:lifeblood"] = ("قناع دم الحياة", "Lifeblood mask"),
     };
+
+    /// <summary>Lines for rewards that fit the moment (companion.rewardLines in the locale files).</summary>
+    public static readonly Dictionary<string, (string Ar, string En)> RewardLines = new()
+    {
+        ["respawn"] = ("عدت إلى قدميك بروح كاملة!", "Back on your feet with full soul!"),
+        ["boss"] = ("درع للمعركة!", "A shield for the fight!"),
+        ["streak"] = ("دم الحياة لتتابعك!", "Lifeblood for your streak!"),
+    };
+
+    /// <summary>The moment's line for a reward, or null when it has none (or an unknown one).</summary>
+    public static string? RewardLine(string? line, string language) =>
+        line != null && RewardLines.TryGetValue(line, out var text) ? (language == "ar" ? text.Ar : text.En) : null;
 
     public static string Pick(string key, string language, Func<int, int> random)
     {

@@ -2,6 +2,7 @@
   <!--
     Tests for the parts of the mod that do not need the game (no Hollow Knight files needed,
     so they run in CI): the Arabic shaper, the question card's layout, the companion's behaviour and movement, and the calm-moment detector. Run: dotnet test integrations/hollow-knight/tests
+    so they run in CI): the Arabic shaper, the question card's layout, the companion's behaviour and movement, and when rewards land. Run: dotnet test integrations/hollow-knight/tests
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -20,6 +21,7 @@
     <Compile Include="../src/SureChoice.cs" Link="SureChoice.cs" />
     <Compile Include="../src/VoiceDuck.cs" Link="VoiceDuck.cs" />
     <Compile Include="../src/CalmDetector.cs" Link="CalmDetector.cs" />
+    <Compile Include="../src/EffectTiming.cs" Link="EffectTiming.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />

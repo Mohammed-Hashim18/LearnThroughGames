@@ -185,6 +185,13 @@ body,
   font-weight: 600;
 }
 
+.reward-line {
+  margin-block-start: 8px;
+  color: #8fd3ff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
 .learn-more {
   margin-block-start: 14px;
   padding: 12px 14px;

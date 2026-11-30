@@ -48,6 +48,7 @@
     "typeKeys": "Type, then press Enter",
     "hollow-knight:soul.grant": "soul",
     "hollow-knight:shield": "seconds of shield",
+    "hollow-knight:lifeblood": "Lifeblood mask",
     "voiceAnswer": "Say it",
     "voiceHow": "Press the mic or {hotkey}, then say the answer",
     "voiceListening": "Listening… say your answer",
@@ -227,7 +228,12 @@
       "companionInGame": "Draw the companion inside the game (works in full screen; off: on the app window)",
       "companionPlace": "Where the companion is in the game",
       "uiLanguage": "App language",
-      "companionPowers": "Companion's powers: soul and a short shield for right answers",
+      "companionPowers": "Companion's powers: soul, a shield and Lifeblood for right answers",
+      "rewardOnDeath": "Reward after a death",
+      "rewardBeforeBoss": "Reward before a boss",
+      "rewardAtBench": "Reward at a bench",
+      "rewardStreakLifeblood": "Lifeblood for a streak: a blue mask every N right answers in a row (0 = never)",
+      "lifebloodMasks": "Lifeblood masks per streak",
       "voiceAnswers": "Answer by voice (recognised on this PC; the first time, a speech model is downloaded once from Hugging Face)",
       "voiceModel": "Speech model",
       "voiceHotkey": "Voice answer hotkey (e.g. CommandOrControl+Shift+V; empty = none)",
@@ -346,7 +352,11 @@
       "keyNone": "none yet",
       "saveKey": "Save key",
       "clearKey": "Remove",
-      "badKey": "That does not look like a key."
+      "badKey": "That does not look like a key.",
+      "respawn": "Back on your feet: full soul and half the Geo",
+      "shield": "A shield for the fight, soul and half the Geo",
+      "calm": "Calm: XP and half the Geo (resting already heals)",
+      "standard": "Geo and powers, like any question"
     }
   },
   "report": {
@@ -492,6 +502,11 @@
     ],
     "streak": "{n} right in a row! You're a star!",
     "reward": "Here you go: {amount} {name}!",
+    "rewardLines": {
+      "respawn": "Back on your feet with full soul!",
+      "boss": "A shield for the fight!",
+      "streak": "Lifeblood for your streak!"
+    },
     "hint": ["Here's a little hint from me.", "Let me help you a bit."],
     "lesson": ["Let's read this together.", "This part is interesting!"],
     "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"],

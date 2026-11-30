@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { format, isRtl, LOCALES, langOf, messages } from './index.ts';
+import { format, isRtl, LOCALES, langOf, messages, rewardLine } from './index.ts';
 
 /** Every key path in a nested object, e.g. "overlay.correct". */
 function paths(value: unknown, prefix = ''): string[] {
@@ -51,5 +51,20 @@ describe('locales', () => {
   it('fills placeholders', () => {
     expect(format('Get {done}/{needed}', { done: 2, needed: 5 })).toBe('Get 2/5');
     expect(format('{missing} stays', {})).toBe('{missing} stays');
+  });
+});
+
+describe('rewardLine', () => {
+  it('names the moment when the reward has a line, else the usual one', () => {
+    expect(
+      rewardLine('en', { name: 'hollow-knight:soul.grant', amount: 99, line: 'respawn' }),
+    ).toBe('Back on your feet with full soul!');
+    expect(rewardLine('ar', { name: 'hollow-knight:lifeblood', amount: 1, line: 'streak' })).toBe(
+      'دم الحياة لتتابعك!',
+    );
+    expect(rewardLine('en', { name: 'currency.grant', amount: 25 })).toBe('Here you go: 25 Geo!');
+    expect(rewardLine('en', { name: 'currency.grant', amount: 25, line: 'unknown' })).toBe(
+      'Here you go: 25 Geo!',
+    );
   });
 });

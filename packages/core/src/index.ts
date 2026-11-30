@@ -127,6 +127,21 @@ export {
   type ReportInput,
   updateDay,
 } from './report.ts';
+export {
+  BOSS_SHIELD_SECONDS,
+  DEFAULT_MOMENT_REWARDS,
+  FULL_SOUL,
+  HK_EFFECTS,
+  MAX_LIFEBLOOD_MASKS,
+  MOMENTS,
+  type MomentRewardSettings,
+  type MomentRewardTable,
+  momentRewardTable,
+  POWER_SHIELD_SECONDS,
+  type RewardItem,
+  rewardsFor,
+  SPELL_SOUL,
+} from './rewards.ts';
 export { type CardStore, QuestionScheduler } from './scheduler.ts';
 export {
   canAnswerByVoice,

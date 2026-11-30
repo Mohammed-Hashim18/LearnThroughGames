@@ -37,6 +37,14 @@ const running = await createHub({
     maxQuestionsPerHour: settings.maxQuestionsPerHour,
     backOffOnSkip: settings.backOffOnSkip,
   },
+  knowledgeBonus: settings.knowledgeBonus,
+  momentRewards: {
+    onDeath: settings.rewardOnDeath,
+    beforeBoss: settings.rewardBeforeBoss,
+    atBench: settings.rewardAtBench,
+    streakLifeblood: settings.rewardStreakLifeblood,
+    lifebloodMasks: settings.lifebloodMasks,
+  },
   log,
 });
 log(`hub: studying "${running.manifest.title}" (${running.questions} questions)`);

@@ -1,5 +1,5 @@
 import { canAnswerByVoice } from '@game-learning/core/voice';
-import { format } from '@game-learning/locales';
+import { format, rewardLine } from '@game-learning/locales';
 import type {
   Answer,
   ChallengeMessage,
@@ -886,6 +886,14 @@ function FeedbackCard(props: {
           ))}
         </div>
       )}
+      {/* A reward that fits the moment says so, once the game confirmed it. */}
+      {props.rewards
+        .filter((r) => r.status === 'applied' && r.line)
+        .map((r) => (
+          <div key={`line-${r.name}`} className="reward-line">
+            {rewardLine(lang, r)}
+          </div>
+        ))}
       <div className="feedback-actions">
         <button type="button" className="continue" onClick={props.onClose}>
           {t(lang, 'continue')}

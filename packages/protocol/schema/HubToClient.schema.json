@@ -292,6 +292,9 @@
               },
               "amount": {
                 "type": "number"
+              },
+              "line": {
+                "type": "string"
               }
             },
             "required": ["kind", "name", "amount"],
@@ -470,6 +473,9 @@
         "status": {
           "type": "string",
           "enum": ["applied", "rejected", "failed"]
+        },
+        "line": {
+          "type": "string"
         }
       },
       "required": ["type", "challengeId", "name", "amount", "status"],

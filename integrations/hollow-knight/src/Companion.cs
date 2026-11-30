@@ -222,7 +222,7 @@ internal sealed class Companion : MonoBehaviour
                 _brain.Answered((bool?)message["correct"] ?? false, (bool?)message["timedOut"] ?? false, now);
                 break;
             case "reward" when (string?)message["status"] == "applied":
-                _brain.Reward((string?)message["name"] ?? "", (int?)message["amount"] ?? 0, now);
+                _brain.Reward((string?)message["name"] ?? "", (int?)message["amount"] ?? 0, now, (string?)message["line"]);
                 break;
             case "fact":
                 _brain.Fact(now);

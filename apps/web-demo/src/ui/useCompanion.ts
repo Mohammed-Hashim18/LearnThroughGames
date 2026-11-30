@@ -1,9 +1,9 @@
 // Copied from apps/desktop/src/renderer/src/useCompanion.ts (keep the two in step). The demo
 // passes its own reasonText (rewards are coins and hearts here, not Geo).
-import { format, messages } from '@game-learning/locales';
+import { format, messages, rewardLine } from '@game-learning/locales';
 import type { HubToClient } from '@game-learning/protocol';
 import { useEffect, useRef, useState } from 'react';
-import { reasonText, t } from '../text.ts';
+import { reasonText } from '../text.ts';
 import type { Costume, Entrance, Mood } from './Companion.tsx';
 
 /** How long a line stays in the bubble. */
@@ -208,10 +208,8 @@ export function useCompanion(
           }
           break;
         case 'reward':
-          if (m.status === 'applied') {
-            const name = t(language.current, m.name);
-            say('cheering', format(text().reward, { amount: m.amount, name }));
-          }
+          // The moment's own line when it has one ("A shield for the fight!").
+          if (m.status === 'applied') say('cheering', rewardLine(language.current, m));
           break;
         case 'hint':
           say('talking', pick(text().hint));
