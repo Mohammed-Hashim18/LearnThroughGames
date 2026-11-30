@@ -323,6 +323,12 @@ export class Hub {
       for (const other of this.#peers) if (other.role === 'game') send(other.socket, data);
       return;
     }
+    // The companion's bonus comes from live voice on this PC only: never from a phone (a remote
+    // screen), which could otherwise give itself rewards.
+    if (data.type === 'companion.bonus' && peer.rewrite) {
+      this.#log('hub: companion bonus refused: not from a screen on this PC');
+      return;
+    }
     this.#dispatch(this.#fromScreen(data));
   }
 
