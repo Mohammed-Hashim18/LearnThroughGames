@@ -1,6 +1,6 @@
 # Content pack format v1
 
-A content pack is a folder of plain files. People can read it, review it, translate it and share it, and AI tools can read it reliably. The schemas are in [`packages/content/src/schema.ts`](../packages/content/src/schema.ts); [`content/examples/solar-system`](../content/examples/solar-system) is a small complete example.
+A content pack is a folder of plain files. People can read it, review it, translate it and share it, and AI tools can read it reliably. The schemas are in [`packages/content/src/schema.ts`](../packages/content/src/schema.ts); [`content/examples/solar-system`](../content/examples/solar-system) is a small complete example. New here? [Make your first pack in 15 minutes](tutorial-first-pack.md).
 
 ```
 my-pack/
