@@ -72,6 +72,54 @@
   gap: 0.4em;
 }
 
+/* The learning check: the same few questions before and after playing. */
+.home .check {
+  margin: 18px 0 4px;
+  padding: 14px 16px 4px;
+  border-radius: 12px;
+  background: #1a1e27;
+  border: 1px solid #2c3342;
+}
+.home .check h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.home .check .actions {
+  margin: 12px 0;
+}
+.home .check-stats .up b {
+  color: #7fd6a0;
+}
+.home .check-question small {
+  color: #8d94a5;
+}
+.home .check-prompt {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 6px 0 12px;
+}
+.home .check-choices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.home .check-choices button {
+  padding: 12px;
+  font-size: 16px;
+  text-align: start;
+  cursor: pointer;
+}
+.home .check-question .link {
+  background: none;
+  border: none;
+  color: #8fb4ff;
+  cursor: pointer;
+  padding: 6px 0 12px;
+}
+.home .check-result {
+  font-size: 16px;
+  margin: 4px 0 10px;
+}
 /* "My packs": packs made from the player's notes. */
 .home .my-packs ul {
   list-style: none;

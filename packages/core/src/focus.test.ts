@@ -1,0 +1,80 @@
+import type { Question } from '@game-learning/content';
+import type { ChallengeMessage, GameEvent, GameHello } from '@game-learning/protocol';
+import { describe, expect, it } from 'vitest';
+import { Engine, MemoryProgressStore } from './engine.ts';
+import { DeathRecovery } from './mechanics.ts';
+
+// Lesson A: a1-a3 (fact fa); lesson B: b1-b3 (fact fb).
+const questions: Question[] = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id) => ({
+  id,
+  type: 'true-false',
+  factIds: [id.startsWith('a') ? 'fa' : 'fb'],
+  prompt: id,
+  answer: true,
+  explanation: '',
+  difficulty: 1,
+}));
+const facts = [
+  { id: 'fa', statement: 'A', lessonId: 'A' },
+  { id: 'fb', statement: 'B', lessonId: 'B' },
+];
+const hello: GameHello = {
+  type: 'hello',
+  protocol: '1',
+  role: 'game',
+  token: 't',
+  integration: { id: 'sim', name: 'Sim', version: '0' },
+  game: { id: 'sim', name: 'Sim' },
+  capabilities: { events: ['player.died'], effects: [] },
+};
+
+function asked(focusLesson: string | undefined, count = 6): string[] {
+  let now = new Date('2026-11-27T12:00:00Z');
+  const engine = new Engine({
+    random: () => 0,
+    pack: { id: 'p', title: 'P', language: 'en' },
+    questions,
+    facts,
+    store: new MemoryProgressStore(),
+    mechanics: [new DeathRecovery({ cooldownMs: 0 })],
+    rewards: { xpForCorrect: 10, effects: [] },
+    clock: () => now,
+    focusLesson,
+  });
+  engine.gameConnected(hello);
+  const prompts: string[] = [];
+  for (let i = 0; i < count; i++) {
+    now = new Date(now.getTime() + 60_000);
+    const event: GameEvent = {
+      type: 'event',
+      id: `e${i}`,
+      name: 'player.died',
+      at: now.toISOString(),
+    };
+    const c = engine
+      .handleGameEvent('sim', event)
+      .map((o) => o.message)
+      .find((m) => m.type === 'challenge') as ChallengeMessage | undefined;
+    if (!c) continue;
+    prompts.push(c.view.prompt);
+    engine.handleAnswer({
+      type: 'answer',
+      challengeId: c.id,
+      answer: { kind: 'boolean', value: true },
+    });
+  }
+  return prompts;
+}
+
+describe("focus lesson (tomorrow's test)", () => {
+  it('asks only the focus lesson', () => {
+    const prompts = asked('B');
+    expect(prompts.length).toBeGreaterThan(3);
+    expect(prompts.every((p) => p.startsWith('b'))).toBe(true);
+  });
+
+  it('every lesson without focus, or with an unknown lesson', () => {
+    expect(asked(undefined).some((p) => p.startsWith('a'))).toBe(true);
+    expect(asked('nope').some((p) => p.startsWith('a'))).toBe(true);
+  });
+});

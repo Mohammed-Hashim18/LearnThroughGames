@@ -2,6 +2,7 @@ import { format, LOCALES } from '@game-learning/locales';
 import {
   BookOpen,
   Bot,
+  Camera,
   Check,
   Circle,
   ClipboardCopy,
@@ -25,6 +26,7 @@ import type {
   MakePackStatus,
   MakePackSummary,
   NotesLanguage,
+  ReviewCheck,
 } from '../../shared/make-pack-bridge.ts';
 
 declare global {
@@ -77,10 +79,14 @@ export function MakePackApp() {
   const [changingKey, setChangingKey] = useState(false);
   const [voice, setVoice] = useState(false);
   const [mode, setMode] = useState<Mode>('own-ai');
+  const [photos, setPhotos] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<MakePackErrorCode>();
   const [answer, setAnswer] = useState('');
   const [answerCheck, setAnswerCheck] = useState<AnswerCheck>();
+  const [review, setReview] = useState('');
+  const [reviewCheck, setReviewCheck] = useState<ReviewCheck>();
+  const [reviewCopied, setReviewCopied] = useState(false);
   const [done, setDone] = useState<Set<Shown>>(new Set());
   const [active, setActive] = useState<Shown>();
   const [detail, setDetail] = useState('');
@@ -125,6 +131,24 @@ export function MakePackApp() {
     };
   }, [answer, notesLang]);
 
+  // The second opinion is checked against the answer it reviews.
+  useEffect(() => {
+    if (!review.trim()) {
+      setReviewCheck(undefined);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      void api.checkReview(review, answer, notesLang ?? 'en').then((c) => {
+        if (current) setReviewCheck(c);
+      });
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [review, answer, notesLang]);
+
   useEffect(() => {
     if (stage.name !== 'running') return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -142,7 +166,10 @@ export function MakePackApp() {
   const canMake =
     !status.locked &&
     (own
-      ? pdf === undefined && wordCount(notes) > 0 && answerReady
+      ? pdf === undefined &&
+        (photos || wordCount(notes) > 0) &&
+        answerReady &&
+        (!review.trim() || reviewCheck?.ok === true)
       : hasSource && (!needKey || key.trim().length > 0));
 
   const form = () => {
@@ -161,7 +188,11 @@ export function MakePackApp() {
   const copyPrompt = async () => {
     setCopied(false);
     setCopyError(undefined);
-    const result = await api.copyPrompt({ ...form(), mode: 'own-ai' });
+    const result = await api.copyPrompt({
+      ...form(),
+      mode: 'own-ai',
+      ...(photos ? { photos } : {}),
+    });
     if (result.ok) setCopied(true);
     else setCopyError(result.code);
   };
@@ -190,7 +221,14 @@ export function MakePackApp() {
     const result = await api.start({
       ...form(),
       ...(needKey && key.trim() ? { key: key.trim() } : {}),
-      ...(own ? { mode: 'own-ai' as const, answer } : {}),
+      ...(own
+        ? {
+            mode: 'own-ai' as const,
+            answer,
+            ...(review.trim() ? { review } : {}),
+            ...(photos ? { photos } : {}),
+          }
+        : {}),
     });
     setKey('');
     setChangingKey(false);
@@ -344,11 +382,20 @@ export function MakePackApp() {
 
           {own && (
             <section className="own-ai">
+              <label className="inline check">
+                <input
+                  type="checkbox"
+                  checked={photos}
+                  onChange={(e) => setPhotos(e.target.checked)}
+                />{' '}
+                <Camera size="1em" aria-hidden className="icon" /> {t.photos}
+              </label>
+              {photos && <p className="note">{t.photosNote}</p>}
               <span className="label">{t.ownStep1}</span>
               <span className="row">
                 <button
                   type="button"
-                  disabled={pdf !== undefined || wordCount(notes) === 0}
+                  disabled={pdf !== undefined || (!photos && wordCount(notes) === 0)}
                   onClick={() => void copyPrompt()}
                 >
                   <ClipboardCopy size="1em" aria-hidden className="icon" /> {t.copyPrompt}
@@ -387,12 +434,61 @@ export function MakePackApp() {
                   {answerCheck.leftOut.length > 0 && (
                     <> {format(t.answerLeftOut, { count: answerCheck.leftOut.length })}</>
                   )}
+                  {photos && answerCheck.notesWords > 0 && (
+                    <> {format(t.photosRead, { words: answerCheck.notesWords })}</>
+                  )}
                 </p>
               )}
               {answerCheck?.ok === false && answerCheck.problem !== 'empty' && (
                 <p className="callout warn" role="alert">
                   {format(t.answerProblems[answerCheck.problem], { detail: answerCheck.detail })}
                 </p>
+              )}
+              {answerReady && (
+                <details className="second-opinion" open={review.length > 0}>
+                  <summary className="label">{t.ownStep3}</summary>
+                  <p className="note">{t.ownStep3Note}</p>
+                  <span className="row">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void api
+                          .copyReviewPrompt({ ...form(), mode: 'own-ai', answer })
+                          .then(setReviewCopied)
+                      }
+                    >
+                      <ClipboardCopy size="1em" aria-hidden className="icon" /> {t.copyReviewPrompt}
+                    </button>
+                    {reviewCopied && (
+                      <small className="ok" role="status">
+                        <Check size="1em" aria-hidden className="icon" /> {t.copied}
+                      </small>
+                    )}
+                  </span>
+                  <textarea
+                    aria-label={t.reviewLabel}
+                    dir="ltr"
+                    rows={4}
+                    spellCheck={false}
+                    value={review}
+                    placeholder={t.answerPlaceholder}
+                    onChange={(e) => setReview(e.target.value)}
+                  />
+                  {reviewCheck?.ok === true && (
+                    <p className="callout ok-box" role="status">
+                      {reviewCheck.high + reviewCheck.low === 0
+                        ? t.reviewClean
+                        : format(t.reviewFound, { high: reviewCheck.high, low: reviewCheck.low })}
+                    </p>
+                  )}
+                  {reviewCheck?.ok === false && reviewCheck.problem !== 'empty' && (
+                    <p className="callout warn" role="alert">
+                      {format(t.answerProblems[reviewCheck.problem], {
+                        detail: reviewCheck.detail,
+                      })}
+                    </p>
+                  )}
+                </details>
               )}
             </section>
           )}
@@ -602,6 +698,9 @@ function Result({
         </li>
         {summary.removedQuestions > 0 && (
           <li>{format(own ? t.leftOut : t.removed, { count: summary.removedQuestions })}</li>
+        )}
+        {(summary.reviewRemoved ?? 0) > 0 && (
+          <li>{format(t.reviewRemoved, { count: summary.reviewRemoved ?? 0 })}</li>
         )}
         {own && <li>{t.ownQuality}</li>}
         {summary.audio > 0 && <li>{format(t.audioMade, { count: summary.audio })}</li>}

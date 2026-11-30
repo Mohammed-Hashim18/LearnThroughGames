@@ -1,11 +1,14 @@
-import type { CoverageReport } from '@game-learning/content';
+import { readdir, readFile } from 'node:fs/promises';
+import type { CoverageReport, Fact, Lesson, Question } from '@game-learning/content';
 import { answerPositions } from '../balance.ts';
 import type { StepContext } from '../context.ts';
 import { renderLesson } from '../render.ts';
+import { type PlacedText, type WordIssue, wordCheck } from '../words.ts';
 
 /**
  * Offline check, no AI: validates every file in the pack, re-renders the lesson Markdown,
- * and reports facts that no lesson teaches or no question tests.
+ * reports facts that no lesson teaches or no question tests, and words that look misspelt
+ * (not in the source, but one letter from a word that is; see words.ts).
  * Works the same whether the pack was written by the AI steps or by a person.
  */
 export async function check(ctx: StepContext): Promise<CoverageReport> {
@@ -59,6 +62,11 @@ export async function check(ctx: StepContext): Promise<CoverageReport> {
     ctx.log(`check: not taught: ${report.missingFactIds.join(', ')}`);
   if (untested.length) ctx.log(`check: not tested: ${untested.join(', ')}`);
   if (unknown.length) ctx.log(`check: unknown fact ids: ${unknown.join(', ')}`);
+  const typos = await checkWords(ctx, facts, lessons, questions);
+  for (const t of typos.slice(0, 30)) {
+    ctx.log(`check: look at «${t.word}» (the source has «${t.near}») in ${t.places.join(', ')}`);
+  }
+  if (typos.length > 30) ctx.log(`check: … and ${typos.length - 30} more words to look at`);
   const positions = answerPositions(questions);
   const top = Math.max(0, ...positions);
   if (questions.filter((q) => q.type === 'multiple-choice').length >= 8 && top > 0.5) {
@@ -67,4 +75,45 @@ export async function check(ctx: StepContext): Promise<CoverageReport> {
     );
   }
   return report;
+}
+
+/** Every text the player reads, with where it is. */
+export function packTexts(facts: Fact[], lessons: Lesson[], questions: Question[]): PlacedText[] {
+  const texts: PlacedText[] = facts.map((f) => ({ place: f.id, text: f.statement }));
+  for (const l of lessons) {
+    const parts = [l.title, ...l.sections.flatMap((s) => [s.title ?? '', s.body])];
+    texts.push({ place: l.id, text: parts.join('\n') });
+  }
+  for (const q of questions) {
+    const parts = [q.prompt, q.explanation];
+    if (q.type === 'multiple-choice') parts.push(...q.choices);
+    if (q.type === 'typed') parts.push(...q.answers);
+    if (q.type === 'ordering') parts.push(...q.items);
+    if (q.type === 'matching') parts.push(...q.pairs.flatMap((p) => [p.left, p.right]));
+    texts.push({ place: q.id, text: parts.join('\n') });
+  }
+  return texts;
+}
+
+/** Words that look misspelt, compared with the source pages (none when the pack has no source). */
+async function checkWords(
+  ctx: StepContext,
+  facts: Fact[],
+  lessons: Lesson[],
+  questions: Question[],
+): Promise<WordIssue[]> {
+  if (!ctx.pack.has('source')) return [];
+  const files = (await readdir(ctx.pack.path('source'))).filter((f) => /^p\d+\.json$/.test(f));
+  const pages = await Promise.all(
+    files.map(async (f) => {
+      const page = JSON.parse(await readFile(ctx.pack.path('source', f), 'utf8')) as {
+        text?: string;
+        figures?: { description?: string; caption?: string }[];
+      };
+      const figures = (page.figures ?? []).map((g) => `${g.description ?? ''} ${g.caption ?? ''}`);
+      return [page.text ?? '', ...figures].join('\n');
+    }),
+  );
+  if (pages.length === 0) return [];
+  return wordCheck(pages.join('\n'), packTexts(facts, lessons, questions), ctx.manifest.title);
 }

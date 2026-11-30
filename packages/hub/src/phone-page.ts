@@ -31,6 +31,7 @@ export const PHONE_PAGE = `<!doctype html>
   .small { background: none; border: none; color: #a7adbb; padding: 10px; }
   .primary { background: #2f6fde; border: none; border-radius: 14px; padding: 14px 20px; }
   .picked { color: #9fe0b5; margin: 6px 0 10px; }
+  .tip { color: #a8dcff; border-inline-start: 3px solid #7cc8ff; padding-inline-start: 8px; }
   .pair { padding: 8px 12px; border-radius: 10px; background: #1b1f29; margin: 6px 0; }
   .pair.current { outline: 2px solid #6fb3ff; }
   .good { color: #5fd38d; font-size: 24px; font-weight: 700; }
@@ -234,6 +235,7 @@ export const PHONE_SCRIPT = `(function () {
     var parts = [el('div', { class: f.correct ? 'good' : 'bad', text: f.correct ? '✅ ' + t('right') : f.timedOut ? '⏱ ' + t('timeup') : '💡 ' + t('wrong') })];
     if (!f.correct) parts.push(el('p', { text: t('answer') + ': ' + answerText(f.correctAnswer) }));
     if (f.explanation) parts.push(el('p', { text: f.explanation }));
+    if (f.tip) parts.push(el('p', { class: 'tip', text: t('tip') + ': ' + f.tip }));
     f.rewards.forEach(function (r) { parts.push(el('p', { class: 'picked', text: '+' + r.amount + ' ' + (r.name === 'xp' ? t('xp') : r.name === 'currency.grant' ? 'Geo' : r.name) })); });
     parts.push(el('div', { class: 'row' }, [el('button', { class: 'primary', text: t('ok'), onclick: function () { challenge = null; state = null; render(); } })]));
     show(parts);

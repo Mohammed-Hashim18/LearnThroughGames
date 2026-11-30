@@ -3,8 +3,11 @@ import {
   buildReport,
   dayKey,
   dayStreak,
+  earnedCertificates,
   type FactStatus,
   lastDays,
+  type Mistake,
+  mistakes,
   type ProgressReport,
 } from '@game-learning/core';
 import { messages } from '@game-learning/locales';
@@ -24,7 +27,13 @@ export async function packReport(
   packDir: string,
   progress?: ProgressFile,
   options: { dailyGoal?: number; now?: Date } = {},
-): Promise<ProgressReport & { daily?: DailyReport }> {
+): Promise<
+  ProgressReport & {
+    daily?: DailyReport;
+    mistakes?: Mistake[];
+    sure?: { asked: number; right: number };
+  }
+> {
   const pack = new Pack(packDir);
   const manifest = await pack.manifest();
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
@@ -40,17 +49,21 @@ export async function packReport(
           calendar: lastDays(days, goal, now, 28),
         }
       : undefined;
-  const report = buildReport({
+  const questions = await pack.readQuestions();
+  const missed = mistakes(questions, saved.answers);
+  const built = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
     ),
     facts: await pack.readFacts(),
-    questions: await pack.readQuestions(),
+    questions,
     cards: saved.cards as Record<string, { state?: number; reps?: number; lapses?: number }>,
     ...(saved.answers ? { answers: saved.answers } : {}),
     xp: saved.xp,
   });
-  return daily ? { ...report, daily } : report;
+  const report = missed.length ? { ...built, mistakes: missed } : built;
+  const withSure = saved.sure && saved.sure.asked > 0 ? { ...report, sure: saved.sure } : report;
+  return daily ? { ...withSure, daily } : withSure;
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -93,10 +106,26 @@ const pad = (n: number, width: number) => String(n).padStart(width);
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Answers with "I'm sure" needed before the badge can be earned, and the share right. */
+export const CALIBRATED_ANSWERS = 20;
+export const CALIBRATED_SHARE = 0.9;
+
+/**
+ * "You know what you know": when the player says "I'm sure", they are right 9 times in 10
+ * (over at least 20 such answers). Knowing what you know is a study skill of its own.
+ */
+export function knowsWhatTheyKnow(sure: { asked: number; right: number } | undefined): boolean {
+  return !!sure && sure.asked >= CALIBRATED_ANSWERS && sure.right / sure.asked >= CALIBRATED_SHARE;
+}
+
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport & { daily?: DailyReport },
-  options: { title: string; language: string },
+  report: ProgressReport & {
+    daily?: DailyReport;
+    mistakes?: Mistake[];
+    sure?: { asked: number; right: number };
+  },
+  options: { title: string; language: string; player?: string; now?: Date },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
   const text = messages(lang).report as unknown as Record<string, string>;
@@ -132,13 +161,82 @@ td{text-align:center;width:70px}.bar{width:30%}.bar div{display:flex;height:10px
 .strong{color:#5fd38d}.learning{color:#6fb3ff}.weak{color:#ffb454}.not-seen{color:#7d8494}
 .bar .strong{background:#5fd38d}.bar .learning{background:#6fb3ff}.bar .weak{background:#ffb454}.bar .not-seen{background:#3a404c}
 li{margin:4px 0}small{color:#a7adbb}
+.badge{display:inline-block;background:#2b2440;border:1px solid #8f7bd8;border-radius:10px;padding:8px 14px}
 </style></head><body>
 <h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
 ${report.daily ? dailyHtml(report.daily, text) : ''}
+${mistakesHtml(report.mistakes ?? [], lang, text)}
+${report.sure ? `<p class="sure">${(text.sure ?? '').replace('{right}', String(report.sure.right)).replace('{asked}', String(report.sure.asked))}</p>` : ''}
+${knowsWhatTheyKnow(report.sure) ? `<p class="badge">🎯 <b>${text.calibratedTitle}</b> ${text.calibrated}</p>` : ''}
 <h2>${text.practise}</h2>${weakList}
+${certificatesHtml(report, options, lang, text)}
 </body></html>`;
+}
+
+/**
+ * Certificates for mastered lessons (see core's earnedCertificates). The page prints only
+ * them (Ctrl+P: print, or save as PDF).
+ */
+function certificatesHtml(
+  report: ProgressReport,
+  options: { title: string; player?: string; now?: Date },
+  lang: 'ar' | 'en',
+  text: Record<string, string>,
+): string {
+  const earned = earnedCertificates(report);
+  const date = (options.now ?? new Date()).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const player = escapeHtml(options.player ?? '');
+  const certificates = earned
+    .map(
+      (l) => `<section class="certificate"><div class="seal">★</div>
+<h3>${text.certTitle}</h3>
+<p class="who">${player}</p>
+<p>${text.certMastered}</p>
+<p class="what"><bdi>${escapeHtml(l.title)}</bdi></p>
+<p class="pack"><bdi>${escapeHtml(options.title)}</bdi></p>
+<p class="date">${escapeHtml(date)} · Game Learning</p></section>`,
+    )
+    .join('');
+  return `<h2 class="no-print">${text.certHeading}</h2>
+<p class="no-print"><small>${earned.length ? text.certPrint : text.certNone}</small></p>
+<div class="certificates">${certificates}</div>
+<style>
+.certificate{background:#fbf7ec;color:#2a2418;border:6px double #b8902f;border-radius:14px;padding:28px 24px;margin:16px 0;text-align:center;max-width:640px}
+.certificate h3{font-size:26px;margin:6px 0 14px;color:#7a5a12}.certificate .seal{font-size:34px;color:#b8902f}
+.certificate .who{font-size:24px;font-weight:bold;margin:8px 0}.certificate .what{font-size:22px;font-weight:bold;color:#1d4f8f}
+.certificate .pack,.certificate .date{color:#6b5e45;font-size:14px}
+@media print{body{background:#fff;margin:0}body>*:not(.certificates){display:none}
+.certificates{display:block}.certificate{page-break-after:always;margin:40px auto}}
+</style>`;
+}
+
+/** The mistake notebook: what was missed last time, with the right answer and why. */
+function mistakesHtml(list: Mistake[], lang: 'ar' | 'en', text: Record<string, string>): string {
+  if (list.length === 0) return '';
+  const overlay = messages(lang).overlay as Record<string, string>;
+  const shown = (answer: string) =>
+    answer === 'true'
+      ? (overlay.true ?? answer)
+      : answer === 'false'
+        ? (overlay.false ?? answer)
+        : answer;
+  const items = list
+    .map(
+      (m) => `<li class="mistake"><b><bdi>${escapeHtml(m.prompt)}</bdi></b>
+<div class="right">${text.mistakeAnswer}: <bdi>${escapeHtml(shown(m.answer))}</bdi></div>
+${m.explanation ? `<div class="why"><bdi>${escapeHtml(m.explanation)}</bdi></div>` : ''}</li>`,
+    )
+    .join('');
+  return `<h2>${text.mistakesHeading}</h2><p><small>${text.mistakesNote}</small></p>
+<ul class="mistakes">${items}</ul>
+<style>.mistakes{list-style:none;padding:0}.mistake{background:#1f232c;border-radius:10px;padding:10px 14px;margin:8px 0}
+.mistake .right{color:#5fd38d;margin-top:4px}.mistake .why{color:#a7adbb;font-size:14px;margin-top:4px}</style>`;
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */

@@ -8,6 +8,10 @@ The main window shows the game status, XP, player, template and language, with b
 
 **Language:** **العربية / English** at the top of the main window switches the app's windows. If you study an example pack, you also get the example in that language; your own packs stay as they are.
 
+## Share a pack as one file (.glpack)
+
+**Share this pack (one file)** in the main window saves the pack you study as a single `.glpack` file (the questions, lessons, facts and voice; not the source pages), ready to send on WhatsApp or by e-mail. On the other PC, **Open a pack file**, or a double click on the file, checks it and installs it in `<config folder>/packs/<pack id>` (an older copy of the same pack is replaced), then offers to study it. A file with anything unexpected inside (unsafe paths, programs, a broken manifest) is refused and nothing is written. Opening a pack file is locked while a parent PIN is set.
+
 ## Make a pack from my notes
 
 **اصنع حزمة من ملاحظاتي / Make a pack from my notes** in the main window (or the tray menu) turns your own notes into a pack, with no command line:
@@ -30,6 +34,10 @@ pnpm import-deck words.csv --out packs/words --typed       # CSV/TSV: question, 
 ```
 
 Each card becomes a fact and a question: multiple choice (wrong choices come from other cards in the deck), or a typed answer with `--typed` and for Anki cloze cards. Each deck becomes a unit. Quizlet's export (term TAB definition) works as is. Media (pictures, sounds) are not imported; `pnpm pipeline audio -p <pack>` can add voice.
+
+## Learning check
+
+In the main window, **Learning check** asks 5 short questions from the pack (multiple choice and true/false, spread over the lessons). No right or wrong is shown until the end, so it measures what you know. Take it before playing, then again after a few sessions: the same 5 questions come back, and the window shows the first score, the latest and the change (for example 2/5 → 4/5). **Copy the results** gives plain text with only dates and scores (no names), for a parent, a teacher or a study. The results stay on the PC, per player: `<config folder>/checks/<pack id>.json`.
 
 ## Weekly summary
 

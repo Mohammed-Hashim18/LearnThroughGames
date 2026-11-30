@@ -149,6 +149,9 @@
               "additionalProperties": false
             }
           ]
+        },
+        "sure": {
+          "type": "boolean"
         }
       },
       "required": ["type", "challengeId", "answer"],

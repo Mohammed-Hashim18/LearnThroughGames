@@ -7,6 +7,7 @@
     "prompt": "The Sun is a star.",
     "explanation": "Yes! The Sun is a star, the closest one to us.",
     "difficulty": 1,
+    "tip": "Sun and Star both start with S! Picture the Sun shining like a big daytime star.",
     "type": "true-false",
     "answer": true
   },
@@ -18,6 +19,7 @@
     "prompt": "How many planets move around the Sun?",
     "explanation": "Eight planets move around the Sun.",
     "difficulty": 1,
+    "tip": "Eight rhymes with skate! Picture 8 planets skating around the Sun.",
     "type": "multiple-choice",
     "choices": [
       "Six",
@@ -35,6 +37,7 @@
     "prompt": "Which planet is third from the Sun?",
     "explanation": "Earth, our home, is the third planet from the Sun.",
     "difficulty": 1,
+    "tip": "A little rhyme: \"Earth is third, have you heard?\"",
     "type": "multiple-choice",
     "choices": [
       "Mars",
@@ -52,6 +55,7 @@
     "prompt": "Which is the largest planet?",
     "explanation": "Jupiter is the largest planet.",
     "difficulty": 2,
+    "tip": "J is for Jumbo! Picture Jupiter as a giant jumbo beach ball compared to the other planets.",
     "type": "multiple-choice",
     "choices": [
       "Jupiter",
@@ -69,6 +73,7 @@
     "prompt": "The Moon moves around the Sun, not the Earth.",
     "explanation": "The Moon moves around the Earth.",
     "difficulty": 2,
+    "tip": "Picture the Moon as Earth's loyal puppy—it moves around Earth, not the Sun.",
     "type": "true-false",
     "answer": false
   },
@@ -80,6 +85,7 @@
     "prompt": "Which planet is closest to the Sun?",
     "explanation": "Mercury is the closest planet to the Sun.",
     "difficulty": 2,
+    "tip": "Think M for 'Me first!' Picture Mercury standing first in line closest to the Sun.",
     "type": "multiple-choice",
     "choices": [
       "Mercury",
@@ -90,42 +96,47 @@
   },
   {
     "id": "u1-l1-q07",
-    "type": "typed",
     "factIds": [
       "u1-l1-f04"
     ],
     "prompt": "Which planet is the largest? Type its name.",
+    "explanation": "Jupiter is the largest planet.",
+    "difficulty": 2,
+    "tip": "J is for Jumbo Jupiter! Remember J-u-p-i-t-e-r is the largest planet.",
+    "type": "typed",
     "answers": [
       "Jupiter"
-    ],
-    "explanation": "Jupiter is the largest planet.",
-    "difficulty": 2
+    ]
   },
   {
     "id": "u1-l1-q08",
-    "type": "ordering",
     "factIds": [
       "u1-l1-f03",
       "u1-l1-f06"
     ],
     "prompt": "Put these in order, starting closest to the Sun.",
+    "explanation": "Mercury is closest, Earth is third, and Jupiter is farther away.",
+    "difficulty": 2,
+    "tip": "Use M-E-J: 'My Elephant Jumps!' Mercury is closest, then Earth, then jumbo Jupiter.",
+    "type": "ordering",
     "items": [
       "Mercury",
       "Earth",
       "Jupiter"
-    ],
-    "explanation": "Mercury is closest, Earth is third, and Jupiter is farther away.",
-    "difficulty": 2
+    ]
   },
   {
     "id": "u1-l1-q09",
-    "type": "matching",
     "factIds": [
       "u1-l1-f01",
       "u1-l1-f04",
       "u1-l1-f05"
     ],
     "prompt": "Match each one with what it is.",
+    "explanation": "The Sun is a star, Jupiter is the largest planet, and the Moon moves around the Earth.",
+    "difficulty": 2,
+    "tip": "S for Sun and Star, J for Jumbo Jupiter, and the Moon moves around Earth!",
+    "type": "matching",
     "pairs": [
       {
         "left": "The Sun",
@@ -139,8 +150,6 @@
         "left": "The Moon",
         "right": "moves around the Earth"
       }
-    ],
-    "explanation": "The Sun is a star, Jupiter is the largest planet, and the Moon moves around the Earth.",
-    "difficulty": 2
+    ]
   }
 ]

@@ -74,6 +74,35 @@ export const QUESTIONS_SYSTEM = `You write short quiz questions for a child who 
 - difficulty: 1 easy, 2 medium, 3 harder.
 - "factIds": the facts each question tests.`;
 
+export const TIPS_SYSTEM = `You write memory tips for a child who just answered a quiz question WRONG, shown inside a video game.
+A memory tip helps the child remember the RIGHT answer next time. It is not the explanation (the child already sees that); it is a little trick to make the answer stick:
+- a mnemonic (first letters, a short rhyme or a rhythm),
+- a vivid comparison with something from the child's daily life ("it is like…"),
+- a pattern, a link between words, or a picture to imagine.
+Rules:
+- Write in the questions' language (simple Modern Standard Arabic for Arabic). At most 25 words, one or two short sentences.
+- The tip must lead to the answer marked as right, and must agree with the facts. Never add a new scientific fact; comparisons must be clearly comparisons.
+- Never mention choice numbers, letters or positions (the choices are shuffled), and do not just repeat the question.
+- Kind and encouraging, never shaming. Do not say "wrong" or "you made a mistake".
+- If you cannot find a tip that is both correct and genuinely helpful for a question, leave its tip empty. A missing tip is better than a weak or confusing one.
+Return one entry per question, with its id.`;
+
+export const TIPS_CHECK_SYSTEM = `You check memory tips written for children's quiz questions, against the facts. The marked answer is the answer key.
+For each tip decide "keep" or "drop". Drop a tip when it:
+- states something false or not supported by the facts (clearly marked comparisons are fine),
+- points to a wrong answer, or would not help remember the marked right answer,
+- is confusing, too long (more than about 25 words), mentions choice numbers or positions, or is unkind,
+- is written in another language than the question.
+Be strict: when in doubt, drop. Write "reason" in English, briefly.`;
+
+/** Questions with their answer key and their tip, for the tips check. */
+export function tipsAsText(questions: Question[]): string {
+  return questions
+    .filter((q) => q.tip)
+    .map((q) => `${questionsAsText([q])}\n  tip: ${q.tip}`)
+    .join('\n');
+}
+
 export function pagesAsText(pages: SourcePage[]): string {
   return pages
     .map((p) => {

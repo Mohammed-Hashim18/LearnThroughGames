@@ -44,6 +44,19 @@ test('play, fall into a pit, answer the question, get the reward', async ({ page
   expect(JSON.parse(saved ?? '{}')).toMatchObject({ xp: 10, streak: 1 });
 });
 
+test('a wrong answer shows the memory tip', async ({ page }) => {
+  await page.goto('./?lang=en');
+  await page.getByTestId('play').click();
+  await page.evaluate(() => window.__demo?.game.kill());
+  const card = page.getByTestId('question-card');
+  await expect(card).toHaveAttribute('data-kind', 'true-false');
+  await page.keyboard.press('2'); // False: the Sun is a star, so this is wrong.
+  const feedback = page.getByTestId('feedback-card');
+  await expect(feedback).toHaveAttribute('data-correct', 'false');
+  await expect(feedback.getByTestId('memory-tip')).toContainText('Memory tip');
+  await expect(feedback.getByTestId('memory-tip')).toContainText('Sun and Star both start with S');
+});
+
 test('Arabic: right-to-left page and the Arabic pack', async ({ page }) => {
   await page.goto('./?lang=ar');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -139,6 +152,49 @@ test('own notes: a bad key gets a clear message (Arabic)', async ({ page }) => {
   await expect(error).toHaveAttribute('data-code', 'bad-key');
   await expect(error).toContainText('لم تقبل Google هذا المفتاح');
   await expect(error).not.toContainText('wrong-key');
+});
+
+test('judge mode: the tour shows every moment, then offers to play', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('./?lang=en');
+  await page.getByTestId('tour-open').click();
+  const caption = page.getByTestId('tour-caption');
+  await expect(caption).toContainText('the knight falls', { timeout: 15_000 });
+  await expect(caption).toContainText('a short question', { timeout: 20_000 });
+  await expect(page.getByTestId('question-card')).toBeVisible();
+  await expect(caption).toContainText('A right answer helps you play', { timeout: 20_000 });
+  await expect(page.getByTestId('feedback-card')).toHaveAttribute('data-correct', 'true');
+  await expect(caption).toContainText('At a bench', { timeout: 20_000 });
+  await expect(caption).toContainText('A wrong answer shows why', { timeout: 30_000 });
+  await expect(page.getByTestId('feedback-card')).toHaveAttribute('data-correct', 'false');
+  await expect(caption).toContainText('A new area', { timeout: 20_000 });
+  await expect(page.getByTestId('tour-end')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('tour-end').getByRole('button', { name: 'Play it yourself' }).click();
+  await expect(page.getByTestId('tour-end')).toBeHidden();
+  await expect(page.getByTestId('hud')).toBeVisible();
+});
+
+test('judge mode from a link (?tour=1), in Arabic, and it can be stopped', async ({ page }) => {
+  await page.goto('./?lang=ar&tour=1');
+  const caption = page.getByTestId('tour-caption');
+  await expect(caption).toContainText('الفارس يسقط', { timeout: 15_000 });
+  await caption.getByRole('button', { name: 'أوقف الجولة' }).click();
+  await expect(caption).toBeHidden();
+});
+
+test('"I\'m sure": S before answering doubles the reward', async ({ page }) => {
+  await page.goto('./?lang=en');
+  await page.getByTestId('play').click();
+  await page.keyboard.down('ArrowRight');
+  const card = page.getByTestId('question-card');
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('s');
+  await expect(card.getByTestId('sure')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('1'); // True: right (the engine's random is fixed in tests)
+  const feedback = page.getByTestId('feedback-card');
+  await expect(feedback.getByTestId('sure-note')).toContainText('Sure and right');
+  await expect(feedback).toContainText('+20 XP');
 });
 
 test('own notes with your own AI: copy the prompt, paste the answer, play it (no key, nothing sent)', async ({

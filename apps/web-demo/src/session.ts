@@ -1,14 +1,16 @@
 import {
   BenchLesson,
+  correctAnswer,
   DeathRecovery,
   Engine,
   LoadingFacts,
   type Outbound,
   type ProgressStore,
 } from '@game-learning/core';
-import type { Answer, GameHello, HubToClient } from '@game-learning/protocol';
+import type { Answer, ChallengeMessage, GameHello, HubToClient } from '@game-learning/protocol';
 import { EFFECTS, type EffectTarget } from './effects.ts';
 import { audioUrl, type DemoPack } from './packs.ts';
+import { wrongAnswer } from './tour.ts';
 
 export { EFFECTS, type EffectTarget };
 
@@ -112,8 +114,10 @@ export class DemoSession {
     this.#event('loading.started');
   }
 
-  answer(challengeId: string, answer: Answer) {
-    this.#send(this.engine.handleAnswer({ type: 'answer', challengeId, answer }));
+  answer(challengeId: string, answer: Answer, sure = false) {
+    this.#send(
+      this.engine.handleAnswer({ type: 'answer', challengeId, answer, ...(sure ? { sure } : {}) }),
+    );
   }
   hint(challengeId: string) {
     this.#send(this.engine.handleHintRequest(challengeId));
@@ -123,6 +127,19 @@ export class DemoSession {
   }
   dismiss(challengeId: string) {
     this.#send(this.engine.handleDismiss(challengeId));
+  }
+
+  /**
+   * Judge mode: the right (or a wrong) answer to a question on screen, found by its prompt in
+   * the pack. Undefined when the question cannot be found.
+   */
+  answerFor(challenge: ChallengeMessage, right: boolean): Answer | undefined {
+    const question = this.pack.questions.find((q) => q.prompt === challenge.view.prompt);
+    if (!question) return undefined;
+    const answer = correctAnswer(question);
+    if (right) return answer;
+    const choices = challenge.view.kind === 'multiple-choice' ? challenge.view.choices.length : 0;
+    return wrongAnswer(answer, choices);
   }
 
   #event(name: string) {

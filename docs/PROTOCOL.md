@@ -28,7 +28,11 @@ Open `ws://127.0.0.1:<port>/`. The first message must be `hello` (within 5 secon
   "protocol": "1",
   "role": "game",
   "token": "<token from hub.json>",
-  "integration": { "id": "hollow-knight", "name": "Hollow Knight mod", "version": "0.1.0" },
+  "integration": {
+    "id": "hollow-knight",
+    "name": "Hollow Knight mod",
+    "version": "0.1.0"
+  },
   "game": { "id": "hollow-knight", "name": "Hollow Knight" },
   "capabilities": {
     "events": ["player.died", "player.rested"],
@@ -56,16 +60,17 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 
 ### Standard events
 
-| Name                           | When                                                                 |
-| ------------------------------ | -------------------------------------------------------------------- |
-| `player.died`                  | The player died                                                      |
-| `player.rested`                | The player sat at a safe spot (a bench, a bed)                       |
-| `boss.started` / `boss.ended`  | A boss fight starts or ends                                          |
-| `scene.changed`                | The player moved to another room or level (`data.scene`)             |
-| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath  |
-| `loading.started`              | The game started loading (a room change): a good moment for a `fact` |
-| `npc.talked`                   | The player started talking to a character (`data.npc`)               |
-| `game.paused` / `game.resumed` | The game was paused or resumed                                       |
+| Name                           | When                                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `player.died`                  | The player died                                                                                                               |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                                                                                |
+| `player.recovered`             | The player got back what they lost at a death (Hollow Knight: beat their Shade). The question missed at that death comes back |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                                                                                   |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)                                                                      |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath                                                           |
+| `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                                          |
+| `npc.talked`                   | The player started talking to a character (`data.npc`)                                                                        |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                                                                                |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 
@@ -74,7 +79,12 @@ Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 The hub may ask the game for a reward:
 
 ```json
-{ "type": "effect", "id": "e-123", "name": "currency.grant", "params": { "amount": 50 } }
+{
+  "type": "effect",
+  "id": "e-123",
+  "name": "currency.grant",
+  "params": { "amount": 50 }
+}
 ```
 
 Apply it **on the game's main thread**, then answer:
@@ -110,8 +120,10 @@ Any screen can say what it is, so the hub can adapt (all optional):
 - **Screens** put it in their hello (`"surface": …` next to `client`).
 - **Play state:** a game that declares `play.started` sends it when a save is loaded and `play.stopped` at the title screen or a menu. Warm-up, timed questions, study breaks and play time then wait for actual play. Games that do not declare it count as always playing.
 - **Settings in the game's menu:** a game with `capabilities.settingsMenu: true` gets `{ "type": "settings", "values", "locked" }` on connect and after each change, and may send `{ "type": "settings.set", "key", "value" }`. The app checks the value, saves it and applies it (most settings without a restart); the game gets `settings` again after every change, also changes made in the app. Refused while a PIN locks the settings.
+- **"I'm sure":** an `answer` may carry `"sure": true` (the player said so before answering). Right and sure doubles the reward (not after a hint); the `feedback` echoes `sure` so the screen can say so. Screens without the button never send it.
 - **Hints:** a challenge with `hints: n` lets the player ask for up to n hints: `{ "type": "hint.request", "challengeId" }`. The hub answers every screen with `hint` (`removeChoices`: all greyed-out choice indexes so far, keys keep their numbers; `text`/`title`: a clue or the lesson part; `remaining`). A right answer after a hint earns half the reward and is scheduled as "hard".
 - **Study breaks:** the hub sends `break` (`state`: `started`, `progress`, `ended`; `unlock`, `done`, `needed`, `skippable`). Games with their own UI pause until it ends; other screens cover the game. Questions come as usual during the break. A screen may send `{ "type": "break.skip", "breakId" }` when `skippable`.
+- **Feedback:** `feedback` carries `correct`, `correctAnswer`, `explanation` and `rewards`. After a wrong answer it may also carry `learnMore` (`title`, Markdown `body`: the lesson part that teaches it) and `tip` (a short memory tip, plain text, when the question has one and the player's `memoryTips` setting is on). Both are optional; screens that do not know them can ignore them.
 - **Lessons and facts:** the hub may send a `lesson` (`id`, `title`, Markdown `body`) before a question, e.g. at a bench; the screen shows it with a Continue button and answers `{ "type": "lesson.done", "lessonId" }`, and the hub then asks the question. A `fact` (`text`, optional `source`) is shown without stopping play (e.g. while loading) and needs no answer. Games with their own UI get both too.
 - **Question kinds:** a challenge `view` is `multiple-choice`, `true-false`, `typed`, `ordering` (shuffled `items`) or `matching` (`left` in order, `right` shuffled). Answers are `{ "kind": "choice", "index" }`, `{ "kind": "boolean", "value" }`, `{ "kind": "text", "value" }`, `{ "kind": "order", "items": [...] }` (item texts in the chosen order) or `{ "kind": "pairs", "right": [...] }` (the partner of each `left` item). A surface lists what it can show in `questionKinds`; without it, only `multiple-choice` and `true-false` are sent to it.
 - **Games that can show questions in their own UI** put it in `capabilities.surface`. They then receive `challenge`, `feedback` and `reward` like a screen, and may send `answer` and `dismiss`. A game without `capabilities.surface` that sends an answer gets a `bad-message` error.

@@ -77,6 +77,33 @@ export async function weeklySummary(
 }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
+
+/**
+ * A short message about the week for a parent to send (WhatsApp, e-mail): plain text, no name
+ * and nothing private, at most three facts learned and two to practise.
+ */
+export function weeklyMessage(summary: WeeklySummary, language: string): string {
+  const t = messages(language.startsWith('ar') ? 'ar' : 'en').weekly;
+  const percent = summary.asked ? Math.round((100 * summary.right) / summary.asked) : 0;
+  const sep = language.startsWith('ar') ? '، ' : '; ';
+  const lines = [fill(t.msgHead, { title: summary.title })];
+  if (summary.asked === 0 && summary.playMinutes === 0) {
+    lines.push(t.msgNothing);
+  } else {
+    lines.push(fill(t.msgAnswers, { asked: summary.asked, percent }));
+    lines.push(fill(t.msgPlay, { minutes: summary.playMinutes, days: summary.daysPlayed }));
+    if (summary.learned.length) {
+      lines.push(fill(t.msgLearned, { items: summary.learned.slice(0, 3).join(sep) }));
+    }
+    if (summary.weak.length) {
+      lines.push(fill(t.msgWeak, { items: summary.weak.slice(0, 2).join(sep) }));
+    }
+  }
+  lines.push(t.msgFooter);
+  return lines.join('\n');
+}
 
 /** A self-contained page (no scripts) for the weekly summary window. */
 export function weeklyHtml(summary: WeeklySummary, language: string): string {
@@ -95,11 +122,15 @@ export function weeklyHtml(summary: WeeklySummary, language: string): string {
 body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:24px;background:#14161c;color:#eef0f4}
 h1{margin:0}.sub{color:#a7adbb;margin:4px 0 18px}.cards{display:flex;flex-wrap:wrap;gap:12px}
 .card{background:#1f232c;border-radius:10px;padding:10px 16px;min-width:120px}.card b{display:block;font-size:24px}
-h2{font-size:17px;margin-top:22px}li{margin:4px 0}</style></head><body>
+h2{font-size:17px;margin-top:22px}li{margin:4px 0}
+textarea{width:100%;box-sizing:border-box;min-height:150px;background:#1f232c;color:#eef0f4;border:1px solid #33425e;border-radius:10px;padding:10px;font:inherit}
+.note{color:#a7adbb;font-size:13px}</style></head><body>
 <h1>📅 ${t.heading}</h1><p class="sub">${escapeHtml(summary.title)} · <bdi>${summary.from}</bdi> → <bdi>${summary.to}</bdi></p>
 <div class="cards">${card(summary.asked, t.answers)}${card(`${percent}%`, t.right)}${card(summary.playMinutes, t.minutes)}${card(summary.daysPlayed, t.days)}${summary.goalDays !== undefined ? card(summary.goalDays, t.goal) : ''}</div>
 <h2>✅ ${t.learned}</h2>${list(summary.learned)}
 <h2>⚠️ ${t.weak}</h2>${list(summary.weak)}
+<h2>💬 ${t.messageTitle}</h2><p class="note">${t.messageNote}</p>
+<textarea readonly aria-label="${t.messageTitle}">${escapeHtml(weeklyMessage(summary, lang))}</textarea>
 </body></html>`;
 }
 

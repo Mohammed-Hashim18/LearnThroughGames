@@ -1,4 +1,12 @@
 export {
+  type CheckQuestions,
+  type CheckStatus,
+  checkFilePath,
+  checkQuestions,
+  checkStatus,
+  submitCheck,
+} from './check.ts';
+export {
   type CreateHubOptions,
   createHub,
   DEFAULT_TRIGGERS,
@@ -48,4 +56,10 @@ export {
   readOwnTemplate,
   saveOwnTemplate,
 } from './templates.ts';
-export { type WeeklySummary, weeklyDue, weeklyHtml, weeklySummary } from './weekly.ts';
+export {
+  type WeeklySummary,
+  weeklyDue,
+  weeklyHtml,
+  weeklyMessage,
+  weeklySummary,
+} from './weekly.ts';

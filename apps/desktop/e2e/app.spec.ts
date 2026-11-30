@@ -79,6 +79,30 @@ test('the main window opens with the pack and no game', async () => {
   await expect(main.getByText(/No game yet/)).toBeVisible();
 });
 
+test('the learning check: 5 questions, a score, then the change after a second check', async () => {
+  const main = await windowTitled('Game Learning');
+  const check = main.getByTestId('learning-check');
+  await expect(check).toContainText('Learning check');
+  for (let round = 0; round < 2; round++) {
+    await check.getByTestId('check-start').click();
+    for (let n = 0; n < 5; n++) {
+      const question = check.getByTestId('check-question');
+      await expect(question).toContainText(`Question ${n + 1} of 5`);
+      // First check: "I don't know" every time; second: the first choice.
+      if (round === 0) await question.getByRole('button', { name: "I don't know" }).click();
+      else await question.locator('.check-choices button').first().click();
+    }
+    await expect(check.getByTestId('check-result')).toContainText('of 5 right');
+  }
+  await expect(check.getByTestId('check-result')).toContainText('First time 0/5');
+  // Saved in this player's folder (the test's home).
+  const saved = JSON.parse(
+    readFileSync(join(home, 'checks', 'example-solar-system.json'), 'utf8'),
+  ) as { questionIds: string[]; results: unknown[] };
+  expect(saved.questionIds).toHaveLength(5);
+  expect(saved.results).toHaveLength(2);
+});
+
 test('the settings window opens from the main window', async () => {
   const main = await windowTitled('Game Learning');
   await main.getByRole('button', { name: /Settings/ }).click();
@@ -141,6 +165,43 @@ test('a game dies, the overlay asks, and the answer is graded', async () => {
     await overlay.waitForTimeout(150);
   }
   await expect(verdict).toBeVisible();
+  game.close();
+});
+
+test('a wrong answer shows the memory tip on the card and the companion says it', {
+  tag: '@own-settings',
+}, async () => {
+  // A one-question pack from the Arabic example: its first multiple-choice question with a tip.
+  const arabicPack = resolve(appDir, '../../content/examples/arabic-animals');
+  const question = (
+    JSON.parse(readFileSync(join(arabicPack, 'questions.json'), 'utf8')) as {
+      type: string;
+      tip?: string;
+      answerIndex?: number;
+    }[]
+  ).find((q) => q.type === 'multiple-choice' && q.tip);
+  if (!question?.tip) throw new Error('the Arabic example pack has no tips');
+  const pack = mkdtempSync(join(tmpdir(), 'gl-e2e-pack-'));
+  writeFileSync(join(pack, 'pack.json'), readFileSync(join(arabicPack, 'pack.json')));
+  writeFileSync(join(pack, 'questions.json'), JSON.stringify([question]));
+  await launch({ questionScreen: 'overlay' }, { GL_PACK: pack });
+
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  await expect(overlay.locator('.companion')).toBeVisible();
+  game.send(died('tip1'));
+  await expect(overlay.locator('.card .prompt')).toBeVisible();
+  const wrong = question.answerIndex === 0 ? 1 : 0;
+  await overlay.locator('.card .choice:not(.submit)').nth(wrong).click();
+
+  const tip = overlay.locator('[data-testid="memory-tip"]');
+  await expect(tip).toContainText(question.tip);
+  await expect(tip).toContainText('فكرة تساعدك على التذكّر');
+  // The comforting line first, then the companion says the tip.
+  const bubble = overlay.locator('.companion-bubble');
+  await expect(bubble).toContainText(question.tip, { timeout: 6_000 });
+  await expect(overlay.locator('.companion.mood-talking')).toBeVisible();
+  await overlay.screenshot({ path: join(appDir, 'test-results', 'memory-tip-ar.png') });
   game.close();
 });
 

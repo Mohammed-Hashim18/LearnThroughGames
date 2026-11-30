@@ -1,4 +1,4 @@
-import type { GameEvent } from '@game-learning/protocol';
+import { type GameEvent, StandardEvents } from '@game-learning/protocol';
 
 /**
  * A mechanic (game mode) decides WHEN to challenge the player, based on game events.
@@ -25,6 +25,11 @@ export interface MechanicContext {
   teach(reason: string): void;
   /** Show one fact without stopping play (e.g. while loading). */
   showFact(reason: string): void;
+  /**
+   * Ask again the question missed (or put off) at the last death, if there is one. False when
+   * there is none or a question is already on screen.
+   */
+  askMissed?(reason: string): boolean;
 }
 
 export interface DeathRecoveryOptions {
@@ -197,5 +202,56 @@ export class NpcFacts implements Mechanic {
     if (this.#random() >= this.#chance) return;
     this.#lastShown = ctx.now.getTime();
     ctx.showFact(event.name);
+  }
+}
+
+/**
+ * A second chance: when the player gets back what they lost at a death ("player.recovered",
+ * e.g. by beating their Shade in Hollow Knight), the question they missed at that death comes
+ * back. Answering it right now earns the usual reward, so a mistake is something to go back for.
+ */
+export class SecondChance implements Mechanic {
+  readonly id = 'second-chance';
+
+  onEvent(event: GameEvent, ctx: MechanicContext): void {
+    if (event.name !== StandardEvents.playerRecovered) return;
+    ctx.askMissed?.(event.name);
+  }
+}
+
+/**
+ * Homework first: in the first minutes of play, a question every couple of minutes, then
+ * nothing more from this mode (the other moments go on as usual). Only time in actual play
+ * counts: menus, pauses with the game closed, and time away do not use up the homework time.
+ */
+export class HomeworkFirst implements Mechanic {
+  readonly id = 'homework-first';
+  readonly #playMs: number;
+  readonly #everyMs: number;
+  #played = 0;
+  #lastTick: number | undefined;
+  #lastAsked: number | undefined;
+
+  constructor(options: { minutes: number; everyMs?: number }) {
+    this.#playMs = options.minutes * 60_000;
+    this.#everyMs = options.everyMs ?? 2 * 60_000;
+  }
+
+  onEvent(): void {}
+
+  onTick(ctx: MechanicContext): void {
+    const now = ctx.now.getTime();
+    if (!ctx.gameConnected) {
+      this.#lastTick = undefined;
+      return;
+    }
+    // A long gap between ticks (the PC slept) is not play.
+    if (this.#lastTick !== undefined) this.#played += Math.min(now - this.#lastTick, 30_000);
+    this.#lastTick = now;
+    this.#lastAsked ??= now;
+    if (this.#played >= this.#playMs || ctx.challengeActive) return;
+    if (now - this.#lastAsked < this.#everyMs) return;
+    this.#lastAsked = now;
+    ctx.ask('homework');
   }
 }

@@ -4,10 +4,12 @@ import {
   DeathRecovery,
   Engine,
   EventQuestions,
+  HomeworkFirst,
   type LiveEngineOptions,
   LoadingFacts,
   type Mechanic,
   NpcFacts,
+  SecondChance,
   TimedQuestions,
   WarmUp,
 } from '@game-learning/core';
@@ -37,8 +39,16 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   answerSeconds?: number;
   /** Questions per day (0 = none). */
   dailyGoal?: number;
+  /** Quiet hours (local, 0-24): no questions between them. Equal: none. */
+  quietHours?: { from: number; to: number };
+  /** "Tomorrow's test": questions from this lesson only ('' or undefined: all). */
+  focusLesson?: string;
+  /** Exam countdown: the exam's day, "YYYY-MM-DD" ('' or undefined: none). */
+  examDate?: string;
   /** Hints per question (0 = none). */
   hints?: number;
+  /** After a wrong answer, show the question's memory tip when it has one (default true). */
+  memoryTips?: boolean;
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -112,8 +122,12 @@ function liveOptions(
   if (warmedUpRecently(store.lastAnsweredAt(), new Date())) triggers.warmUpQuestions = 0;
   return {
     dailyGoal: options.dailyGoal ?? 0,
+    quietHours: options.quietHours,
+    focusLesson: options.focusLesson || undefined,
+    examDate: options.examDate || undefined,
     answerSeconds: options.answerSeconds ?? 0,
     hints: options.hints ?? 0,
+    memoryTips: options.memoryTips ?? true,
     studyBreak:
       options.studyBreak && options.studyBreak.everyMinutes > 0
         ? {
@@ -156,6 +170,8 @@ export interface Triggers {
   askEveryMinutes: number;
   /** Review questions in a row when the game starts; 0 = none. */
   warmUpQuestions: number;
+  /** Homework first: the first N minutes of play ask a question every 2 minutes; 0 = off. */
+  homeworkMinutes?: number;
   /** At a bench, a short lesson before the question (needs askAtBench). */
   lessonAtBench: boolean;
   /** A fact while the game loads. */
@@ -179,8 +195,11 @@ export const DEFAULT_TRIGGERS: Triggers = {
 /** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
 export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic[] {
   const mechanics: Mechanic[] = [];
-  if (triggers.askOnDeath)
+  if (triggers.askOnDeath) {
     mechanics.push(new DeathRecovery({ cooldownMs: cooldownSeconds * 1000 }));
+    // The question missed at a death comes back when the player recovers (beats their Shade).
+    mechanics.push(new SecondChance());
+  }
   if (triggers.askAtBench) {
     mechanics.push(
       triggers.lessonAtBench
@@ -204,6 +223,9 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
   }
   if (triggers.warmUpQuestions > 0) {
     mechanics.push(new WarmUp({ questions: triggers.warmUpQuestions }));
+  }
+  if ((triggers.homeworkMinutes ?? 0) > 0) {
+    mechanics.push(new HomeworkFirst({ minutes: triggers.homeworkMinutes ?? 0 }));
   }
   if (triggers.askEveryMinutes > 0) {
     mechanics.push(new TimedQuestions({ everyMs: triggers.askEveryMinutes * 60_000 }));

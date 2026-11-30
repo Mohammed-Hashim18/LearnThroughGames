@@ -181,6 +181,22 @@ body,
   font-size: 18px;
   line-height: 1.7;
 }
+.memory-tip {
+  margin-block-start: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgb(120 200 255 / 10%);
+  border-inline-start: 4px solid #7cc8ff;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.memory-tip-title {
+  color: #7cc8ff;
+  font-weight: 700;
+}
+.memory-tip-title::after {
+  content: ":";
+}
 .learn-more-title {
   color: #e8c46a;
   font-weight: 700;
@@ -445,4 +461,18 @@ body,
 .icon {
   vertical-align: -0.125em;
   flex-shrink: 0;
+}
+
+/* "I'm sure": a toggle before answering, and the note after. */
+.later.sure.on {
+  color: #ffd76a;
+  border-color: #ffd76a;
+  background: rgb(255 215 106 / 12%);
+}
+.sure-note {
+  margin: 6px 0;
+  color: #ffcf8a;
+}
+.sure-note.good {
+  color: #ffd76a;
 }

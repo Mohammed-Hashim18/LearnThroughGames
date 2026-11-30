@@ -36,6 +36,10 @@ Add `?lang=ar` or `?lang=en` to the address to choose the language.
 - **Base path:** the build uses relative paths (`base: './'`), so `dist/` works at any address. Set `DEMO_BASE=/some/path/` to use an absolute one.
 - **Voice (optional):** the packs' audio is generated and not in git. With `DEMO_AUDIO=1`, the build copies any `content/examples/<pack>/audio/<id>.wav` files and reads the questions aloud. Without it, the demo has no voice and stays small.
 
+## Judge mode
+
+A guided tour of every learning moment in about a minute, for someone with no time to play (a hackathon judge, a teacher): the **Judge mode** button on the start screen, or a link with `?tour=1` (e.g. `…/play/?tour=1&lang=ar`). It drives the real game and engine: the knight falls and a question comes (answered right: the reward), it sits at a bench (a lesson, then a question answered wrong: the explanation), and it walks through a door (the companion tells a fact). A caption explains each step; it can be stopped at any time. Code: `src/tour.ts`.
+
 ## Make your own pack
 
 The visitor pastes notes, picks the language and pastes **their own** Gemini API key (free from [Google AI Studio](https://aistudio.google.com/apikey)). The page then calls Google's Gemini API directly (REST `generateContent`, JSON with a response schema) three times, and shows each step as it happens:

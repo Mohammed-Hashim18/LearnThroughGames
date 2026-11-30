@@ -11,10 +11,12 @@ export function t(language: string, key: StringKey | string): string {
 export function reasonText(language: string, reason: string): string {
   if (reason === 'player.died') return t(language, 'died');
   if (reason === 'player.rested') return t(language, 'rested');
+  if (reason === 'player.recovered') return t(language, 'recovered');
   if (reason === 'area.entered') return t(language, 'area');
   if (reason === 'boss.started') return t(language, 'boss');
   if (reason === 'timer') return t(language, 'timer');
   if (reason === 'warm-up') return t(language, 'warmUp');
+  if (reason === 'homework') return t(language, 'homework');
   if (reason === 'study-break') return t(language, 'study-break');
   return t(language, 'generic');
 }

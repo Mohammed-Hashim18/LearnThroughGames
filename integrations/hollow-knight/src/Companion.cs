@@ -71,6 +71,8 @@ internal sealed class Companion : MonoBehaviour
     // The world sprite (null until made; _worldFailed: drawn on the screen instead).
     private GameObject? _root;
     private Transform? _bodyTransform;
+    /// <summary>The puff when it changes look has played (once per entrance).</summary>
+    private bool _changePuffed;
     private SpriteRenderer? _body;
     private SpriteRenderer? _glowRenderer;
     private GameObject? _effects;
@@ -96,7 +98,7 @@ internal sealed class Companion : MonoBehaviour
 
     private void Awake() => Instance = this;
 
-    /// <summary>A save was loaded (play.started): drop in and change into the costume.</summary>
+    /// <summary>A save was loaded (play.started): it flies in and changes into the game's style.</summary>
     public void PlayStarted() => _enterPending = true;
 
     /// <summary>The Knight took damage: it flinches.</summary>
@@ -274,7 +276,19 @@ internal sealed class Companion : MonoBehaviour
 
         var reduceMotion = ReduceMotion;
         var phase = _brain.Phase(now);
-        if (!_placed)
+        if (!_placed && phase == CompanionPhase.Approach && !corner)
+        {
+            // The entrance: it starts just off the screen, behind the Knight, and flies to him.
+            var (sx, sy) = CompanionMotion.ApproachStart(facingRight, sizePixels, Screen.width, Screen.height);
+            var start = camera.ScreenToWorldPoint(new Vector3(sx, sy, depth));
+            _position = (start.x, start.y);
+            _velocity = (0f, 0f);
+            _facing.Snap(facingRight); // it starts on the side behind the Knight and flies his way
+            _quietSince = now;
+            _placed = true;
+            _changePuffed = false;
+        }
+        else if (!_placed)
         {
             _position = target;
             _velocity = (0f, 0f);
@@ -284,7 +298,7 @@ internal sealed class Companion : MonoBehaviour
             // Back after a room change or a respawn: a small puff (the entrance has its own show).
             if (phase == CompanionPhase.Shown) Puff(target);
         }
-        else if (CompanionMotion.IsTeleport(_position, target))
+        else if (phase != CompanionPhase.Approach && CompanionMotion.IsTeleport(_position, target))
         {
             Puff(_position);
             _position = target;
@@ -299,6 +313,8 @@ internal sealed class Companion : MonoBehaviour
             (_position.X, _velocity.X) = CompanionMotion.SpringStep(_position.X, _velocity.X, target.X, omega, dt);
             (_position.Y, _velocity.Y) = CompanionMotion.SpringStep(_position.Y, _velocity.Y, target.Y, omega, dt);
         }
+
+        if (phase == CompanionPhase.Approach && CompanionMotion.Reached(_position, target)) _brain.Reached(now);
 
         var speed = Mathf.Sqrt(_velocity.X * _velocity.X + _velocity.Y * _velocity.Y);
         var mood = _brain.Mood;
@@ -336,26 +352,28 @@ internal sealed class Companion : MonoBehaviour
         var progress = _brain.PhaseProgress(now);
         var tint = Color.white;
         var angle = 0f;
+        var swellScale = 1f;
+        var changeGlow = 0f;
         string sprite;
 
         switch (phase)
         {
-            case CompanionPhase.Drop:
+            case CompanionPhase.Approach:
+                // Its own look while it flies in.
                 sprite = "general";
-                // From just above the top of the screen down to its place.
-                var guiY = Screen.height - camera.WorldToScreenPoint(new Vector3(_position.X, _position.Y, z)).y;
-                offsetY = CompanionMotion.DropY(progress, -(guiY + sizePixels), 0f);
                 break;
-            case CompanionPhase.Dark:
-                sprite = "general";
-                var (darkness, sink) = CompanionMotion.Dark(progress, scale);
-                tint = Color.Lerp(Color.white, new Color(0.05f, 0.05f, 0.07f, 0.85f), darkness);
-                offsetY += sink;
-                break;
-            case CompanionPhase.Reveal:
-                sprite = "reveal";
-                tint = new Color(1f, 1f, 1f, Mathf.Clamp01(progress * 1.5f));
-                offsetY += (1f - progress) * 18f * scale;
+            case CompanionPhase.Change:
+                // A burst of soul light; at the peak it takes the game's look.
+                var (swell, flash, newLook) = CompanionMotion.Change(progress);
+                sprite = newLook ? "reveal" : "general";
+                if (newLook && !_changePuffed)
+                {
+                    _changePuffed = true;
+                    Puff(_position);
+                }
+                swellScale = swell;
+                tint = Color.Lerp(Color.white, new Color(0.82f, 0.93f, 1f, 1f), flash);
+                changeGlow = flash;
                 break;
             default:
                 sprite = CompanionArt.For(_brain.Mood, now);
@@ -376,13 +394,15 @@ internal sealed class Companion : MonoBehaviour
             tint = Color.Lerp(tint, new Color(1f, 0.62f, 0.62f, tint.a), flinch * 0.7f);
         }
 
-        if (!reduceMotion && phase == CompanionPhase.Shown) angle += CompanionMotion.Tilt(_velocity.X);
+        if (!reduceMotion && phase != CompanionPhase.Change) angle += CompanionMotion.Tilt(_velocity.X);
         var (facingX, facingY) = _facing.Scale(now);
+        facingX *= swellScale;
+        facingY *= swellScale;
         _spriteName = sprite;
         _tint = tint;
         _drawAngle = angle;
         _drawScale = (facingX, facingY);
-        _glow = Mathf.Clamp01(0.12f + _reactions.Glow(now, focusing)) * tint.a;
+        _glow = Mathf.Clamp01(0.12f + _reactions.Glow(now, focusing) + changeGlow) * tint.a;
         _drawWorld = new Vector3(_position.X + offsetX * _unitsPerPixel, _position.Y - offsetY * _unitsPerPixel, z);
     }
 
@@ -700,7 +720,7 @@ internal sealed class Companion : MonoBehaviour
             var size = _unitsPerPixel > 0f ? _sizeUnits / _unitsPerPixel : CompanionMotion.SizeAt1080 * Scale;
             if (_worldFailed || _root == null) DrawSprite(gui, size);
             var phase = _brain.Phase(Now);
-            if (_brain.Line != null && phase is CompanionPhase.Shown or CompanionPhase.Drop or CompanionPhase.Reveal)
+            if (_brain.Line != null && phase is CompanionPhase.Shown or CompanionPhase.Approach)
             {
                 var top = Mathf.Max(gui.Y - size / 2f, 4f);
                 DrawBubble(_brain.Line, gui.X, top + size * 0.08f, Scale);

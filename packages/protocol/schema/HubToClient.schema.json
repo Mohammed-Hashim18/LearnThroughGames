@@ -391,6 +391,9 @@
         "timedOut": {
           "type": "boolean"
         },
+        "sure": {
+          "type": "boolean"
+        },
         "learnMore": {
           "type": "object",
           "properties": {
@@ -403,6 +406,9 @@
           },
           "required": ["title", "body"],
           "additionalProperties": false
+        },
+        "tip": {
+          "type": "string"
         }
       },
       "required": ["type", "challengeId", "correct", "correctAnswer", "explanation", "rewards"],

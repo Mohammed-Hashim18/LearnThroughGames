@@ -1,0 +1,310 @@
+[
+  {
+    "id": "u1-l1-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الهيكل العظمي يحمل الجسم.",
+    "kind": "function",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الهيكل العظمي يحمي الأعضاء المهمة في داخل الجسم.",
+    "kind": "function",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "يحتوي جسم الإنسان البالغ على 206 عظمات.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "الجمجمة تحمي الدماغ.",
+    "kind": "function",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "القفص الصدري يحمي القلب والرئتين.",
+    "kind": "function",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "أطول عظمة في الجسم هي عظمة الفخذ.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "العضلات تحرّك العظام.",
+    "kind": "function",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "عندما تنقبض العضلة فإنها تشدّ العظمة المتصلة بها.",
+    "kind": "process",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "القلب عضلة تضخ الدم إلى كل أجزاء الجسم.",
+    "kind": "definition",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يحمل الدم الأكسجين والغذاء إلى خلايا الجسم.",
+    "kind": "function",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "ينبض قلب الإنسان البالغ نحو 70 مرة في الدقيقة وهو في راحة.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الأوعية التي تحمل الدم من القلب إلى الجسم تسمى الشرايين.",
+    "kind": "definition",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الأوعية التي تعيد الدم إلى القلب تسمى الأوردة.",
+    "kind": "definition",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "نتنفس بالرئتين.",
+    "kind": "function",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "يوجد في الجسم رئتان اثنتان داخل الصدر.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "عندما نتنفس نأخذ الأكسجين من الهواء، ونُخرج غاز ثاني أكسيد الكربون.",
+    "kind": "process",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "الحجاب الحاجز عضلة تحت الرئتين تساعدنا على إدخال الهواء وإخراجه.",
+    "kind": "definition",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يبدأ هضم الطعام في الفم.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "تقطّع الأسنان الطعام في الفم.",
+    "kind": "function",
+    "pages": [
+      4
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l3-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يخلط اللعاب الطعام في الفم.",
+    "kind": "function",
+    "pages": [
+      4
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l3-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "ينتقل الطعام من الفم إلى المعدة عبر المريء.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يمتص الجسم معظم الغذاء المفيد من الطعام في الأمعاء الدقيقة.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "للإنسان خمس حواس، هي البصر والسمع والشم والذوق واللمس.",
+    "kind": "classification",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يتحكم الدماغ في الجسم كله.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يستقبل الدماغ الرسائل من الحواس عبر الأعصاب.",
+    "kind": "process",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "الجلد هو أكبر عضو في جسم الإنسان.",
+    "kind": "fact",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "الجلد مسؤول عن حاسة اللمس.",
+    "kind": "function",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l3-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l3",
+    "statement": "يحتاج الإنسان إلى النوم كي يرتاح الجسم ويقوى الدماغ على التعلّم والتذكّر.",
+    "kind": "health-advice",
+    "pages": [
+      5
+    ],
+    "importance": "core"
+  }
+]

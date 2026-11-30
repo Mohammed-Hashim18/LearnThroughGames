@@ -39,7 +39,10 @@ So we can prove nothing was lost (every fact is taught and tested), show "learn 
   "language": "en",
   "subject": "science",
   "audience": { "grade": 4, "ageRange": "9-10" },
-  "source": { "title": "Written for this project as a sample", "pageOffset": 0 },
+  "source": {
+    "title": "Written for this project as a sample",
+    "pageOffset": 0
+  },
   "license": "CC-BY-SA-4.0",
   "units": [
     {
@@ -66,7 +69,7 @@ The source can be a PDF book or **your own notes** as Markdown or text (`.md`, `
 ```
 
 ```sh
-pnpm pipeline all -p path/to/my-pack   # read (no AI for notes) → facts → rework → verify → questions → balance → review → audio → check
+pnpm pipeline all -p path/to/my-pack   # read (no AI for notes) → facts → rework → verify → questions → balance → review → tips → audio → check
 ```
 
 The `read` step needs no AI for notes. The other steps need a free Gemini key in `.env`. A full example is [content/examples/notes-sample](../content/examples/notes-sample).
@@ -166,6 +169,22 @@ Matching (3–5 pairs; the right side is shuffled):
 
 `difficulty`: 1 easy, 2 medium, 3 harder.
 
+Every question type may also have a `tip` (optional): a short memory tip shown after a **wrong** answer, about 25 words at most. Not the explanation again, but a little trick that makes the right answer stick: a mnemonic, a rhyme, a vivid comparison. Packs without tips stay valid.
+
+```json
+"tip": "J is for Jumbo! Picture Jupiter as a giant jumbo beach ball next to the other planets."
+```
+
+The overlay shows it on the answer card ("Memory tip" / "فكرة تساعدك على التذكّر"), and the companion says it a moment after its comforting line; the phone, the web demo and the Hollow Knight card show it too. Players can turn tips off with the `memoryTips` setting.
+
+The `tips` step writes them ahead of time, so play stays offline:
+
+```sh
+pnpm pipeline tips -p <pack folder>
+```
+
+One call per lesson writes a tip for each question, from the facts only. A second call, on another model when the ladder has one, checks every tip against the facts and the answer key and drops tips that are wrong, confusing, too long, mention choice positions (choices are shuffled), or would not help. Questions that already have a tip are skipped (`--force` rewrites them). Read the tips before publishing a pack, like the questions.
+
 Not every screen can show every type: a game's own UI declares the kinds it supports (`surface.questionKinds`, see PROTOCOL.md), and the hub asks only those. The Hollow Knight mod shows all of them except typed answers (a controller cannot type); the app window shows all.
 
 ## Writing good questions for players
@@ -174,6 +193,7 @@ Not every screen can show every type: a game's own UI declares the kinds it supp
 - One clearly right answer; wrong choices should be believable but clearly wrong to someone who learned it.
 - No "all of the above" or "none of the above".
 - Explanations teach and are kind. Never make the player feel stupid.
+- Tips are short tricks to remember, never new facts, and never point at "the second choice".
 
 ## Check a pack
 
@@ -181,7 +201,7 @@ Not every screen can show every type: a game's own UI declares the kinds it supp
 pnpm pipeline check --pack content/examples/solar-system
 ```
 
-It validates every file and reports facts that are not taught or not tested.
+It validates every file and reports facts that are not taught or not tested. It also lists words to look at: a word in a lesson, question or fact that the source never uses but that is one letter from a word it does (e.g. «السنوبية» when the notes say «الجنوبية», or a letter typed twice). Arabic forms that differ by a grammar letter (يكون / تكون, كوكب / كواكب) and short words are not reported. It is a list for a person to check, not an automatic fix.
 
 ## Questions read aloud
 

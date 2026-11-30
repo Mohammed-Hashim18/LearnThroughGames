@@ -9,6 +9,7 @@ import type {
   HubToClient,
   StateMessage,
 } from '@game-learning/protocol';
+import { StandardEvents } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
@@ -25,8 +26,12 @@ export interface ProgressStore extends CardStore {
   recordAnswer?(questionId: string, correct: boolean, at: Date): void;
   /** Questions answered on the given day (for the daily goal). */
   answeredOn?(at: Date): number;
+  /** Counts answers given with "I'm sure", for "when you are sure, you are right N%". */
+  recordSure?(correct: boolean): void;
   /** Adds play time (a game connected) to the given day, for the weekly summary. */
   addPlayTime?(ms: number, at: Date): void;
+  /** The last answer to this question was wrong (any session). Used for the bench review. */
+  missedLastTime?(questionId: string): boolean;
 }
 
 export interface RewardRules {
@@ -73,12 +78,29 @@ export interface EngineOptions {
   answerSeconds?: number;
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
+  /**
+   * Quiet hours (local time, whole hours 0-24): no questions, lessons, facts or study breaks
+   * from `from` until `to`. May wrap past midnight (21 → 7). Equal hours: no quiet time.
+   */
+  quietHours?: { from: number; to: number } | undefined;
+  /**
+   * "Tomorrow's test": only questions of this lesson (by their facts' lesson), until it is
+   * cleared. Unknown or empty lesson: every question.
+   */
+  focusLesson?: string | undefined;
+  /**
+   * Exam countdown: the exam's day ("2026-12-10", local). In the last EXAM_DAYS days before it
+   * every question gets its turn (see QuestionScheduler.next's `cover`). Empty: off.
+   */
+  examDate?: string | undefined;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
   hints?: number;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
+  /** After a wrong answer, send the question's memory tip when it has one (default true). */
+  memoryTips?: boolean;
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
@@ -117,7 +139,17 @@ interface ActiveChallenge {
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'quietHours'
+  | 'memoryTips'
+  | 'focusLesson'
+  | 'examDate'
 >;
 
 export class Engine {
@@ -132,6 +164,11 @@ export class Engine {
     { challengeId: string; name: string; amount: number }
   >();
   #active: ActiveChallenge | undefined;
+  /**
+   * The question missed (or put off) at the last death, for a second chance when the player
+   * gets back what they lost ("player.recovered": Hollow Knight's Shade).
+   */
+  #missedAtDeath: Question | undefined;
   /** Play time since the last study break (counted on ticks while a game is connected). */
   #playMs = 0;
   #lastTick: number | undefined;
@@ -263,8 +300,12 @@ export class Engine {
     game: ConnectedGame | undefined,
     out: Outbound[],
   ): MechanicContext {
+    // In quiet hours nothing is shown: the context behaves as if a question were on screen.
     const busy = () =>
-      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined;
+      this.#active !== undefined ||
+      this.#pendingLesson !== undefined ||
+      this.#break !== undefined ||
+      this.quiet(now);
     return {
       now,
       challengeActive: busy(),
@@ -278,6 +319,13 @@ export class Engine {
       },
       showFact: (reason) => {
         if (!busy()) out.push(...this.#fact(reason));
+      },
+      askMissed: (reason) => {
+        const missed = this.#missedAtDeath;
+        if (busy() || !missed) return false;
+        this.#missedAtDeath = undefined;
+        out.push(...this.#ask(reason, integrationId, now, missed));
+        return true;
       },
     };
   }
@@ -294,7 +342,13 @@ export class Engine {
     return this.#endBreak();
   }
 
+  /** Inside the quiet hours (see EngineOptions.quietHours). */
+  quiet(now: Date = this.#clock()): boolean {
+    return inQuietHours(now, this.#options.quietHours);
+  }
+
   #studyBreakTick(now: Date, integrationId: string | undefined): Outbound[] {
+    if (this.quiet(now) && !this.#break) return [];
     const options = this.#options.studyBreak;
     const time = now.getTime();
     const delta = this.#lastTick === undefined ? 0 : Math.min(time - this.#lastTick, 30_000);
@@ -508,7 +562,12 @@ export class Engine {
   handleAnswer(message: AnswerMessage): Outbound[] {
     const active = this.#active;
     if (!active || active.message.id !== message.challengeId) return [];
-    return this.#resolve(active, isCorrect(active.question, message.answer), false);
+    return this.#resolve(
+      active,
+      isCorrect(active.question, message.answer),
+      false,
+      message.sure === true,
+    );
   }
 
   /** Time ran out: counts as a wrong answer (only with a time limit). */
@@ -521,9 +580,12 @@ export class Engine {
     return this.#resolve(active, false, true);
   }
 
-  #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean): Outbound[] {
+  #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean, sure = false): Outbound[] {
     this.#active = undefined;
     const { question } = active;
+    if (active.message.reason === StandardEvents.playerDied) {
+      this.#missedAtDeath = correct ? undefined : question;
+    }
     const now = this.#clock();
     const hinted = active.hintsUsed > 0;
     // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
@@ -531,12 +593,15 @@ export class Engine {
     const store = this.#options.store;
     store.recordAnswer?.(question.id, correct, now);
     store.setStreak(correct ? store.streak + 1 : 0);
+    if (sure) store.recordSure?.(correct);
 
     const out: Outbound[] = [];
     const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
     if (correct) {
+      // A hint halves the reward; "I'm sure" (without a hint) doubles it.
+      const factor = hinted ? 0.5 : sure ? 2 : 1;
       const offers = active.message.offer.map((o) =>
-        hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
+        factor === 1 ? o : { ...o, amount: Math.max(1, Math.round(o.amount * factor)) },
       );
       for (const offer of offers) {
         if (offer.kind === 'xp') {
@@ -576,7 +641,11 @@ export class Engine {
         explanation: question.explanation,
         rewards,
         ...(timedOut ? { timedOut: true } : {}),
+        ...(sure ? { sure: true } : {}),
         ...(correct ? {} : learnMoreFor(question, this.#options.lessons ?? [])),
+        ...(!correct && question.tip && this.#options.memoryTips !== false
+          ? { tip: question.tip }
+          : {}),
       },
     });
     out.push({ to: 'clients', message: this.state() });
@@ -586,6 +655,10 @@ export class Engine {
 
   handleDismiss(challengeId: string): Outbound[] {
     if (this.#active?.message.id !== challengeId) return [];
+    // A death question put off ("later") also waits for its second chance.
+    if (this.#active.message.reason === StandardEvents.playerDied) {
+      this.#missedAtDeath = this.#active.question;
+    }
     this.#active = undefined;
     return [{ to: 'clients', message: this.state() }];
   }
@@ -621,11 +694,44 @@ export class Engine {
     );
   }
 
+  /**
+   * Mistakes at the bench: resting is a calm moment, so the bench question is one the player got
+   * wrong the last time it was asked (in this or an earlier session), when there is one. The
+   * one missed longest ago comes first; the question just asked never comes twice in a row.
+   */
+  #benchMistake(reason: string): Question | undefined {
+    const store = this.#options.store;
+    if (reason !== 'player.rested' || !store.missedLastTime) return undefined;
+    const kinds = this.#questionKinds();
+    const missed = this.#options.questions.filter(
+      (q) =>
+        q.id !== this.#lastQuestionId &&
+        (!kinds || kinds.has(q.type)) &&
+        store.missedLastTime?.(q.id) === true,
+    );
+    const due = (q: Question) => new Date(store.getCard(q.id)?.due ?? 0).getTime();
+    return missed.sort((a, b) => due(a) - due(b))[0];
+  }
+
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
-    return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
-      kinds ? kinds.has(q.type) : true,
+    const inFocus = this.#focusFilter();
+    return this.#scheduler.next(
+      now,
+      this.#lastQuestionId,
+      (q) => (kinds ? kinds.has(q.type) : true) && inFocus(q),
+      examSoon(now, this.#options.examDate),
     );
+  }
+
+  /** Questions of the focus lesson only (see EngineOptions.focusLesson). */
+  #focusFilter(): (q: Question) => boolean {
+    const focus = this.#options.focusLesson;
+    if (!focus) return () => true;
+    const lessonOf = new Map((this.#options.facts ?? []).map((f) => [f.id, f.lessonId]));
+    const inLesson = (q: Question) => q.factIds.some((id) => lessonOf.get(id) === focus);
+    // A lesson with no questions (or a pack without facts): no focus.
+    return this.#options.questions.some(inLesson) ? inLesson : () => true;
   }
 
   #ask(
@@ -634,7 +740,7 @@ export class Engine {
     now: Date,
     chosen?: Question,
   ): Outbound[] {
-    const question = chosen ?? this.#nextQuestion(now);
+    const question = chosen ?? this.#benchMistake(reason) ?? this.#nextQuestion(now);
     this.#lastQuestionId = question.id;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     const { rewards } = this.#options;
@@ -707,6 +813,9 @@ export class MemoryProgressStore implements ProgressStore {
   answeredOn(at: Date) {
     return this.days[dayKey(at)]?.asked ?? 0;
   }
+  missedLastTime(id: string) {
+    return this.answers.get(id)?.lastCorrect === false;
+  }
 }
 
 /** Sections that teach; hooks, activities and summaries are not good "learn more" text. */
@@ -741,4 +850,29 @@ export function learnMoreFor(
 
 function audioField(url: string | undefined): { audioUrl: string } | Record<string, never> {
   return url ? { audioUrl: url } : {};
+}
+
+/** Whether `now` (local time) is inside quiet hours `from`-`to` (whole hours, may wrap). */
+export function inQuietHours(now: Date, hours: { from: number; to: number } | undefined): boolean {
+  if (!hours || hours.from === hours.to) return false;
+  const h = now.getHours();
+  return hours.from < hours.to ? h >= hours.from && h < hours.to : h >= hours.from || h < hours.to;
+}
+
+/** Days before an exam in which every question gets its turn. */
+export const EXAM_DAYS = 14;
+
+/** Days from `now` (local) to the exam day "YYYY-MM-DD": 0 on the day, negative after. */
+export function daysToExam(now: Date, examDate: string | undefined): number | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(examDate ?? '');
+  if (!m) return undefined;
+  const exam = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((exam.getTime() - today.getTime()) / 86_400_000);
+}
+
+/** The exam is today or within EXAM_DAYS. */
+export function examSoon(now: Date, examDate: string | undefined): boolean {
+  const days = daysToExam(now, examDate);
+  return days !== undefined && days >= 0 && days <= EXAM_DAYS;
 }

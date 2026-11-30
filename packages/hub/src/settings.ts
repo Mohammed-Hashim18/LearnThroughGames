@@ -91,6 +91,8 @@ export const Settings = z.object({
   questionScreen: z.enum(['game', 'overlay']).default('game'),
   /** Review questions in a row when the game starts (0 = no warm-up). */
   warmUpQuestions: z.number().int().min(0).max(10).default(0),
+  /** Homework first: the first N minutes of play ask a question every 2 minutes (0 = off). */
+  homeworkMinutes: z.number().int().min(0).max(60).default(0),
   /** At a bench, show a short lesson section before the question about it. */
   lessonAtBench: z.boolean().default(false),
   /** Study break: pause play every N minutes of play to study (0 = never). */
@@ -108,8 +110,32 @@ export const Settings = z.object({
    * letter, then the lesson part. A right answer after a hint earns half.
    */
   hints: z.number().int().min(0).max(3).default(0),
+  /**
+   * After a wrong answer, the companion gives a short memory tip (a mnemonic or a comparison)
+   * when the question has one, to help remember the right answer next time.
+   */
+  memoryTips: z.boolean().default(true),
+  /**
+   * "Tomorrow's test": a lesson id of the studied pack; questions come only from it. Empty: all
+   * lessons. Chosen in the main window.
+   */
+  focusLesson: z.string().max(80).default(''),
+  /**
+   * Exam countdown: the exam's day as YYYY-MM-DD (empty: none). In the last two weeks before it
+   * every question gets its turn, oldest reviews first, so everything is fresh on the day.
+   */
+  examDate: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/)
+    .default(''),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
+  /**
+   * Quiet hours (whole hours, local time): no questions, lessons or facts from quietFrom until
+   * quietUntil, e.g. 21 → 7 for the night. The same hour in both: no quiet time.
+   */
+  quietFrom: z.number().int().min(0).max(24).default(0),
+  quietUntil: z.number().int().min(0).max(24).default(0),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
   npcFacts: z.enum(['off', 'sometimes', 'often']).default('sometimes'),
   /** Show a fact from your material while the game loads (games that support it). */
@@ -173,6 +199,7 @@ export const TEMPLATES = {
       askOnNewArea: true,
       askEveryMinutes: 10,
       warmUpQuestions: 3,
+      homeworkMinutes: 10,
       lessonAtBench: true,
       factsOnLoading: true,
       hints: 1,
