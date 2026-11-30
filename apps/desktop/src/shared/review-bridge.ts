@@ -23,7 +23,11 @@ export interface ReviewData {
 }
 
 export type ReviewStatus =
-  | { locked: true; language: 'ar' | 'en' }
+  | {
+      locked: true;
+      language: 'ar' | 'en' /** Too many wrong PINs: wait this long. */;
+      waitSeconds?: number;
+    }
   | { locked: false; data: ReviewData };
 
 export type ReviewDecision = 'keep' | 'edit' | 'remove' | 'clear';

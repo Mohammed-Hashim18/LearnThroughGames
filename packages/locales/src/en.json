@@ -399,7 +399,8 @@
       "shield": "A shield for the fight, soul and half the Geo",
       "calm": "Calm: XP and half the Geo (resting already heals)",
       "standard": "Geo and powers, like any question"
-    }
+    },
+    "pinWait": "Too many wrong tries. Try again in {seconds} seconds."
   },
   "report": {
     "heading": "My progress",
@@ -851,7 +852,8 @@
       "by": "by {name}",
       "outdated": "{count} new questions not reviewed",
       "partial": "{done} of {total} reviewed"
-    }
+    },
+    "pinWait": "Too many wrong tries. Try again in {seconds} seconds."
   },
   "race": {
     "title": "Race with friends",

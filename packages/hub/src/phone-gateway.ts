@@ -29,13 +29,20 @@ export interface PhoneGatewayOptions {
   /** Where paired phones are remembered; default <config>/devices.json. `false` = memory only. */
   devicesFile?: string | false;
   log?: (message: string) => void;
+  /** The clock (tests). */
+  now?: () => number;
 }
 
 interface Device {
   token: string;
   name: string;
   pairedAt: string;
+  /** When it last connected (ISO); a phone not used for PHONE_UNUSED_MS is forgotten. */
+  lastSeen?: string;
 }
+
+/** A paired phone that has not connected for 30 days is forgotten (an old or lost phone). */
+export const PHONE_UNUSED_MS = 30 * 24 * 60 * 60_000;
 
 const PAIRING_MS = 5 * 60_000;
 const HELLO_TIMEOUT_MS = 5_000;
@@ -60,6 +67,7 @@ export class PhoneGateway {
   }
 
   get pairedPhones(): number {
+    this.#forgetUnused();
     return this.#devices.length;
   }
 
@@ -173,7 +181,7 @@ export class PhoneGateway {
       const device = {
         token: randomBytes(24).toString('hex'),
         name,
-        pairedAt: new Date().toISOString(),
+        pairedAt: new Date(this.#options.now?.() ?? Date.now()).toISOString(),
       };
       this.#devices.push(device);
       this.#saveDevices();
@@ -204,6 +212,8 @@ export class PhoneGateway {
         socket.close(4002, 'unsupported-protocol');
         return;
       }
+      device.lastSeen = new Date(this.#options.now?.() ?? Date.now()).toISOString();
+      this.#saveDevices();
       this.#sockets.add(socket);
       socket.on('close', () => this.#sockets.delete(socket));
       this.#options.hub.attachRemoteClient(socket, `phone "${device.name}"`, (m) =>
@@ -223,11 +233,27 @@ export class PhoneGateway {
   }
 
   #device(token: string): Device | undefined {
+    this.#forgetUnused();
     const given = Buffer.from(token);
     return this.#devices.find((d) => {
       const known = Buffer.from(d.token);
       return known.length === given.length && timingSafeEqual(known, given);
     });
+  }
+
+  /** Forgets phones not used for 30 days (by their last connection, else their pairing). */
+  #forgetUnused() {
+    const now = this.#options.now?.() ?? Date.now();
+    const kept = this.#devices.filter((d) => {
+      const seen = Date.parse(d.lastSeen ?? d.pairedAt);
+      return Number.isFinite(seen) && now - seen < PHONE_UNUSED_MS;
+    });
+    if (kept.length === this.#devices.length) return;
+    for (const d of this.#devices) {
+      if (!kept.includes(d)) this.#log(`phones: forgot "${d.name}" (not used for 30 days)`);
+    }
+    this.#devices = kept;
+    this.#saveDevices();
   }
 
   #file(): string | undefined {
