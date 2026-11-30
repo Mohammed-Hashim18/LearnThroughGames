@@ -241,6 +241,9 @@ internal sealed class Companion : MonoBehaviour
                 _brain.VoiceSpeaking(speaking, now);
                 _duck.Voice(speaking, (bool?)message["listening"], now);
                 break;
+            case "notice" when (string?)message["kind"] == "back-off":
+                _brain.BackOff(now);
+                break;
         }
     }
 

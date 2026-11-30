@@ -490,9 +490,11 @@ function isForSurface(
   m: HubToClient,
 ): m is Extract<
   HubToClient,
-  { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' | 'break' | 'hint' }
+  { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' | 'break' | 'hint' | 'notice' }
 > {
-  return ['challenge', 'feedback', 'reward', 'lesson', 'fact', 'break', 'hint'].includes(m.type);
+  return ['challenge', 'feedback', 'reward', 'lesson', 'fact', 'break', 'hint', 'notice'].includes(
+    m.type,
+  );
 }
 
 const SAFE_ID = /^[a-z0-9-]+$/;

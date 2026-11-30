@@ -29,7 +29,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         Instance = this;
         _hub = new HubConnection(
             effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore, Effects.SoulGrant, Effects.ShieldGrant },
-            events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "player.recovered", "area.entered", "boss.started", "loading.started", "npc.talked" },
+            events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "player.recovered", "area.entered", "boss.started", "boss.ended", "loading.started", "npc.talked", "player.calm", "player.busy" },
             log: Log,
             version: GetVersion());
 
@@ -48,6 +48,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         runner.AddComponent<QuestionCard>().Init(_hub, Log);
         runner.AddComponent<Shield>();
         runner.AddComponent<Companion>().Init(_hub, Log);
+        runner.AddComponent<CalmWatch>().Init(_hub, Log);
 
         _hub.Start();
         Log("Game Learning loaded; looking for the hub.");
@@ -58,7 +59,11 @@ public sealed class GameLearningMod : Mod, IMenuMod
     // ── The companion reacts to the Knight: flinches when hit, glows on a heal (cosmetic only) ──
     private static int OnTakeHealth(int damage)
     {
-        if (damage > 0) Companion.Instance?.HeroHurt();
+        if (damage > 0)
+        {
+            Companion.Instance?.HeroHurt();
+            CalmWatch.Instance?.HeroHurt(); // no question for the next few seconds
+        }
         return damage;
     }
 
@@ -90,6 +95,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
     private void OnSceneChanged(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to)
     {
         var gm = GameManager.instance;
+        CalmWatch.Instance?.SceneChanged();
         var playing = gm != null && gm.IsGameplayScene();
         if (playing && !_playing) Companion.Instance?.PlayStarted(); // a save was loaded: its entrance
         _playing = playing;
@@ -116,6 +122,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
         orig(self);
         try
         {
+            CalmWatch.Instance?.EnemyStarted(self, self.hp >= BossHealth);
             if (self.hp < BossHealth) return;
             var scene = self.gameObject.scene.name;
             if (scene == _bossScene) return; // once per room

@@ -192,6 +192,12 @@
       "askOnNewArea": "On entering a new area",
       "askBeforeBoss": "Before a boss",
       "askEveryMinutes": "Every N minutes (0 = never)",
+      "waitForCalm": "Wait for a calm moment (no question in the middle of a fight; games that can tell)",
+      "calmMaxWaitSeconds": "Longest wait for a calm moment (seconds)",
+      "calmFallback": "No calm moment in time",
+      "calmAfterHitSeconds": "Calm again this many seconds after being hit",
+      "maxQuestionsPerHour": "Most questions per hour (0 = no limit; warm-up and study breaks not counted)",
+      "backOffOnSkip": "Ask less for a while after pressing \"Later\" 3 times",
       "cooldownSeconds": "Minimum seconds between death questions",
       "currencyReward": "Geo per right answer",
       "rewardsInGame": "Rewards inside the game",
@@ -286,6 +292,8 @@
       "off": "Never",
       "sometimes": "Sometimes",
       "often": "Often",
+      "drop": "Skip the question",
+      "ask": "Ask anyway",
       "auto": "Same as the content",
       "ar": "العربية",
       "en": "English",
@@ -488,7 +496,8 @@
     "lesson": ["Let's read this together.", "This part is interesting!"],
     "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"],
     "factIntro": "Did you know?",
-    "tipIntro": "A little trick to remember it:"
+    "tipIntro": "A little trick to remember it:",
+    "backOff": "I'll give you some space."
   },
   "makePack": {
     "title": "Make a pack from my notes",

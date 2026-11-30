@@ -3,6 +3,8 @@ import WebSocket from 'ws';
 
 export interface SimulatedGame {
   die(): void;
+  /** Sends any event, e.g. "player.busy" / "player.calm" (declare them in `events`). */
+  send(name: string, data?: Record<string, unknown>): void;
   received: HubToGame[];
   close(): void;
 }
@@ -12,6 +14,7 @@ export async function connectGame(
   port: number,
   token: string,
   effects: string[] = [],
+  events: string[] = ['player.died'],
 ): Promise<SimulatedGame> {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/`);
   const received: HubToGame[] = [];
@@ -36,21 +39,23 @@ export async function connectGame(
       token,
       integration: { id: 'simulator', name: 'Simulator', version: '0.0.0' },
       game: { id: 'simulator', name: 'Simulated game' },
-      capabilities: { events: ['player.died'], effects },
+      capabilities: { events, effects },
     }),
   );
+  const send = (name: string, data?: Record<string, unknown>) =>
+    socket.send(
+      JSON.stringify({
+        type: 'event',
+        id: crypto.randomUUID(),
+        name,
+        at: new Date().toISOString(),
+        ...(data ? { data } : {}),
+      }),
+    );
   return {
     received,
-    die() {
-      socket.send(
-        JSON.stringify({
-          type: 'event',
-          id: crypto.randomUUID(),
-          name: 'player.died',
-          at: new Date().toISOString(),
-        }),
-      );
-    },
+    die: () => send('player.died'),
+    send,
     close() {
       socket.close();
     },

@@ -228,6 +228,10 @@ export function useCompanion(
         case 'break':
           if (m.state === 'started') say('talking', pick(text().breakStart));
           break;
+        case 'notice':
+          // "Later" pressed again and again: the hub asks less for a while.
+          if (m.kind === 'back-off') say('talking', text().backOff);
+          break;
       }
     });
     return () => {

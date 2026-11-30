@@ -2,7 +2,8 @@
 
 A [Hollow Knight Modding API](https://github.com/hk-modding/api) mod. It connects to the Game Learning hub (see [PROTOCOL.md](../../docs/PROTOCOL.md)) and:
 
-- sends `player.died` when the Knight dies, `player.rested` at a bench, `area.entered` in a new region and `boss.started` when an enemy with 200+ health appears;
+- sends `player.died` when the Knight dies, `player.rested` at a bench, `area.entered` in a new region, `boss.started` when an enemy with 200+ health appears and `boss.ended` when it dies or the Knight leaves the room;
+- **reports calm moments** (`player.calm` / `player.busy`), so questions from the clock or a new area never pop up in the middle of a fight (see below);
 - applies effects on the game's main thread: `currency.grant` (Geo) and `health.restore`;
 - **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller;
 - **draws the companion next to the Knight** (#93): works in full screen too.
@@ -62,6 +63,16 @@ The card is drawn to feel like part of Hollow Knight: a dark, slightly blue tran
 - **Code.** `src/CardLayout.cs` has the sizes and the layout math (card size, 9-slice, choice columns mirrored for Arabic, fleurs, fades); it has no game code and is unit-tested. `src/CardStyle.cs` loads the fonts and art and draws them; `src/QuestionCard.cs` lays out and draws the card.
 
 Prefer the app's window instead? Set `"questionScreen": "overlay"` in the settings file (tray icon → Open settings file).
+
+## Calm moments
+
+`CalmWatch.cs` reads the game five times a second; the decision is in `CalmDetector.cs` (no Unity code, unit-tested). The Knight is **busy**:
+
+- at once, for `calmAfterHitSeconds` (default 4) after taking damage (`ModHooks.TakeHealthHook`);
+- at once, while a boss is alive in the room (the enemy that sent `boss.started`, until `HealthManager.isDead` or a room change);
+- after 2 seconds, when an enemy the game started in this room (`HealthManager.Start`) is alive within 8 units, when the Knight is off the ground (`cState.onGround`, not dashing or knocked back), or when the player is not in control (scene transition, pause, cutscene, dialogue: `GameManager.gameState`, `IsInSceneTransition`, `IsGamePaused()`, `HeroController.acceptingInput`, `controlReqlinquished`, death and hazard respawn). Short moments (a jump, a door) do not count.
+
+It is **calm** again after one quiet second. Sitting on a bench is always calm. While our own question card is open the state does not change. The hub decides what waits (see [PROTOCOL.md](../../docs/PROTOCOL.md), "Calm moments"); the settings are `waitForCalm`, `calmMaxWaitSeconds`, `calmFallback` and `calmAfterHitSeconds`.
 
 ## Install (players)
 

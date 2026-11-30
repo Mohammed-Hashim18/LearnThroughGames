@@ -56,6 +56,15 @@ public class CompanionBrainTests
     }
 
     [Fact]
+    public void SaysItGivesSpaceWhenTheHubBacksOff()
+    {
+        var brain = Brain();
+        brain.BackOff(3f);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+        Assert.Equal("I'll give you some space.", brain.Line);
+    }
+
+    [Fact]
     public void CheersARightAnswerAndComfortsAWrongOne()
     {
         var brain = Brain();

@@ -12,6 +12,7 @@ export {
   DEFAULT_TRIGGERS,
   mechanicsFor,
   STREAMER_OFF,
+  pacingFrom,
   type Triggers,
   warmedUpRecently,
 } from './create.ts';

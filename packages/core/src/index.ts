@@ -77,6 +77,7 @@ export {
   type RoomState,
 } from './knowledge-map.ts';
 export {
+  type AskOptions as MomentAskOptions,
   BenchLesson,
   DeathRecovery,
   type DeathRecoveryOptions,
@@ -91,6 +92,18 @@ export {
   TimedQuestions,
   WarmUp,
 } from './mechanics.ts';
+export {
+  type BackOffOptions,
+  BUDGET_EXEMPT,
+  type CalmDecision,
+  CalmQueue,
+  DEFAULT_BACK_OFF,
+  DEFAULT_PACING,
+  type PacingOptions,
+  QuestionBudget,
+  RollingWindow,
+  SkipBackOff,
+} from './pacing.ts';
 export {
   type AnswerStats,
   addAnswer,

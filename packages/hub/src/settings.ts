@@ -32,6 +32,28 @@ export const Settings = z.object({
   askBeforeBoss: z.boolean().default(false),
   /** When to ask: every N minutes of play (0 = never). */
   askEveryMinutes: z.number().min(0).max(240).default(0),
+  /**
+   * Calm moments: in games that can tell (the Hollow Knight mod), questions from the clock or a
+   * new area wait until the player is not fighting (not just hit, no boss, no enemy close, on the
+   * ground). Deaths, benches and "before a boss" stay immediate.
+   */
+  waitForCalm: z.boolean().default(true),
+  /** The longest a question waits for a calm moment, in seconds. */
+  calmMaxWaitSeconds: z.number().int().min(5).max(600).default(60),
+  /** No calm moment in time: "drop" the question (never interrupt) or "ask" it anyway. */
+  calmFallback: z.enum(['drop', 'ask']).default('drop'),
+  /** Seconds without taking damage before the player counts as calm again (the game checks it). */
+  calmAfterHitSeconds: z.number().min(1).max(30).default(4),
+  /**
+   * At most this many questions in any hour, from all moments together (0 = no limit). The
+   * warm-up and study breaks are not counted.
+   */
+  maxQuestionsPerHour: z.number().int().min(0).max(120).default(20),
+  /**
+   * Pressing "Later" 3 times in 10 minutes makes the moments wait twice as long for 15 minutes
+   * (the companion says it gives you some space).
+   */
+  backOffOnSkip: z.boolean().default(true),
   /** In-game currency (Geo in Hollow Knight) for a right answer, when the game supports it. */
   currencyReward: z.number().int().min(0).max(1000).default(50),
   /**
@@ -327,6 +349,7 @@ export const TEMPLATES = {
       studyBreakEveryMinutes: 25,
       studyBreakUnlock: 'right-answers',
       studyBreakAmount: 5,
+      maxQuestionsPerHour: 30,
     },
   },
   exam: {
@@ -347,6 +370,8 @@ export const TEMPLATES = {
       studyBreakUnlock: 'minutes',
       studyBreakAmount: 5,
       answerSeconds: 30,
+      maxQuestionsPerHour: 40,
+      calmMaxWaitSeconds: 90,
     },
   },
   language: {
@@ -364,6 +389,7 @@ export const TEMPLATES = {
       npcFacts: 'often',
       voice: true,
       hints: 2,
+      maxQuestionsPerHour: 30,
     },
   },
   child: {
@@ -378,6 +404,8 @@ export const TEMPLATES = {
       voice: true,
       textScale: 1.2,
       hints: 2,
+      maxQuestionsPerHour: 12,
+      calmAfterHitSeconds: 6,
     },
   },
   challenge: {
@@ -408,6 +436,9 @@ export const TEMPLATES = {
       askEveryMinutes: 5,
       warmUpQuestions: 5,
       answerSeconds: 20,
+      maxQuestionsPerHour: 0,
+      backOffOnSkip: false,
+      calmFallback: 'ask',
     },
   },
 } satisfies Record<string, Template>;

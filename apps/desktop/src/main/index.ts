@@ -1751,6 +1751,13 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       amount: settings.studyBreakAmount,
       skippable: settings.studyBreakSkippable,
     },
+    pacing: {
+      waitForCalm: settings.waitForCalm,
+      calmMaxWaitSeconds: settings.calmMaxWaitSeconds,
+      calmFallback: settings.calmFallback,
+      maxQuestionsPerHour: settings.maxQuestionsPerHour,
+      backOffOnSkip: settings.backOffOnSkip,
+    },
     triggers: {
       askOnDeath: settings.askOnDeath,
       askAtBench: settings.askAtBench,

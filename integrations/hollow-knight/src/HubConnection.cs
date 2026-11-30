@@ -77,6 +77,27 @@ internal sealed class HubConnection
         SendEvent(playing ? "play.started" : "play.stopped");
     }
 
+    private bool _calm;
+    private string _busyReason = "away";
+
+    /// <summary>
+    /// Calm-moment timing: the player can take a question now, or not (and why). The hub keeps
+    /// questions from the clock or a new area for a calm moment; sent again after every reconnect.
+    /// </summary>
+    public void SetCalm(bool calm, string reason)
+    {
+        if (calm == _calm && (calm || reason == _busyReason)) return;
+        _calm = calm;
+        _busyReason = reason;
+        SendCalm();
+    }
+
+    private void SendCalm()
+    {
+        if (_calm) SendEvent("player.calm");
+        else SendEvent("player.busy", new JObject { ["reason"] = _busyReason });
+    }
+
     public void SendEvent(string name, JObject? data = null)
     {
         if (!_connected) return; // Events while the hub is away are dropped on purpose: they are moments, not data.
@@ -195,6 +216,7 @@ internal sealed class HubConnection
         _log("Connected to the Game Learning hub.");
         _connected = true;
         if (_playing) SendEvent("play.started");
+        SendCalm();
 
         var sender = Task.Run(async () =>
         {
@@ -228,6 +250,7 @@ internal sealed class HubConnection
                         break;
                     case "reward":
                     case "companion.voice":
+                    case "notice":
                         _companionInbox.Enqueue(message);
                         break;
                     case "settings":
