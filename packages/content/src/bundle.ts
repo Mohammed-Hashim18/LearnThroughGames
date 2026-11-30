@@ -31,6 +31,13 @@ export const MAX_BUNDLE_FILES = 5_000;
 
 export class BundleError extends Error {}
 
+/** A pack with the same id is already installed: the app asks before replacing it. */
+export class BundleExistsError extends BundleError {
+  constructor(readonly manifest: PackManifest) {
+    super(`a pack with the id "${manifest.id}" is already on this PC`);
+  }
+}
+
 /** Zips a pack folder into the bytes of a `.glpack` file. */
 export function bundlePack(dir: string): Uint8Array {
   const root = resolve(dir);
@@ -69,7 +76,11 @@ export interface InstalledPack {
  * Checks a `.glpack` and installs it as `<packsRoot>/<pack id>` (replacing an older copy of the
  * same pack). Throws BundleError, writing nothing, when anything is wrong.
  */
-export function installBundle(bytes: Uint8Array, packsRoot: string): InstalledPack {
+export function installBundle(
+  bytes: Uint8Array,
+  packsRoot: string,
+  options: { replace?: boolean } = {},
+): InstalledPack {
   if (bytes.byteLength > MAX_BUNDLE_BYTES) throw new BundleError('the file is too big');
   let total = 0;
   let count = 0;
@@ -106,6 +117,8 @@ export function installBundle(bytes: Uint8Array, packsRoot: string): InstalledPa
 
   const root = resolve(packsRoot);
   const target = join(root, manifest.id);
+  // Never replace a pack (made from notes, reviewed, studied) without asking first.
+  if (existsSync(target) && !options.replace) throw new BundleExistsError(manifest);
   const staging = join(root, `.installing-${manifest.id}-${Date.now()}`);
   mkdirSync(staging, { recursive: true });
   try {

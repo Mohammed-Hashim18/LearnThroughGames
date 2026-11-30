@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { BundleError, bundlePack, installBundle, safeEntryName } from './bundle.ts';
+import {
+  BundleError,
+  BundleExistsError,
+  bundlePack,
+  installBundle,
+  safeEntryName,
+} from './bundle.ts';
 
 const example = resolve(import.meta.dirname, '../../../content/examples/solar-system');
 const temp = () => mkdtempSync(join(tmpdir(), 'gl-bundle-'));
@@ -20,8 +26,12 @@ describe('one-file packs (.glpack)', () => {
     for (const file of ['pack.json', 'questions.json', 'facts.json']) {
       expect(readFileSync(join(installed.dir, file))).toEqual(readFileSync(join(example, file)));
     }
-    // Installing again replaces the old copy.
-    expect(installBundle(bytes, root).dir).toBe(installed.dir);
+    // Installing again asks first: never replaces a pack without being told to.
+    writeFileSync(join(installed.dir, 'review.json'), '{}');
+    expect(() => installBundle(bytes, root)).toThrow(BundleExistsError);
+    expect(existsSync(join(installed.dir, 'review.json'))).toBe(true);
+    expect(installBundle(bytes, root, { replace: true }).dir).toBe(installed.dir);
+    expect(existsSync(join(installed.dir, 'review.json'))).toBe(false);
   });
 
   it('leaves the transcribed source pages behind', () => {
