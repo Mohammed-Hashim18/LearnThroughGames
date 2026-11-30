@@ -117,14 +117,9 @@ public sealed class CompanionBrain
     /// shows its own companion: questions set to "On the app window", or a pack in a language
     /// Terraria's font cannot draw (Arabic).
     /// </summary>
-    public static bool Shown(bool connected, JObject? settings, string? language = null)
+    public static bool Shown(bool connected, JObject? settings)
     {
         if (!connected) return false;
-        if (language != null)
-        {
-            var primary = language.ToLowerInvariant().Split('-')[0];
-            if (System.Array.IndexOf(QuestionCard.Languages, primary) < 0) return false;
-        }
         if (settings == null) return true;
         if ((string?)settings["questionScreen"] == "overlay") return false;
         if ((bool?)settings["companion"] == false || (bool?)settings["companionInGame"] == false) return false;

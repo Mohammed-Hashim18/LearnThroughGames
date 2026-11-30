@@ -52,6 +52,11 @@ type Peer =
       socket: WebSocket;
       integrationId: string;
       showsChallenges: boolean;
+      /**
+       * It draws the companion: it gets the questions and answers to react to, also when it does
+       * not show them (a pack in a language its font cannot draw).
+       */
+      drawsCompanion: boolean;
       /** It shows the settings in its own menu, so it gets "settings" after every change. */
       settingsMenu: boolean;
     }
@@ -203,6 +208,7 @@ export class Hub {
           socket,
           integrationId,
           showsChallenges: engine.showsChallenges(hello.data),
+          drawsCompanion: engine.drawsCompanion(hello.data),
           settingsMenu: hello.data.capabilities.settingsMenu === true,
         };
         this.#peers.add(peer);
@@ -333,7 +339,7 @@ export class Hub {
         if (
           item.to === 'clients' &&
           peer.role === 'game' &&
-          peer.showsChallenges &&
+          (peer.showsChallenges || peer.drawsCompanion) &&
           isForSurface(item.message)
         ) {
           send(peer.socket, item.message);

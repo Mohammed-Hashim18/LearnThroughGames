@@ -18,6 +18,10 @@ public sealed class QuestionCard
     /// <summary>Question kinds the card can show (the hello announces them).</summary>
     public static readonly string[] Kinds = { "multiple-choice", "true-false" };
 
+    /// <summary>Whether Terraria's font draws this language (unknown: yes).</summary>
+    public static bool Draws(string? language) =>
+        language == null || System.Array.IndexOf(Languages, language.ToLowerInvariant().Split('-')[0]) >= 0;
+
     /// <summary>Languages Terraria's font draws (Latin and Cyrillic scripts; no Arabic).</summary>
     public static readonly string[] Languages =
     {

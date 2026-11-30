@@ -67,6 +67,9 @@ public sealed class HubSystem : ModSystem
         {
             FreeNurseVisit(hub, message);
             CompanionSystem.Brain.OnMessage(message, QuestionCardSystem.Now);
+            // A pack Terraria's font cannot draw (Arabic): the card and its text are on the app's
+            // screen; these messages came only for the companion and the Nurse.
+            if (!QuestionCard.Draws(hub.Language)) continue;
             if (OnCard(hub, message)) continue;
             if (ChatLines.For(message) is { } line) Main.NewText(line.Text, line.R, line.G, line.B);
         }
