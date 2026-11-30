@@ -26,7 +26,7 @@ afterEach(async () => {
   cleanup = [];
 });
 
-async function setup() {
+async function setup(log?: (message: string) => void) {
   const audioDir = mkdtempSync(join(tmpdir(), 'gl-phone-audio-'));
   writeFileSync(join(audioDir, 'q1.wav'), 'RIFF');
   const engine = new Engine({
@@ -38,7 +38,14 @@ async function setup() {
     // The hub is created below; questions are only asked after it started.
     audioUrl: (id) => hub.audioUrl(id),
   });
-  const hub: Hub = new Hub({ engine, port: 0, discoveryPath: false, audioDir, tickMs: 0 });
+  const hub: Hub = new Hub({
+    engine,
+    port: 0,
+    discoveryPath: false,
+    audioDir,
+    tickMs: 0,
+    ...(log ? { log } : {}),
+  });
   await hub.start();
   const gateway = new PhoneGateway({ hub, port: 0, host: '127.0.0.1', devicesFile: false });
   await gateway.start();
@@ -146,6 +153,20 @@ describe('PhoneGateway', () => {
     expect(JSON.stringify(challenge)).not.toContain(hub.token);
     expect((await fetch(`${base}${challenge.audioUrl}`)).status).toBe(200);
     expect((await fetch(`${base}/audio/q1.wav?token=${hub.token}`)).status).toBe(403);
+  });
+
+  it("never takes the companion's bonus from a phone (live voice on this PC only)", async () => {
+    const logs: string[] = [];
+    const { gateway, base } = await setup((m) => logs.push(m));
+    const response = await pair(base, gateway.newPairingCode());
+    const { token } = (await response.json()) as { token: string };
+    const p = phone(base, token);
+    await p.next('welcome');
+    p.socket.send(JSON.stringify({ type: 'companion.bonus', size: 'big', reason: 'please' }));
+    for (let i = 0; i < 100 && !logs.some((l) => l.includes('bonus')); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(logs.some((l) => l.includes('companion bonus refused'))).toBe(true);
   });
 
   it('refuses unknown tokens and phones that say they are a game', async () => {

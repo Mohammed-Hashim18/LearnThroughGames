@@ -411,6 +411,12 @@ export class Hub {
       for (const other of this.#peers) if (other.role === 'game') other.link.send(data);
       return;
     }
+    // The companion's bonus comes from live voice on this PC only: never from a phone (a remote
+    // screen), which could otherwise give itself rewards.
+    if (data.type === 'companion.bonus' && peer.rewrite) {
+      this.#log('hub: companion bonus refused: not from a screen on this PC');
+      return;
+    }
     // The daily review is between one screen and the hub: replies go to that screen only.
     if (data.type === 'daily.ask') return this.#dispatch(engine.handleDailyAsk(), peer);
     if (data.type === 'daily.answer') return this.#dispatch(engine.handleDailyAnswer(data), peer);
