@@ -13,6 +13,8 @@ on:
     paths:
       - "apps/site/**"
       - "apps/web-demo/**"
+      # The demo uses the pipeline's own-AI prompt and answer reader.
+      - "apps/pipeline/**"
       - "docs/**"
       - "packages/**"
       - "content/examples/**"

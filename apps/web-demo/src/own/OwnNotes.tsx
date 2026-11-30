@@ -1,5 +1,5 @@
 import type { Lang } from '@game-learning/locales';
-import { ownAiPrompt, readOwnAiAnswer } from '@game-learning/pipeline/own-ai';
+import { OWN_AI_MAX_WORDS, ownAiPrompt, readOwnAiAnswer } from '@game-learning/pipeline/own-ai';
 import {
   AlertCircle,
   ArrowLeft,
@@ -34,6 +34,32 @@ import { loadApiKey, saveApiKey, savePack } from './saved.ts';
 
 export const KEY_URL = 'https://aistudio.google.com/apikey';
 
+/** "Your own AI" takes long notes (the prompt allows about 3000 words); a Gemini key, MAX_NOTES. */
+export const OWN_AI_MAX_CHARS = OWN_AI_MAX_WORDS * 8;
+
+/** Copies text: the clipboard API, or (blocked, e.g. an embedded page) the older copy command. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
+  }
+}
+
 type StepState = { state: 'waiting' | 'active' | 'done'; count?: number };
 type Steps = Record<StepId, StepState>;
 const waiting = (): Steps =>
@@ -53,6 +79,8 @@ export function OwnNotesPanel(props: {
 }) {
   const text = demoText(props.lang).own;
   const [notes, setNotes] = useState('');
+  // The notes were longer than the box takes (shown once, until the notes change).
+  const [cut, setCut] = useState(false);
   const [notesLang, setNotesLang] = useState<NotesLanguage>(props.lang);
   const [apiKey, setApiKey] = useState(loadApiKey);
   const [phase, setPhase] = useState<'form' | 'working' | 'ready'>('form');
@@ -70,14 +98,30 @@ export function OwnNotesPanel(props: {
   );
   const enoughNotes = notes.trim().split(/\s+/).filter(Boolean).length >= 8;
   const prompt = ownAiPrompt({ notes, language: notesLang });
+  const notesLimit = mode === 'key' ? MAX_NOTES : OWN_AI_MAX_CHARS;
+  // The AI's answer pasted into the notes box by mistake: offer to use it as the answer.
+  const notesAreAnswer = useMemo(
+    () => mode === 'own-ai' && notes.includes('{') && readOwnAiAnswer(notes, notesLang).ok,
+    [mode, notes, notesLang],
+  );
+  const [tried, setTried] = useState(false);
+
+  const changeNotes = (value: string) => {
+    setCut(value.length > OWN_AI_MAX_CHARS);
+    setNotes(value.slice(0, OWN_AI_MAX_CHARS));
+    setCopied(undefined);
+    setTried(false);
+  };
 
   const copyPrompt = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied('yes');
-    } catch {
-      setCopied('failed');
-    }
+    setTried(true);
+    if (!enoughNotes) return;
+    setCopied((await copyText(prompt)) ? 'yes' : 'failed');
+  };
+
+  const moveNotesToAnswer = () => {
+    setAnswer(notes);
+    setNotes('');
   };
 
   const playOwn = () => {
@@ -234,13 +278,12 @@ export function OwnNotesPanel(props: {
         <span className="own-label">
           {text.notes}
           <small className="own-chars" dir="ltr">
-            {notes.length} / {MAX_NOTES}
+            {notes.length} / {notesLimit}
           </small>
         </span>
         <textarea
           value={notes}
-          onChange={(e) => setNotes(e.target.value.slice(0, MAX_NOTES))}
-          maxLength={MAX_NOTES}
+          onChange={(e) => changeNotes(e.target.value)}
           rows={5}
           dir="auto"
           lang={notesLang}
@@ -248,6 +291,31 @@ export function OwnNotesPanel(props: {
           data-testid="own-notes"
         />
       </label>
+
+      {cut && (
+        <p className="own-error" role="alert" data-testid="own-notes-cut">
+          <AlertCircle size="1.1em" aria-hidden className="icon" />{' '}
+          {fill(text.notesCut, { limit: OWN_AI_MAX_CHARS })}
+        </p>
+      )}
+      {mode === 'key' && notes.length > MAX_NOTES && (
+        <small className="own-muted" data-testid="own-key-cut">
+          {fill(text.keyCut, { limit: MAX_NOTES })}
+        </small>
+      )}
+      {notesAreAnswer && (
+        <p className="own-ok" role="status" data-testid="own-notes-answer">
+          <CircleCheck size="1em" aria-hidden className="icon" /> {text.looksLikeAnswer}{' '}
+          <button
+            type="button"
+            className="secondary"
+            onClick={moveNotesToAnswer}
+            data-testid="own-use-answer"
+          >
+            {text.useAsAnswer}
+          </button>
+        </p>
+      )}
 
       <div className="own-row">
         <fieldset className="own-lang">
@@ -283,7 +351,7 @@ export function OwnNotesPanel(props: {
             <button
               type="button"
               className="secondary"
-              disabled={!enoughNotes}
+              disabled={!notes.trim()}
               onClick={() => void copyPrompt()}
               data-testid="own-copy"
             >
@@ -295,7 +363,16 @@ export function OwnNotesPanel(props: {
               </small>
             )}
           </div>
-          {!enoughNotes && notes.trim() && <small className="own-muted">{text.ownTooShort}</small>}
+          {!notes.trim() && (
+            <small className="own-muted" data-testid="own-need-notes">
+              {text.ownNeedNotes}
+            </small>
+          )}
+          {!enoughNotes && notes.trim() && (
+            <small className={tried ? 'own-error' : 'own-muted'} role={tried ? 'alert' : undefined}>
+              {text.ownTooShort}
+            </small>
+          )}
           <details className="own-prompt" open={copied === 'failed'}>
             <summary>{copied === 'failed' ? text.copyFailed : text.showPrompt}</summary>
             <textarea readOnly rows={6} dir="ltr" value={prompt} data-testid="own-prompt" />

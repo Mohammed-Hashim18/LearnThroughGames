@@ -244,6 +244,49 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
   await expect(main.locator('.my-packs').getByText('The water cycle')).toBeVisible();
 });
 
+test('"use your own AI": a loosely written answer still makes a pack; a cut-off one says so', async () => {
+  await launch();
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Make a pack from my notes/ }).click();
+  const dialog = await windowTitled('Game Learning: Make a pack');
+  await dialog.getByRole('button', { name: 'English' }).click();
+  await dialog.getByLabel('Your notes').fill(NOTES);
+  const make = dialog.getByRole('button', { name: 'Make it' });
+  const answerBox = dialog.getByLabel(/Paste the AI's whole answer/);
+
+  // As chats often write it: other type names, a letter for the answer, facts as sentences,
+  // no lessons, true/false as words.
+  const loose = {
+    title: 'Rain',
+    facts: ['The sun warms water and it evaporates.', 'Clouds are made of tiny drops of water.'],
+    questions: [
+      {
+        type: 'multiple_choice',
+        facts: [2],
+        question: 'Clouds are made of?',
+        options: ['Smoke', 'Tiny drops', 'Cotton'],
+        answer: 'B',
+      },
+      { type: 'True/False', facts: [1], prompt: 'The sun makes water evaporate.', answer: 'true' },
+      { type: 'true_false', facts: [2], prompt: 'Clouds are made of smoke.', answer: 'False' },
+    ],
+  };
+  const text = JSON.stringify(loose, null, 2);
+  await answerBox.fill(text.slice(0, 200));
+  await expect(dialog.getByRole('alert')).toContainText('stops in the middle');
+  await expect(make).toBeDisabled();
+
+  await answerBox.fill(text);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Found 2 facts' })).toContainText(
+    '3 questions',
+  );
+  await make.click();
+  await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(main.locator('.my-packs').getByText('Rain')).toBeVisible();
+});
+
 test('a parent PIN locks making packs', async () => {
   await launch();
   // The lock file as the hub writes it (any content: hasPin only checks that it exists).

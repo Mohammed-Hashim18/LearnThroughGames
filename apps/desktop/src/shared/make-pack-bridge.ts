@@ -77,7 +77,7 @@ export type CopyPromptResult =
 /** A pasted answer, checked before making the pack. */
 export type AnswerCheck =
   | { ok: true; facts: number; lessons: number; questions: number; leftOut: string[] }
-  | { ok: false; problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape'; detail: string };
+  | { ok: false; problem: 'empty' | 'no-json' | 'cut-off' | 'bad-json' | 'wrong-shape'; detail: string };
 
 export type ChosenFile =
   | { kind: 'text'; name: string; text: string }
