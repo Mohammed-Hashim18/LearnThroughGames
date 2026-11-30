@@ -6,7 +6,7 @@ export {
   type Triggers,
   warmedUpRecently,
 } from './create.ts';
-export { checkPin, clearPin, hasPin, setPin } from './lock.ts';
+export { checkPin, clearPin, hasPin, pinWaitSeconds, setPin, tryPin } from './lock.ts';
 export { lanAddress, PhoneGateway, type PhoneGatewayOptions } from './phone-gateway.ts';
 export {
   activeProfile,

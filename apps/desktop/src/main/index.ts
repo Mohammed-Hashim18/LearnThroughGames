@@ -17,7 +17,6 @@ import {
 } from '@game-learning/content/bundle';
 import {
   activeProfile,
-  checkPin,
   clearPin,
   createHub,
   createProfile,
@@ -47,6 +46,7 @@ import {
   settingsFile,
   settingsJsonSchema,
   TEMPLATES,
+  tryPin,
   weeklyDue,
   weeklyHtml,
   weeklySummary,
@@ -797,8 +797,13 @@ function registerSettingsHandlers() {
     language: settingsLanguage,
   }));
   ipcMain.handle(SETTINGS_IPC.unlock, (_e, pin: string) => {
-    unlocked = checkPin(String(pin));
-    return unlocked;
+    const result = tryPin(String(pin));
+    unlocked = result.ok;
+    if (!result.ok)
+      log(
+        `settings: wrong PIN${result.waitSeconds ? `; next try in ${result.waitSeconds} s` : ''}`,
+      );
+    return result;
   });
   handleGuarded(SETTINGS_IPC.setPin, (_e, pin: string) => {
     setPin(String(pin));
@@ -1261,7 +1266,7 @@ app.whenReady().then(async () => {
     builtIn: (dir) => isInside(examplesDir, dir) || resolve(dir) === resolve(examplesDir),
     language: () => ((homeInfo?.language ?? 'en').startsWith('ar') ? 'ar' : 'en'),
     locked: () => hasPin(),
-    checkPin: (pin) => checkPin(pin),
+    tryPin: (pin) => tryPin(pin),
     restart: (reason) => restart(reason),
     onChanged: reviewChanged,
     log,

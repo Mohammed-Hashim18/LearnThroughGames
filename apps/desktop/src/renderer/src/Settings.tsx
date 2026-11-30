@@ -81,6 +81,7 @@ export function SettingsApp() {
   const [lock, setLock] = useState<{ locked: boolean; hasPin: boolean; language: string }>();
   const [pin, setPin] = useState('');
   const [wrongPin, setWrongPin] = useState(false);
+  const [pinWait, setPinWait] = useState(0);
   /** '' = all games; otherwise the game whose own settings are shown. */
   const [scope, setScope] = useState('');
 
@@ -128,8 +129,9 @@ export function SettingsApp() {
           className="row"
           onSubmit={(e) => {
             e.preventDefault();
-            void api.unlock(pin).then((ok) => {
+            void api.unlock(pin).then(({ ok, waitSeconds }) => {
               setWrongPin(!ok);
+              setPinWait(waitSeconds);
               setPin('');
               if (ok) {
                 setLock({ ...lock, locked: false });
@@ -149,7 +151,13 @@ export function SettingsApp() {
           <button type="submit" className="primary">
             {TEXT[l].unlock}
           </button>
-          {wrongPin && <span className="changed">{TEXT[l].wrongPin}</span>}
+          {wrongPin && (
+            <span className="changed" role="alert">
+              {pinWait > 0
+                ? TEXT[l].pinWait.replace('{seconds}', String(pinWait))
+                : TEXT[l].wrongPin}
+            </span>
+          )}
         </form>
       </main>
     );

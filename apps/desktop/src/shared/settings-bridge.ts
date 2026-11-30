@@ -34,7 +34,8 @@ export interface SettingsBridge {
   /** Whether a PIN locks the settings, and whether this window already unlocked them. */
   status(): Promise<{ locked: boolean; hasPin: boolean; language: string }>;
   /** Unlocks with the PIN; true when it was right. */
-  unlock(pin: string): Promise<boolean>;
+  /** One try at the PIN; `waitSeconds` > 0: too many wrong tries, wait that long. */
+  unlock(pin: string): Promise<{ ok: boolean; waitSeconds: number }>;
   /** Sets a new PIN (4-8 digits) and restarts; needs the settings unlocked. */
   setPin(pin: string): Promise<void>;
   /** Removes the PIN and restarts; needs the settings unlocked. */

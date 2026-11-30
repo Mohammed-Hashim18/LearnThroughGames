@@ -200,7 +200,8 @@
       "follow": "Follows your character",
       "corner": "In a corner of the screen",
       "hidden": "Hidden"
-    }
+    },
+    "pinWait": "Too many wrong tries. Try again in {seconds} seconds."
   },
   "report": {
     "heading": "My progress",
@@ -497,6 +498,7 @@
       "by": "by {name}",
       "outdated": "{count} new questions not reviewed",
       "partial": "{done} of {total} reviewed"
-    }
+    },
+    "pinWait": "Too many wrong tries. Try again in {seconds} seconds."
   }
 }
