@@ -212,6 +212,11 @@
     "mistakesHeading": "Mistake notebook",
     "mistakesNote": "Questions you got wrong last time. They come back in the game until you know them.",
     "mistakeAnswer": "Right answer",
+    "certHeading": "Certificates",
+    "certTitle": "Certificate of learning",
+    "certMastered": "has mastered the lesson",
+    "certPrint": "Press Ctrl+P to print them or save them as a PDF.",
+    "certNone": "Master most of a lesson's facts (strong) to earn its certificate.",
     "status": {
       "strong": "Strong",
       "learning": "Learning",

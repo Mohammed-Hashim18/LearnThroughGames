@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addAnswer, buildReport, mistakes, type ReportInput } from './report.ts';
+import {
+  addAnswer,
+  buildReport,
+  earnedCertificates,
+  mistakes,
+  type ReportInput,
+} from './report.ts';
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 23, 10, minute));
 
@@ -135,5 +141,22 @@ describe('mistake notebook', () => {
 
   it('is empty without answers', () => {
     expect(mistakes(questions, undefined)).toEqual([]);
+  });
+});
+
+describe('earnedCertificates', () => {
+  it("needs 80% of a lesson's facts strong", () => {
+    const lesson = (id: string, strong: number, total: number) => ({
+      id,
+      title: id,
+      counts: { strong, learning: total - strong, weak: 0, 'not-seen': 0 },
+      facts: Array.from({ length: total }, () => ({}) as never),
+    });
+    const report = {
+      xp: 0,
+      totals: {} as never,
+      lessons: [lesson('a', 4, 5), lesson('b', 3, 5), lesson('c', 0, 0)],
+    };
+    expect(earnedCertificates(report).map((l) => l.id)).toEqual(['a']);
   });
 });

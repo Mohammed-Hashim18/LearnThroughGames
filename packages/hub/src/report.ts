@@ -3,6 +3,7 @@ import {
   buildReport,
   dayKey,
   dayStreak,
+  earnedCertificates,
   type FactStatus,
   lastDays,
   type Mistake,
@@ -105,7 +106,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
   report: ProgressReport & { daily?: DailyReport; review?: ReviewBadge; mistakes?: Mistake[] },
-  options: { title: string; language: string },
+  options: { title: string; language: string; player?: string; now?: Date },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
   const text = messages(lang).report as unknown as Record<string, string>;
@@ -148,6 +149,7 @@ li{margin:4px 0}small{color:#a7adbb}
 ${report.daily ? dailyHtml(report.daily, text) : ''}
 ${mistakesHtml(report.mistakes ?? [], lang, text)}
 <h2>${text.practise}</h2>${weakList}
+${certificatesHtml(report, options, lang, text)}
 </body></html>`;
 }
 
@@ -188,6 +190,47 @@ ${m.explanation ? `<div class="why"><bdi>${escapeHtml(m.explanation)}</bdi></div
 <ul class="mistakes">${items}</ul>
 <style>.mistakes{list-style:none;padding:0}.mistake{background:#1f232c;border-radius:10px;padding:10px 14px;margin:8px 0}
 .mistake .right{color:#5fd38d;margin-top:4px}.mistake .why{color:#a7adbb;font-size:14px;margin-top:4px}</style>`;
+}
+
+/**
+ * Certificates for mastered lessons (see core's earnedCertificates). The page prints only
+ * them (Ctrl+P: print, or save as PDF).
+ */
+function certificatesHtml(
+  report: ProgressReport,
+  options: { title: string; player?: string; now?: Date },
+  lang: 'ar' | 'en',
+  text: Record<string, string>,
+): string {
+  const earned = earnedCertificates(report);
+  const date = (options.now ?? new Date()).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+  const player = escapeHtml(options.player ?? '');
+  const certificates = earned
+    .map(
+      (l) => `<section class="certificate"><div class="seal">★</div>
+<h3>${text.certTitle}</h3>
+<p class="who">${player}</p>
+<p>${text.certMastered}</p>
+<p class="what"><bdi>${escapeHtml(l.title)}</bdi></p>
+<p class="pack"><bdi>${escapeHtml(options.title)}</bdi></p>
+<p class="date">${escapeHtml(date)} · Game Learning</p></section>`,
+    )
+    .join('');
+  return `<h2 class="no-print">${text.certHeading}</h2>
+<p class="no-print"><small>${earned.length ? text.certPrint : text.certNone}</small></p>
+<div class="certificates">${certificates}</div>
+<style>
+.certificate{background:#fbf7ec;color:#2a2418;border:6px double #b8902f;border-radius:14px;padding:28px 24px;margin:16px 0;text-align:center;max-width:640px}
+.certificate h3{font-size:26px;margin:6px 0 14px;color:#7a5a12}.certificate .seal{font-size:34px;color:#b8902f}
+.certificate .who{font-size:24px;font-weight:bold;margin:8px 0}.certificate .what{font-size:22px;font-weight:bold;color:#1d4f8f}
+.certificate .pack,.certificate .date{color:#6b5e45;font-size:14px}
+@media print{body{background:#fff;margin:0}body>*:not(.certificates){display:none}
+.certificates{display:block}.certificate{page-break-after:always;margin:40px auto}}
+</style>`;
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */

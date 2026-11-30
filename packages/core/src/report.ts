@@ -275,3 +275,13 @@ export function mistakes(
     .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
     .slice(0, limit);
 }
+
+/** Share of a lesson's facts that must be strong for its certificate. */
+export const CERTIFICATE_SHARE = 0.8;
+
+/** Lessons the player has mastered (at least 80% of their facts strong): one certificate each. */
+export function earnedCertificates(report: ProgressReport): LessonReport[] {
+  return report.lessons.filter(
+    (l) => l.facts.length > 0 && l.counts.strong / l.facts.length >= CERTIFICATE_SHARE,
+  );
+}

@@ -83,3 +83,38 @@ describe('mistake notebook', () => {
     expect(html).toContain(q.answer ? 'Right answer: <bdi>True' : 'Right answer: <bdi>False');
   });
 });
+
+describe('certificates', () => {
+  it('a lesson with most facts strong earns a certificate with the player and lesson', async () => {
+    const empty = await packReport(examplePack, { version: 1, xp: 0, streak: 0, cards: {} });
+    const none = reportHtml(empty, { title: 'Solar', language: 'en', player: 'Sara' });
+    expect(none).not.toContain('class="certificate"');
+    expect(none).toContain('to earn its certificate');
+
+    // Make every fact of the first lesson strong.
+    const lesson = empty.lessons.find((l) => l.facts.length > 0);
+    if (!lesson) throw new Error('no lesson');
+    const mastered = {
+      ...empty,
+      lessons: empty.lessons.map((l) =>
+        l.id === lesson.id
+          ? {
+              ...l,
+              counts: { strong: l.facts.length, learning: 0, weak: 0, 'not-seen': 0 },
+            }
+          : l,
+      ),
+    };
+    const html = reportHtml(mastered, {
+      title: 'Solar',
+      language: 'en',
+      player: 'Sara <3',
+      now: new Date('2026-11-27T10:00:00Z'),
+    });
+    expect(html.match(/class="certificate"/g)).toHaveLength(1);
+    expect(html).toContain('Sara &#60;3');
+    expect(html).toContain(lesson.title);
+    expect(html).toContain('27 November 2026');
+    expect(html).toContain('@media print');
+  });
+});

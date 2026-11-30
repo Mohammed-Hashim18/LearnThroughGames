@@ -212,6 +212,11 @@
     "mistakesHeading": "دفتر الأخطاء",
     "mistakesNote": "أسئلة أخطأت فيها آخر مرة، وستعود في اللعبة حتى تتقنها.",
     "mistakeAnswer": "الإجابة الصحيحة",
+    "certHeading": "الشهادات",
+    "certTitle": "شهادة تعلّم",
+    "certMastered": "أتقن درس",
+    "certPrint": "اضغط Ctrl+P لطباعتها أو حفظها ملف PDF.",
+    "certNone": "أتقن معظم معلومات الدرس (قوية) لتحصل على شهادته.",
     "status": {
       "strong": "ثابتة",
       "learning": "قيد التعلّم",
