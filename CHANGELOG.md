@@ -16,6 +16,7 @@ What changed in each release, for players and contributors. The format follows [
 ### Changed
 
 - **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+- **Mistakes at the bench:** resting at a bench asks a question you got wrong the last time you saw it (also from an earlier day) when there is one, so benches become a calm review of your mistakes. Other moments keep the usual spaced-repetition order.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 

@@ -343,3 +343,58 @@ describe('answer time limit', () => {
     expect(store.streak).toBe(0);
   });
 });
+
+describe('mistakes at the bench', () => {
+  const tf = (id: string, prompt: string): Question => ({
+    id,
+    type: 'true-false',
+    factIds: ['f1'],
+    prompt,
+    answer: true,
+    explanation: '',
+    difficulty: 1,
+  });
+  const pair: Question[] = [
+    tf('q1', 'Bones are hard.'),
+    tf('q2', 'Teeth are soft.'),
+    tf('q3', 'Blood is red.'),
+  ];
+
+  it('a bench asks a question missed last time, even from an earlier session', () => {
+    const store = new MemoryProgressStore();
+    store.recordAnswer('q2', false, new Date('2026-11-20T10:00:00Z')); // missed days ago
+    const engine = new Engine({
+      random: () => 0,
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions: pair,
+      store,
+      mechanics: [new EventQuestions({ id: 'bench', events: ['player.rested'], cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello);
+    const out = engine.handleGameEvent('sim', event('player.rested'));
+    const challenge = out.find((o) => o.message.type === 'challenge')?.message as
+      | { view: { prompt: string } }
+      | undefined;
+    expect(challenge?.view.prompt).toBe('Teeth are soft.');
+  });
+
+  it('other moments keep the usual order', () => {
+    const store = new MemoryProgressStore();
+    store.recordAnswer('q2', false, new Date('2026-11-20T10:00:00Z'));
+    const engine = new Engine({
+      random: () => 0,
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions: pair,
+      store,
+      mechanics: [new EventQuestions({ id: 'area', events: ['area.entered'], cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello);
+    const out = engine.handleGameEvent('sim', event('area.entered'));
+    const challenge = out.find((o) => o.message.type === 'challenge')?.message as
+      | { view: { prompt: string } }
+      | undefined;
+    expect(challenge?.view.prompt).toBe('Bones are hard.');
+  });
+});

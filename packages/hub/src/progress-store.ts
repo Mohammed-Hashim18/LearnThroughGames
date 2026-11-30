@@ -92,6 +92,10 @@ export class FileProgressStore implements ProgressStore {
   answeredOn(at: Date) {
     return this.#data.days?.[dayKey(at)]?.asked ?? 0;
   }
+  missedLastTime(questionId: string): boolean {
+    return this.#data.answers?.[questionId]?.lastCorrect === false;
+  }
+
   recordAnswer(questionId: string, correct: boolean, at: Date) {
     this.#data.answers ??= {};
     this.#data.answers[questionId] = addAnswer(this.#data.answers[questionId], correct, at);

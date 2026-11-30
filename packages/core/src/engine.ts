@@ -27,6 +27,8 @@ export interface ProgressStore extends CardStore {
   answeredOn?(at: Date): number;
   /** Adds play time (a game connected) to the given day, for the weekly summary. */
   addPlayTime?(ms: number, at: Date): void;
+  /** The last answer to this question was wrong (any session). Used for the bench review. */
+  missedLastTime?(questionId: string): boolean;
 }
 
 export interface RewardRules {
@@ -621,6 +623,25 @@ export class Engine {
     );
   }
 
+  /**
+   * Mistakes at the bench: resting is a calm moment, so the bench question is one the player got
+   * wrong the last time it was asked (in this or an earlier session), when there is one. The
+   * one missed longest ago comes first; the question just asked never comes twice in a row.
+   */
+  #benchMistake(reason: string): Question | undefined {
+    const store = this.#options.store;
+    if (reason !== 'player.rested' || !store.missedLastTime) return undefined;
+    const kinds = this.#questionKinds();
+    const missed = this.#options.questions.filter(
+      (q) =>
+        q.id !== this.#lastQuestionId &&
+        (!kinds || kinds.has(q.type)) &&
+        store.missedLastTime?.(q.id) === true,
+    );
+    const due = (q: Question) => new Date(store.getCard(q.id)?.due ?? 0).getTime();
+    return missed.sort((a, b) => due(a) - due(b))[0];
+  }
+
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
     return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
@@ -634,7 +655,7 @@ export class Engine {
     now: Date,
     chosen?: Question,
   ): Outbound[] {
-    const question = chosen ?? this.#nextQuestion(now);
+    const question = chosen ?? this.#benchMistake(reason) ?? this.#nextQuestion(now);
     this.#lastQuestionId = question.id;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     const { rewards } = this.#options;
@@ -706,6 +727,9 @@ export class MemoryProgressStore implements ProgressStore {
   days: Record<string, DayStats> = {};
   answeredOn(at: Date) {
     return this.days[dayKey(at)]?.asked ?? 0;
+  }
+  missedLastTime(id: string) {
+    return this.answers.get(id)?.lastCorrect === false;
   }
 }
 
