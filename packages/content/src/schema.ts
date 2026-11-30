@@ -52,6 +52,19 @@ export const PackManifest = z.object({
   }),
   license: z.string().optional(),
   units: z.array(SourceUnit),
+  /**
+   * "Checked by a teacher": written when a reviewed copy is exported (see review.ts). Holds
+   * a short fingerprint of every question the teacher checked, so questions added later show
+   * as not reviewed.
+   */
+  review: z
+    .object({
+      reviewer: z.string().max(80),
+      /** ISO date of the review. */
+      date: z.string(),
+      fingerprints: z.array(z.string()),
+    })
+    .optional(),
 });
 export type PackManifest = z.infer<typeof PackManifest>;
 

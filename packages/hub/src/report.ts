@@ -1,3 +1,4 @@
+import type { ReviewBadge } from '@game-learning/content';
 import { Pack } from '@game-learning/content/fs';
 import {
   buildKnowledgeMap,
@@ -12,8 +13,9 @@ import {
   mistakes,
   type ProgressReport,
 } from '@game-learning/core';
-import { messages } from '@game-learning/locales';
+import { format, messages } from '@game-learning/locales';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
+import { readReviewedPack } from './review.ts';
 
 /** Builds the progress report of one pack from its files and the saved progress. */
 export interface DailyReport {
@@ -35,10 +37,11 @@ export async function packReport(
     daily?: DailyReport;
     mistakes?: Mistake[];
     sure?: { asked: number; right: number };
+    review?: ReviewBadge;
   }
 > {
-  const pack = new Pack(packDir);
-  const manifest = await pack.manifest();
+  const reviewed = await readReviewedPack(packDir);
+  const manifest = reviewed.manifest;
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
   const goal = options.dailyGoal ?? 0;
   const now = options.now ?? new Date();
@@ -58,13 +61,14 @@ export async function packReport(
           })),
         }
       : undefined;
-  const questions = await pack.readQuestions();
+  // The teacher's review applies: removed questions are left out.
+  const questions = reviewed.questions;
   const missed = mistakes(questions, saved.answers);
   const built = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
     ),
-    facts: await pack.readFacts(),
+    facts: reviewed.facts,
     questions,
     cards: saved.cards as Record<string, { state?: number; reps?: number; lapses?: number }>,
     ...(saved.answers ? { answers: saved.answers } : {}),
@@ -72,7 +76,8 @@ export async function packReport(
   });
   const report = missed.length ? { ...built, mistakes: missed } : built;
   const withSure = saved.sure && saved.sure.asked > 0 ? { ...report, sure: saved.sure } : report;
-  return daily ? { ...withSure, daily } : withSure;
+  const withReview = { ...withSure, review: reviewed.badge };
+  return daily ? { ...withReview, daily } : withReview;
 }
 
 /** The knowledge map of one pack (see core's knowledge-map.ts) from its files and the saved progress. */
@@ -156,6 +161,7 @@ export function reportHtml(
     daily?: DailyReport;
     mistakes?: Mistake[];
     sure?: { asked: number; right: number };
+    review?: ReviewBadge;
   },
   options: { title: string; language: string; player?: string; now?: Date },
 ): string {
@@ -195,7 +201,7 @@ td{text-align:center;width:70px}.bar{width:30%}.bar div{display:flex;height:10px
 li{margin:4px 0}small{color:#a7adbb}
 .badge{display:inline-block;background:#2b2440;border:1px solid #8f7bd8;border-radius:10px;padding:8px 14px}
 </style></head><body>
-<h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
+<h1>${text.heading}</h1>${report.review ? badgeHtml(report.review, lang) : ''}<p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
 ${report.daily ? dailyHtml(report.daily, text) : ''}
@@ -269,6 +275,22 @@ ${m.explanation ? `<div class="why"><bdi>${escapeHtml(m.explanation)}</bdi></div
 <ul class="mistakes">${items}</ul>
 <style>.mistakes{list-style:none;padding:0}.mistake{background:#1f232c;border-radius:10px;padding:10px 14px;margin:8px 0}
 .mistake .right{color:#5fd38d;margin-top:4px}.mistake .why{color:#a7adbb;font-size:14px;margin-top:4px}</style>`;
+}
+
+/** "Checked by a teacher" (or how many new questions are not reviewed). Nothing when unreviewed. */
+export function badgeHtml(badge: ReviewBadge, language: string): string {
+  const t = messages(language).review.badge;
+  const day = (iso: string) => escapeHtml(iso.slice(0, 10));
+  if (badge.state === 'checked') {
+    const by = badge.reviewer ? format(t.by, { name: escapeHtml(badge.reviewer) }) : '';
+    return `<p class="badge checked" role="note">✔ ${t.checked}${by ? ` · <bdi>${by}</bdi>` : ''} · <bdi>${day(badge.date)}</bdi></p>
+<style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.checked{background:#1d3a2a;color:#7be0a4}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
+  }
+  if (badge.state === 'outdated') {
+    return `<p class="badge outdated" role="note">⚠ ${format(t.outdated, { count: badge.notReviewed })}</p>
+<style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
+  }
+  return '';
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */

@@ -301,4 +301,24 @@
 }
 .home .daily .dot.on {
   background: #5fd38d;
+/* "Checked by a teacher" next to a pack. */
+.review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 8px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.review-badge.checked {
+  background: #1d3a2a;
+  color: #7be0a4;
+  border: 1px solid #2f6a4a;
+}
+.review-badge.outdated {
+  background: #3a2f1d;
+  color: #ffc56e;
+  border: 1px solid #6a5130;
 }

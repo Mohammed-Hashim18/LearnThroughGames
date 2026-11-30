@@ -1,3 +1,5 @@
+import type { ReviewBadge } from '@game-learning/content';
+
 /**
  * "Make a pack from my notes" window ⇄ main process. The AI runs in the main process (the real
  * pipeline steps); the window only sends the form and shows progress. The Gemini key goes one
@@ -148,6 +150,8 @@ export interface MyPack {
   questions: number;
   /** When it was made (ISO date). */
   made: string;
+  /** The "Checked by a teacher" badge. */
+  review?: ReviewBadge;
 }
 
 export const MAKE_PACK_IPC = {

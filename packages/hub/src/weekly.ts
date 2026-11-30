@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { Pack } from '@game-learning/content/fs';
 import { dayKey } from '@game-learning/core';
 import { messages } from '@game-learning/locales';
 import { profileDir } from './profiles.ts';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
 import { packReport } from './report.ts';
+import { readReviewedPack } from './review.ts';
 
 export interface WeeklySummary {
   title: string;
@@ -31,9 +31,7 @@ export async function weeklySummary(
 ): Promise<WeeklySummary> {
   const now = options.now ?? new Date();
   const report = await packReport(packDir, options.progress);
-  const pack = new Pack(packDir);
-  const manifest = await pack.manifest();
-  const questions = await pack.readQuestions();
+  const { manifest, questions } = await readReviewedPack(packDir);
   const progress = options.progress ?? readProgressFile(progressFile(manifest.id));
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now);

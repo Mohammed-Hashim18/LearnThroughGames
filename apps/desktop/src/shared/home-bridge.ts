@@ -1,3 +1,4 @@
+import type { ReviewBadge } from '@game-learning/content';
 import type { CheckQuestions, CheckStatus } from '@game-learning/hub';
 import type {
   Answer,
@@ -13,7 +14,8 @@ export interface HomeStatus {
   language: string;
   players: { id: string; name: string }[];
   activePlayer: string;
-  pack: { title: string; questions: number };
+  /** `review`: the "Checked by a teacher" badge. */
+  pack: { title: string; questions: number; review?: ReviewBadge };
   /** Name of the connected game, or null when no game is connected. */
   game: string | null;
   xp: number;
@@ -32,7 +34,13 @@ export interface HomeStatus {
   /** A downloaded update waiting for a restart (its version). */
   updateReady?: string;
   /** Packs made on this PC from notes ("Make a pack from my notes"), newest first. */
-  myPacks: { dir: string; title: string; questions: number; current: boolean }[];
+  myPacks: {
+    dir: string;
+    title: string;
+    questions: number;
+    current: boolean;
+    review?: ReviewBadge;
+  }[];
   /** For games that connect by hand (Luanti: /gl_connect <port> <token>). */
   connect?: { port: number; token: string };
   /** "Ask the companion": the overlay hotkey as shown ("" = none), and reduce motion. */
@@ -50,6 +58,8 @@ export type HomeAction =
   | 'sharePack'
   | 'openPackFile'
   | 'makePack'
+  /** "Review this pack" (the pack being studied). */
+  | 'review'
   /** Study one of "My packs" (value: its folder). */
   | 'usePack'
   | 'openLog'

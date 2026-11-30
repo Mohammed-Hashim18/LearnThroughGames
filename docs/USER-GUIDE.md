@@ -38,6 +38,21 @@ Wondering "why?" after an explanation? Ask. **Ask the companion** («اسأل ا
 - **Ask your own AI** (setting `askOwnAi`, off by default): after an answer is found, it copies a prompt with your question and the passages found. Paste it into the AI chat you already use; it is asked to answer only from your notes. No key; the app itself sends nothing.
 - Esc or × closes the box on the game screen. The answer is shown as text (it is not read aloud).
 
+## Review this pack (for teachers and parents)
+
+AI can make mistakes. **مراجعة الحزمة / Review this pack** in the main window (or the tray menu) shows every question of the pack you study on one page, grouped by lesson: the question, the right answer, the wrong choices, the explanation and the fact it comes from. For each one:
+
+- **Keep** (key **K**): it is fine.
+- **Edit** (key **E**): fix the question, the choices, which one is right, or the explanation, right there. **Save** (Ctrl+Enter) checks it first (no empty choice, two choices not the same, one right answer). **Esc** cancels.
+- **Remove** (key **R**): it is never asked.
+- **Undo** (key **U**) forgets the decision; **↑ ↓** move between questions.
+
+The filters show only the questions **not reviewed yet**, the ones **flagged by checks** (problems the pipeline's AI review wrote in `coverage.json`, and quick checks such as two equal choices or a very long question), or the **removed** ones. The bar at the top counts "34 of 60 reviewed". Type your name once; it goes on the badge.
+
+The pack's own files are never changed. Your decisions are saved at once in a small review file: `review.json` in the pack's folder, or `%APPDATA%\game-learning\reviews\<pack id>.json` for the example packs. The game uses them the next time the app starts, or now with **Use the changes now (restarts the app)**.
+
+When every question is reviewed, the pack shows **Checked by a teacher**, with your name and the date, in the main window and in **My progress**. If the pack gets new questions later, it says how many are not reviewed yet. **Export a reviewed copy…** writes a copy of the pack, with your changes, into a folder you choose (as `<pack id>-reviewed`), ready to share; when it is fully reviewed, the badge travels with it. With a parent PIN, the page asks for the PIN first.
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:

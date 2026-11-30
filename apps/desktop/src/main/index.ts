@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import type { ReviewBadge } from '@game-learning/content';
 import {
   BUNDLE_EXTENSION,
   BundleError,
@@ -36,6 +37,7 @@ import {
   profileDir,
   readOwnTemplate,
   readProfiles,
+  readReviewedPack,
   readSettingsFile,
   renameProfile,
   reportHtml,
@@ -103,6 +105,7 @@ import { createAsk } from './ask.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
 import { reminderDue } from './reminder.ts';
+import { setUpReview } from './review/window.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 
@@ -582,7 +585,7 @@ let latestState: StateMessage | undefined;
 let homeInfo:
   | {
       language: string;
-      pack: { title: string; questions: number };
+      pack: { title: string; questions: number; review?: ReviewBadge };
       lessons: { id: string; title: string }[];
       preset: string;
       /** Folder of the pack being studied. */
@@ -616,6 +619,7 @@ function homeStatus(): HomeStatus {
       title: p.title,
       questions: p.questions,
       current: resolve(p.dir) === resolve(homeInfo?.packDir ?? ''),
+      ...(p.review ? { review: p.review } : {}),
     })),
     ...(gameLink ? { connect: gameLink } : {}),
     ask: {
@@ -631,6 +635,19 @@ function homeStatus(): HomeStatus {
 
 const myPacksDir = () => join(configDir(), 'packs');
 let openMakePack = () => {};
+let openReview = () => {};
+
+/** The review of the studied pack changed: show its new badge in the main window. */
+function reviewChanged() {
+  const dir = homeInfo?.packDir;
+  if (!dir) return;
+  void readReviewedPack(dir)
+    .then((pack) => {
+      if (homeInfo) homeInfo = { ...homeInfo, pack: { ...homeInfo.pack, review: pack.badge } };
+      pushHome();
+    })
+    .catch((error) => log(`review: ${String(error)}`));
+}
 
 /** Studies a pack: the pack folder is a restart setting. */
 function studyPack(dir: string) {
@@ -769,6 +786,9 @@ function registerHomeHandlers() {
         return void openPackFile();
       case 'makePack':
         return openMakePack();
+      case 'review':
+        // The review window asks for the PIN itself when one is set.
+        return openReview();
       case 'usePack':
         // Only packs made on this PC, from the list the main window shows.
         if (value && isInside(myPacksDir(), value) && isPack(value)) {
@@ -1130,6 +1150,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       },
       { label: 'Choose content pack…', enabled: !locked, click: () => void choosePack() },
       { label: 'Make a pack from my notes…', enabled: !locked, click: () => openMakePack() },
+      { label: locked ? 'Review this pack… 🔒' : 'Review this pack…', click: () => openReview() },
       {
         label: 'Template',
         enabled: !locked,
@@ -1541,7 +1562,11 @@ app.whenReady().then(async () => {
   gameLink = { port: running.hub.port, token: running.hub.token };
   homeInfo = {
     language: uiLanguage,
-    pack: { title: running.manifest.title, questions: running.questions },
+    pack: {
+      title: running.manifest.title,
+      questions: running.questions,
+      review: running.review,
+    },
     lessons: running.manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title })),
     ),
@@ -1564,6 +1589,18 @@ app.whenReady().then(async () => {
     log,
     study: studyPack,
     onMade: () => pushHome(),
+    prepare: scaleText,
+    icon: join(resourcesDir, 'tray.png'),
+  }).open;
+  openReview = setUpReview({
+    packDir: () => homeInfo?.packDir ?? running.packDir,
+    builtIn: (dir) => isInside(examplesDir, dir) || resolve(dir) === resolve(examplesDir),
+    language: () => ((homeInfo?.language ?? 'en').startsWith('ar') ? 'ar' : 'en'),
+    locked: () => hasPin(),
+    checkPin: (pin) => checkPin(pin),
+    restart: (reason) => restart(reason),
+    onChanged: reviewChanged,
+    log,
     prepare: scaleText,
     icon: join(resourcesDir, 'tray.png'),
   }).open;

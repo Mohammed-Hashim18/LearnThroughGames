@@ -1,0 +1,298 @@
+/* "Review this pack": every question on one page, grouped by lesson. */
+main.review {
+  max-width: 900px;
+  padding-bottom: 110px;
+}
+.review .pack-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.review .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 15px;
+  margin: 4px 0 10px;
+}
+.review .badge.checked {
+  background: #1d3a2a;
+  color: #7be0a4;
+  border: 1px solid #2f6a4a;
+}
+.review .badge.outdated {
+  background: #3a2f1d;
+  color: #ffc56e;
+  border: 1px solid #6a5130;
+}
+.review .field input[type="text"] {
+  min-width: 280px;
+}
+.review .progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+.review .progress .bar {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: #2a2f3a;
+  overflow: hidden;
+}
+.review .progress .bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #2f6fde, #5fd38d);
+  transition: width 0.25s;
+}
+.review .progress .count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.review .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.review .filters small {
+  color: #a7adbb;
+  margin-inline-start: 4px;
+}
+.review .filters .primary small {
+  color: #dbe6ff;
+}
+.review .keys {
+  font-size: 13px;
+}
+.review .empty {
+  padding: 30px;
+  text-align: center;
+  color: #a7adbb;
+}
+.review h2 {
+  position: sticky;
+  top: 0;
+  background: #14161c;
+  z-index: 1;
+  padding-top: 8px;
+}
+
+/* One question. */
+.review .question {
+  background: #1b1f27;
+  border: 1px solid #2a2f3a;
+  border-inline-start: 5px solid #3a4152;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 10px 0;
+  scroll-margin: 60px 0 100px;
+}
+.review .question.active {
+  border-color: #3d62ad;
+  box-shadow: 0 0 0 2px #3d62ad55;
+}
+.review .question:focus-visible {
+  outline: 3px solid #6fb3ff;
+  outline-offset: 2px;
+}
+.review .question.keep {
+  border-inline-start-color: #5fd38d;
+}
+.review .question.edited {
+  border-inline-start-color: #6fb3ff;
+}
+.review .question.removed {
+  border-inline-start-color: #ff7a7a;
+}
+.review .question header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.review .num {
+  color: #7d8494;
+  font-weight: 700;
+}
+.review .status {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #2a2f3a;
+  color: #c4c9d4;
+}
+.review .status.keep {
+  background: #1d3a2a;
+  color: #7be0a4;
+}
+.review .status.edited {
+  background: #1d2c45;
+  color: #9ccaff;
+}
+.review .status.removed {
+  background: #45201f;
+  color: #ff9b9b;
+}
+.review .flag {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #3a2f1d;
+  color: #ffc56e;
+}
+.review .flag.low {
+  background: #2a2f3a;
+  color: #c4c9d4;
+}
+.review .flag .why {
+  color: #e0c79c;
+}
+.review .prompt {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 2px 0 8px;
+}
+.review dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 14px;
+  row-gap: 2px;
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.review dt {
+  grid-column: 1;
+  color: #a7adbb;
+}
+.review dd {
+  grid-column: 2;
+  margin: 0;
+}
+.review dd ol {
+  margin: 0;
+  padding-inline-start: 1.3em;
+}
+.review dd.right {
+  color: #7be0a4;
+}
+.review dd.wrong {
+  color: #e7b1b1;
+}
+.review dd.fact {
+  color: #c9cfdc;
+  font-style: italic;
+}
+.review .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.review .actions button.chosen.keep {
+  background: #1d3a2a;
+  border-color: #5fd38d;
+}
+.review .actions button.chosen.edited {
+  background: #1d2c45;
+  border-color: #6fb3ff;
+}
+.review .actions button.chosen.removed {
+  background: #45201f;
+  border-color: #ff7a7a;
+}
+.review kbd {
+  font: inherit;
+  font-size: 11px;
+  color: #a7adbb;
+  border: 1px solid #3a4152;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-inline-start: 2px;
+}
+
+/* Inline edit. */
+.review .edit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review .edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #a7adbb;
+  font-size: 14px;
+}
+.review .edit label.inline {
+  flex-direction: row;
+  align-items: center;
+  color: #eef0f4;
+  font-size: 15px;
+  display: inline-flex;
+  margin-inline-end: 16px;
+}
+.review .edit textarea {
+  font: inherit;
+  font-size: 15px;
+  color: #eef0f4;
+  background: #1f232c;
+  border: 1px solid #3a4152;
+  border-radius: 8px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.review .edit fieldset {
+  border: 1px solid #2a2f3a;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.review .edit legend {
+  color: #a7adbb;
+  font-size: 14px;
+  padding: 0 4px;
+}
+.review .choice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.review .choice-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+.review .choice-row input[type="radio"] {
+  width: 18px;
+  height: 18px;
+}
+.review .problem {
+  color: #ff9b9b;
+  margin: 0;
+}
+.review .pin {
+  margin-top: 30px;
+}
+.review footer .saved {
+  margin-inline-end: auto;
+  color: #a7adbb;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* A removed question stays visible, crossed out (after .prompt and dl on purpose). */
+.review .question.removed .prompt,
+.review .question.removed dl {
+  opacity: 0.55;
+}
+.review .question.removed .prompt {
+  text-decoration: line-through;
+}
+.review footer button {
+  white-space: nowrap;
+}

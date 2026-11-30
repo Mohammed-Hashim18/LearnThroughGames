@@ -1,6 +1,8 @@
-import { LOCALES } from '@game-learning/locales';
+import type { ReviewBadge } from '@game-learning/content';
+import { format, LOCALES } from '@game-learning/locales';
 import type { Answer, ChallengeView } from '@game-learning/protocol';
 import {
+  BadgeCheck,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -20,6 +22,7 @@ import {
   Smartphone,
   Sparkles,
   Star,
+  TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type {
@@ -42,6 +45,29 @@ const api = window.gameLearningHome;
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.home, en: LOCALES.en.home };
+
+/** "Checked by a teacher" (who, when), or how many new questions are not reviewed. */
+function Badge({ badge, lang }: { badge: ReviewBadge | undefined; lang: 'ar' | 'en' }) {
+  const t = LOCALES[lang].review.badge;
+  if (badge?.state === 'checked') {
+    const by = badge.reviewer ? ` · ${format(t.by, { name: badge.reviewer })}` : '';
+    return (
+      <span className="review-badge checked">
+        <BadgeCheck size="1em" aria-hidden className="icon" /> {t.checked}
+        <bdi>{by}</bdi> · <bdi>{badge.date.slice(0, 10)}</bdi>
+      </span>
+    );
+  }
+  if (badge?.state === 'outdated') {
+    return (
+      <span className="review-badge outdated">
+        <TriangleAlert size="1em" aria-hidden className="icon" />{' '}
+        {format(t.outdated, { count: badge.notReviewed })}
+      </span>
+    );
+  }
+  return null;
+}
 
 export function HomeApp() {
   const [status, setStatus] = useState<HomeStatus>();
@@ -154,6 +180,7 @@ export function HomeApp() {
           <small>
             · {status.pack.questions} {t.questions}
           </small>
+          <Badge badge={status.pack.review} lang={lang} />
         </span>
       </div>
       {status.lessons.length > 1 && (
@@ -229,6 +256,10 @@ export function HomeApp() {
           <Sparkles size="1em" aria-hidden className="icon" /> {t.makePack}
           {lock}
         </button>
+        <button type="button" onClick={() => act('review')}>
+          <ClipboardCheck size="1em" aria-hidden className="icon" /> {t.review}
+          {lock}
+        </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
@@ -245,7 +276,7 @@ export function HomeApp() {
                   {p.title}
                 </span>
                 <small>
-                  {p.questions} {t.questions}
+                  {p.questions} {t.questions} <Badge badge={p.review} lang={lang} />
                 </small>
                 {p.current ? (
                   <span className="current">{t.studyingNow}</span>
