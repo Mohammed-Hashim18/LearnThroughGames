@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Settings } from '@game-learning/hub';
 import { describe, expect, it } from 'vitest';
 import {
+  askEveryMinutes,
   installId,
   LiveService,
   liveConfigOf,
@@ -74,6 +75,26 @@ describe('live voice settings', () => {
         }),
       ),
     ).toBe(false);
+  });
+
+  it('asks more often with live voice on (its own timer, unless the usual one is shorter)', () => {
+    const on = { liveVoice: 'own-key', liveVoiceAgreed: true } as const;
+    expect(askEveryMinutes(Settings.parse({}))).toBe(0);
+    expect(askEveryMinutes(Settings.parse({ askEveryMinutes: 10 }))).toBe(10);
+    expect(askEveryMinutes(Settings.parse(on))).toBe(4);
+    expect(askEveryMinutes(Settings.parse({ ...on, askEveryMinutes: 10 }))).toBe(4);
+    expect(askEveryMinutes(Settings.parse({ ...on, askEveryMinutes: 2 }))).toBe(2);
+    expect(askEveryMinutes(Settings.parse({ ...on, liveVoiceAskEveryMinutes: 0 }))).toBe(0);
+  });
+
+  it('voice only: the card setting reaches the overlay', () => {
+    const settings = Settings.parse({
+      liveVoice: 'own-key',
+      liveVoiceAgreed: true,
+      liveVoiceCard: 'voice-only',
+    });
+    expect(liveConfigOf(settings).voiceOnly).toBe(true);
+    expect(liveConfigOf(Settings.parse({})).voiceOnly).toBe(false);
   });
 
   it('keeps one install id', () => {

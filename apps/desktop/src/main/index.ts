@@ -95,6 +95,7 @@ import { MAP_IPC, type MapStatus } from '../shared/map-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import { createAsk } from './ask.ts';
 import {
+  askEveryMinutes,
   installId,
   LiveService,
   liveConfigOf,
@@ -1828,7 +1829,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       askAtBench: settings.askAtBench,
       askOnNewArea: settings.askOnNewArea,
       askBeforeBoss: settings.askBeforeBoss,
-      askEveryMinutes: settings.askEveryMinutes,
+      askEveryMinutes: askEveryMinutes(settings),
       warmUpQuestions: settings.warmUpQuestions,
       homeworkMinutes: settings.homeworkMinutes,
       // Live voice teaches the bench lesson out loud, so the hub sends one.

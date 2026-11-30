@@ -39,10 +39,22 @@ export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfi
     voice: settings.liveVoiceVoice === 'default' ? undefined : settings.liveVoiceVoice,
     dialect: settings.liveVoiceDialect,
     languageOnly: settings.liveVoiceLanguageOnly,
+    voiceOnly: settings.liveVoiceCard === 'voice-only',
     topics: settings.liveVoiceTopics,
     model: settings.liveVoiceModel,
     hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
   };
+}
+
+/**
+ * Minutes between timed questions: with live voice on, its own (shorter) timer, unless the
+ * usual one is already shorter. 0 = none.
+ */
+export function askEveryMinutes(settings: Settings): number {
+  const usual = settings.askEveryMinutes;
+  const live = liveConfigOf(settings).enabled ? settings.liveVoiceAskEveryMinutes : 0;
+  if (usual > 0 && live > 0) return Math.min(usual, live);
+  return usual > 0 ? usual : live;
 }
 
 /** Whether the game should draw questions: not in "keep playing" live mode (it would pause). */

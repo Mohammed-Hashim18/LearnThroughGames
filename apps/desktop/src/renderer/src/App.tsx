@@ -262,6 +262,11 @@ export function App() {
   // Live voice cannot be reached (no internet, the service is down, the free minutes are used
   // up): answers by voice still work, heard on this PC, until a session works again.
   const liveDown = liveConfig.enabled && live.view.phase === 'error';
+  // "Voice only": the companion asks out loud and the card stays hidden while the session works.
+  const voiceOnly =
+    liveConfig.enabled &&
+    liveConfig.voiceOnly &&
+    (live.view.phase === 'ready' || live.view.phase === 'talking');
   const answerVoice = useMemo(
     () => (liveDown && !voiceConfig.enabled ? { ...voiceConfig, enabled: true } : voiceConfig),
     [liveDown, voiceConfig],
@@ -478,7 +483,12 @@ export function App() {
       {(speech.state.phase !== 'idle' || speech.state.download) && (
         <VoiceBadge state={speech.state} />
       )}
-      {card?.kind === 'challenge' && (
+      {card?.kind === 'challenge' && voiceOnly && (
+        <div className="voice-only-chip" role="status">
+          <Mic size="1em" aria-hidden className="icon" /> {t(language, 'voiceOnlyAsk')}
+        </div>
+      )}
+      {card?.kind === 'challenge' && !voiceOnly && (
         <ChallengeCard
           autoRead={!liveConfig.enabled}
           challenge={card.challenge}
@@ -600,6 +610,7 @@ const LIVE_OFF: LiveConfig = {
   react: false,
   dialect: 'any',
   languageOnly: true,
+  voiceOnly: false,
   topics: 'school',
   model: '',
   hotkey: '',
