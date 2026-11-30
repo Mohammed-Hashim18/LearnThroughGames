@@ -439,6 +439,7 @@ let homeInfo:
   | {
       language: string;
       pack: { title: string; questions: number; review?: ReviewBadge };
+      lessons: { id: string; title: string }[];
       preset: string;
       /** Folder of the pack being studied. */
       packDir: string;
@@ -460,6 +461,8 @@ function homeStatus(): HomeStatus {
     ...(latestState?.today ? { today: latestState.today } : {}),
     locked: hasPin(),
     templates: templateList(language),
+    lessons: homeInfo?.lessons ?? [],
+    focusLesson: currentSettings().focusLesson,
     preset: homeInfo?.preset ?? 'gentle',
     phones: phones?.pairedPhones ?? 0,
     ...(updateState.ready ? { updateReady: updateState.ready } : {}),
@@ -559,9 +562,16 @@ function registerHomeHandlers() {
     const language = homeInfo?.language ?? 'en';
     const lockedOut =
       hasPin() &&
-      ['player', 'template', 'choosePack', 'openPackFile', 'makePack', 'usePack', 'phone'].includes(
-        action,
-      );
+      [
+        'player',
+        'template',
+        'focus',
+        'choosePack',
+        'openPackFile',
+        'makePack',
+        'usePack',
+        'phone',
+      ].includes(action);
     if (lockedOut) return;
     switch (action) {
       case 'settings':
@@ -606,6 +616,10 @@ function registerHomeHandlers() {
         return;
       case 'installUpdate':
         return installUpdate();
+      case 'focus':
+        saveSetting('focusLesson', value ?? '');
+        applySettings(`focus: ${value || 'all lessons'}`);
+        return;
       case 'template':
         if (value && value !== homeInfo?.preset) choosePreset(value);
         return;
@@ -1180,6 +1194,9 @@ app.whenReady().then(async () => {
       questions: running.questions,
       review: running.review,
     },
+    lessons: running.manifest.units.flatMap((u) =>
+      u.lessons.map((l) => ({ id: l.id, title: l.title })),
+    ),
     preset: settings.preset,
     packDir: running.packDir,
   };
@@ -1308,6 +1325,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
+    focusLesson: settings.focusLesson,
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     studyBreak: {

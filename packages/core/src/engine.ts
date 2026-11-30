@@ -75,6 +75,11 @@ export interface EngineOptions {
   answerSeconds?: number;
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
+  /**
+   * "Tomorrow's test": only questions of this lesson (by their facts' lesson), until it is
+   * cleared. Unknown or empty lesson: every question.
+   */
+  focusLesson?: string | undefined;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions | undefined;
   /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
@@ -119,7 +124,14 @@ interface ActiveChallenge {
 /** The options that can change while the engine runs (settings applied without a restart). */
 export type LiveEngineOptions = Pick<
   EngineOptions,
-  'mechanics' | 'rewards' | 'answerSeconds' | 'dailyGoal' | 'studyBreak' | 'hints' | 'audioUrl'
+  | 'mechanics'
+  | 'rewards'
+  | 'answerSeconds'
+  | 'dailyGoal'
+  | 'studyBreak'
+  | 'hints'
+  | 'audioUrl'
+  | 'focusLesson'
 >;
 
 export class Engine {
@@ -407,7 +419,11 @@ export class Engine {
    * some, so the waiting time works as review; otherwise any fact.
    */
   #fact(reason: string): Outbound[] {
-    const facts = this.#options.facts ?? [];
+    const all = this.#options.facts ?? [];
+    // Focus on one lesson (tomorrow's test): loading screens show that lesson's facts too.
+    const focus = this.#options.focusLesson;
+    const inFocus = focus ? all.filter((f) => f.lessonId === focus) : [];
+    const facts = inFocus.length > 0 ? inFocus : all;
     if (facts.length === 0) return [];
     const due = new Map<string, number>();
     for (const q of this.#options.questions) {
@@ -644,9 +660,22 @@ export class Engine {
 
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
-    return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
-      kinds ? kinds.has(q.type) : true,
+    const inFocus = this.#focusFilter();
+    return this.#scheduler.next(
+      now,
+      this.#lastQuestionId,
+      (q) => (kinds ? kinds.has(q.type) : true) && inFocus(q),
     );
+  }
+
+  /** Questions of the focus lesson only (see EngineOptions.focusLesson). */
+  #focusFilter(): (q: Question) => boolean {
+    const focus = this.#options.focusLesson;
+    if (!focus) return () => true;
+    const lessonOf = new Map((this.#options.facts ?? []).map((f) => [f.id, f.lessonId]));
+    const inLesson = (q: Question) => q.factIds.some((id) => lessonOf.get(id) === focus);
+    // A lesson with no questions (or a pack without facts): no focus.
+    return this.#options.questions.some(inLesson) ? inLesson : () => true;
   }
 
   #ask(
