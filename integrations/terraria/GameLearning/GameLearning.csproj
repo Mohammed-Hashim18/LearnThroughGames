@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- tModLoader builds this mod when the folder is in ModSources (pnpm terraria:link). -->
+  <Import Project="..\tModLoader.targets" />
+  <PropertyGroup>
+    <AssemblyName>GameLearning</AssemblyName>
+  </PropertyGroup>
+</Project>

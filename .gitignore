@@ -44,3 +44,5 @@ apps/web-demo/screenshots/
 
 # Wrangler local state (wrangler dev)
 .wrangler/
+# Made on each PC: points the mod build at the local tModLoader install (tMLMod.targets).
+integrations/terraria/tModLoader.targets

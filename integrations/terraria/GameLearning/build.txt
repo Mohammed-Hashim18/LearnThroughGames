@@ -1,0 +1,6 @@
+displayName = Game Learning
+author = Game Learning contributors
+version = 0.1.0
+homepage = https://github.com/Mohammed-Hashim18/LearnThroughGames
+side = Client
+buildIgnore = *.md, bin/*, obj/*

@@ -171,17 +171,40 @@ export const STREAMER_OFF: StreamerOptions = {
  * momentRewardTable). Effects a game did not announce are skipped by the engine.
  */
 export function rewardRulesFor(options: Omit<CreateHubOptions, 'port' | 'packDir'>): RewardRules {
+  const table = momentRewardTable({
+    ...options.momentRewards,
+    currency: options.currencyReward ?? 50,
+    rewardsInGame: options.rewardsInGame ?? true,
+    companionPowers: options.companionPowers ?? true,
+  });
+  // Terraria (its own effects; Hollow Knight skips them): silver coins, and the companion's
+  // powers as life and Ironskin. Added to every moment too, so a death there pays as well.
+  const terraria =
+    options.rewardsInGame === false
+      ? []
+      : [
+          { name: 'terraria:coins', amount: options.currencyReward ?? 50 },
+          ...(options.companionPowers === false ? [] : TERRARIA_POWERS),
+        ];
   return {
     xpForCorrect: 10,
-    ...momentRewardTable({
-      ...options.momentRewards,
-      currency: options.currencyReward ?? 50,
-      rewardsInGame: options.rewardsInGame ?? true,
-      companionPowers: options.companionPowers ?? true,
-    }),
+    ...table,
+    effects: [...table.effects, ...terraria],
+    moments: Object.fromEntries(
+      Object.entries(table.moments ?? {}).map(([moment, items]) => [
+        moment,
+        [...items, ...terraria],
+      ]),
+    ),
     knowledgeBonus: options.knowledgeBonus ?? false,
   };
 }
+
+/** Terraria's companion powers: life points and seconds of Ironskin (+8 defense). */
+export const TERRARIA_POWERS = [
+  { name: 'terraria:heal', amount: 40 },
+  { name: 'terraria:ironskin', amount: 20 },
+];
 
 /** The engine options that follow the settings, and can change while the app runs. */
 function liveOptions(

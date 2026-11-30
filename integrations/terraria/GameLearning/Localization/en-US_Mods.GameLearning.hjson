@@ -1,0 +1,121 @@
+# Labels of the settings page (Settings → Mod Configuration → Game Learning). English only:
+# Terraria's font has no Arabic letters.
+Mods: {
+	GameLearning: {
+		Configs: {
+			LearningConfig: {
+				DisplayName: Game Learning
+
+				Headers: {
+					Template: Template (needs the Game Learning app running)
+					Moments: When questions come
+					Questions: Questions
+					Rewards: Rewards
+					Companion: The companion
+					Overlay: The app's overlay
+				}
+
+				Preset: {
+					Label: Template
+					Tooltip: A starting point; the settings below change it. Save to apply it in the app.
+				}
+				AskOnDeath: {
+					Label: Question after a death
+					Tooltip: Answer during the respawn timer to earn coins
+				}
+				AskAtBench: {
+					Label: Question when you sleep in a bed
+					Tooltip: Lie in a bed for 2 seconds
+				}
+				AskOnNewArea: {
+					Label: Question in a new biome
+					Tooltip: After 3 seconds in a biome you were not in
+				}
+				AskBeforeBoss: {
+					Label: Question when a boss appears
+					Tooltip: ""
+				}
+				AskEveryMinutes: {
+					Label: Question every (minutes)
+					Tooltip: While playing; 0 = never
+				}
+				CooldownSeconds: {
+					Label: Wait between death questions (seconds)
+					Tooltip: Fewer questions when you die often
+				}
+				WarmUpQuestions: {
+					Label: Warm-up questions
+					Tooltip: In a row when you enter a world
+				}
+				Hints: {
+					Label: Hints per question
+					Tooltip: A right answer after a hint earns half
+				}
+				AnswerSeconds: {
+					Label: Time to answer (seconds)
+					Tooltip: 0 = no limit; running out counts as wrong
+				}
+				DailyGoal: {
+					Label: Daily goal (questions)
+					Tooltip: 0 = none
+				}
+				NpcFacts: {
+					Label: Facts when talking to town NPCs
+					Tooltip: Printed in the chat (the overlay for Arabic)
+				}
+				RewardsInGame: {
+					Label: Rewards in the game
+					Tooltip: Off: only XP in the app
+				}
+				CurrencyReward: {
+					Label: Silver coins per right answer
+					Tooltip: 100 silver = 1 gold
+				}
+				CompanionPowers: {
+					Label: Companion's powers
+					Tooltip: Life and Ironskin for right answers
+				}
+				KnowledgeBonus: {
+					Label: Knowledge bonus
+					Tooltip: More coins for answer streaks and what you know well
+				}
+				Companion: {
+					Label: Companion
+					Tooltip: The small friend who cheers you on (here and in the app)
+				}
+				CompanionNearYou: {
+					Label: Companion next to you
+					Tooltip: Off: hidden (no companion anywhere)
+				}
+				ReduceMotion: {
+					Label: Less motion
+					Tooltip: The companion does not hover; calmer cards in the app
+				}
+				Sounds: {
+					Label: Answer sounds
+					Tooltip: Played by the app for right and wrong answers
+				}
+				HighContrast: {
+					Label: High contrast
+					Tooltip: Solid black question cards and white text on the overlay
+				}
+			}
+
+			Template: {
+				Gentle.Label: Learn while having fun
+				Student.Label: Serious study
+				Exam.Label: Exam prep
+				Language.Label: Language practice
+				Child.Label: Child (calm)
+				Challenge.Label: Challenge
+				Hardcore.Label: Hardcore
+			}
+
+			NpcFactsChoice: {
+				Off.Label: Never
+				Sometimes.Label: Sometimes
+				Often.Label: Often
+			}
+		}
+	}
+}

@@ -175,7 +175,7 @@ Game Learning is for anyone who plays games: children with their school books, a
 | Simulator (fake game)                     | 5     | 1      | Low      | **V1 ✅ done** | Contributors do not need to own a game.           |
 | Windows installer                         | 5     | 3      | Low      | **V1 ✅ done** | Friends will not install pnpm.                    |
 | Protocol conformance kit                  | 4     | 2      | Low      | **V2**         | Lets integration authors check their work alone.  |
-| Second game                               | 5     | 4      | Medium   | **V2**         | Proves the design is not Hollow Knight-only.      |
+| Second game: Terraria ✅ (branch)         | 5     | 4      | Medium   | **V2**         | Proves the design is not Hollow Knight-only.      |
 | Plugins from outside the repo             | 3     | 3      | Security | **V2**         | Only after the interfaces settle.                 |
 | Game–subject mapping knowledge base       | 4     | 5      | Low      | **V3**         | Needs many games and many contributors first.     |
 | Screen recognition for games without mods | 3     | 5      | High     | **V3**         | Fragile; mods are more reliable where they exist. |

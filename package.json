@@ -23,7 +23,8 @@
     "report": "pnpm --filter @game-learning/hub report",
     "import-deck": "pnpm --filter @game-learning/pipeline import-deck",
     "translate": "pnpm --filter @game-learning/pipeline translate",
-    "mod:zip": "dotnet build integrations/hollow-knight -c Release -p:ZipMod=true"
+    "mod:zip": "dotnet build integrations/hollow-knight -c Release -p:ZipMod=true",
+    "terraria:link": "node scripts/terraria-link.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",

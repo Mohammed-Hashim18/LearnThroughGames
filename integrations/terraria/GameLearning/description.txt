@@ -1,0 +1,5 @@
+Study inside Terraria. Questions from your own notes come at natural moments: after a death (during the respawn timer), when a boss appears, when you sleep in a bed and when you reach a new biome. Right answers give coins, healing and buffs (Regeneration, Ironskin).
+
+Needs the free Game Learning app running next to the game (it holds your notes and asks the questions): https://github.com/Mohammed-Hashim18/LearnThroughGames
+
+Questions appear on the app's overlay (play in windowed or borderless mode) or on your phone. Everything stays on your PC.

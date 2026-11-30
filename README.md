@@ -98,6 +98,8 @@
 | **Friends**   | Study race with friends: power cards, sabotages, answer to defend (same network, VPN, or online) | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                              | ✅     |
 |               | A free game anyone can try, more games                                                           | 🗺️     |
+|               | Terraria (tModLoader mod): deaths, bosses, beds, new biomes; coins, life, buffs      | 🧪     |
+|               | A free game anyone can try, more games                                               | 🗺️     |
 
 ## Try it
 

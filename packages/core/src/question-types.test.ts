@@ -127,4 +127,35 @@ describe('engine and surfaces', () => {
       if (challenge?.type === 'challenge') engine.handleDismiss(challenge.id);
     }
   });
+
+  it('a surface that cannot draw the pack language does not get the questions', () => {
+    const hello = (languages?: string[]) => ({
+      type: 'hello' as const,
+      protocol: '1',
+      role: 'game' as const,
+      token: 't',
+      integration: { id: 'g', name: 'G', version: '0' },
+      game: { id: 'g', name: 'G' },
+      capabilities: {
+        events: ['player.died'],
+        effects: [],
+        surface: {
+          kind: 'in-game' as const,
+          input: ['keyboard' as const],
+          ...(languages ? { languages } : {}),
+        },
+      },
+    });
+    const engine = (language: string) =>
+      new Engine({
+        pack: { id: 'p', title: 'P', language },
+        questions: [{ ...base, id: 'tf', type: 'true-false', prompt: 'True?', answer: true }],
+        store: new MemoryProgressStore(),
+        mechanics: [],
+        rewards: { xpForCorrect: 10, effects: [] },
+      });
+    expect(engine('ar').showsChallenges(hello(['en', 'fr']))).toBe(false);
+    expect(engine('en-GB').showsChallenges(hello(['en', 'fr']))).toBe(true);
+    expect(engine('ar').showsChallenges(hello())).toBe(true); // no list: any language
+  });
 });
