@@ -7,6 +7,7 @@ import {
 } from '@game-learning/content';
 import { z } from 'zod';
 import { questionsAsText, REVIEW_SYSTEM } from './prompts.ts';
+import { whyField } from './draft-question.ts';
 
 /**
  * "Use your own AI": no key. The app gives the person one prompt (their notes and the exact
@@ -57,7 +58,7 @@ const EXAMPLE = `{
     }
   ],
   "questions": [
-    { "type": "multiple-choice", "facts": [1], "prompt": "What makes water evaporate?", "choices": ["The sun's heat", "The wind", "The moon", "Snow"], "answer": 0, "explanation": "The sun warms the water and it rises as vapour.", "difficulty": 1 },
+    { "type": "multiple-choice", "facts": [1], "prompt": "What makes water evaporate?", "choices": ["The sun's heat", "The wind", "The moon", "Snow"], "answer": 0, "explanation": "The sun warms the water and it rises as vapour.", "difficulty": 1, "why": { "reason": "Heat gives water the energy to turn into a gas.", "wrong": ["The sun pulls water up like a magnet.", "Water hides from the light."] } },
     { "type": "true-false", "facts": [2], "prompt": "Clouds are made of tiny drops of water.", "answer": true, "explanation": "…", "difficulty": 1 },
     { "type": "typed", "facts": [1], "prompt": "Water turning into vapour is called …?", "answers": ["evaporation"], "explanation": "…", "difficulty": 2 },
     { "type": "ordering", "facts": [1, 2], "prompt": "Put the steps in order.", "items": ["The sun warms the sea", "Vapour rises", "Clouds form"], "explanation": "…", "difficulty": 2 },
@@ -104,6 +105,7 @@ Rules for good questions:
 - Wrong choices are believable but clearly wrong; no "all of the above".
 - Mix the position of the right answer.
 - A true-false statement is not a trick; about half are false.
+- Optional "why" (add it when the notes give a real reason): "reason" says WHY the right answer is right, in one short sentence from the notes; "wrong" has 2 believable wrong reasons. The game sometimes asks "Why is that?" after a right answer. Leave "why" out for names, dates and plain definitions.
 
 Before you answer, check your work: every fact is taught and tested, every answer is right, the JSON is valid.
 
@@ -127,6 +129,11 @@ const base = {
   prompt: z.string().min(1),
   explanation: z.string().default(''),
   difficulty: z.number().int().min(1).max(3).catch(2).default(2),
+  /** Optional "why" step; a broken one is dropped, never the question. */
+  why: z
+    .object({ reason: z.string(), wrong: z.array(z.string()) })
+    .optional()
+    .catch(undefined),
 };
 const AnswerQuestion = z.discriminatedUnion('type', [
   z.object({
@@ -320,6 +327,7 @@ export function readOwnAiAnswer(text: string, language: 'ar' | 'en'): OwnAiRead 
       prompt: d.prompt.trim(),
       explanation: d.explanation.trim(),
       difficulty: d.difficulty,
+      ...whyField(d.why?.reason, d.why?.wrong),
     };
     const candidate =
       d.type === 'multiple-choice'

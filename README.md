@@ -30,6 +30,7 @@
 |               | Study breaks: the game pauses until you answer enough                                | 🧪     |
 | **Questions** | Multiple choice, true/false                                                          | ✅     |
 |               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
+|               | "Why is that?" after a right answer: pick the reason, earn a bonus                   | 🧪     |
 |               | Read aloud (Arabic and English voices)                                               | ✅     |
 |               | Answer by voice (experimental: slow, needs the exact words)                          | 🧪     |
 |               | Talk with the companion (live voice, online, opt-in): it asks, you answer naturally  | 🧪     |

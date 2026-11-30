@@ -22,8 +22,36 @@ export const DraftQuestion = z.object({
     .describe('matching: the right pairs; otherwise empty'),
   explanation: z.string(),
   difficulty: z.number().int().min(1).max(3),
+  whyReason: z
+    .string()
+    .optional()
+    .describe(
+      'Why the right answer is right, in one short sentence; empty when there is no reason',
+    ),
+  whyWrong: z
+    .array(z.string())
+    .optional()
+    .describe('2 believable but wrong reasons; empty when whyReason is empty'),
 });
 export type DraftQuestion = z.infer<typeof DraftQuestion>;
+
+/**
+ * The optional "why" of a question: the real reason and 2–3 different wrong ones. Anything less
+ * is dropped (the app then builds a "why" itself when it safely can).
+ */
+export function whyField(
+  reason: string | undefined,
+  wrong: string[] | undefined,
+): { why: NonNullable<Question['why']> } | Record<string, never> {
+  const real = reason?.trim() ?? '';
+  const key = (s: string) => s.trim().toLowerCase();
+  const others = (wrong ?? [])
+    .map((w) => w.trim())
+    .filter((w, i, all) => w.length > 0 && all.findIndex((o) => key(o) === key(w)) === i)
+    .filter((w) => key(w) !== key(real))
+    .slice(0, 3);
+  return real.length > 0 && others.length >= 2 ? { why: { reason: real, wrong: others } } : {};
+}
 
 /**
  * Turns a draft into a pack question, or undefined when it is not valid (wrong shape, an answer
@@ -40,6 +68,7 @@ export function toQuestion(
     prompt: q.prompt,
     explanation: q.explanation,
     difficulty: q.difficulty,
+    ...whyField(q.whyReason, q.whyWrong),
   };
   const candidate = {
     'true-false': { ...base, type: q.type, answer: q.trueFalseAnswer },

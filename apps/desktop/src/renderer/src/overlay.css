@@ -157,6 +157,10 @@ body,
 .good {
   border-color: rgb(120 210 120 / 70%);
 }
+/* "Why?" after a right answer: the same card, marked as the second step. */
+.why {
+  border-color: rgb(140 180 250 / 70%);
+}
 .bad {
   border-color: rgb(232 196 106 / 70%);
 }

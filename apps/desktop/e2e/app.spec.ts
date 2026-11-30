@@ -33,7 +33,8 @@ async function launch(settings: Record<string, unknown> = {}, env: Record<string
   home = mkdtempSync(join(tmpdir(), 'gl-e2e-'));
   writeFileSync(
     join(home, 'settings.json'),
-    JSON.stringify({ preset: 'gentle', xpBadge: 'always', ...settings }),
+    // No random "why" steps unless a test asks for them (they would change what comes next).
+    JSON.stringify({ preset: 'gentle', xpBadge: 'always', whyChance: 0, ...settings }),
   );
   app = await electron.launch({
     args: [appDir, `--user-data-dir=${join(home, 'electron')}`],
@@ -241,6 +242,64 @@ test('a wrong answer shows the memory tip on the card and the companion says it'
   await expect(bubble).toContainText(question.tip, { timeout: 6_000 });
   await expect(overlay.locator('.companion.mood-talking')).toBeVisible();
   await overlay.screenshot({ path: join(appDir, 'test-results', 'memory-tip-ar.png') });
+  game.close();
+});
+
+test('a right answer leads to "Why is that?", and the right reason earns a bonus', {
+  tag: '@own-settings',
+}, async () => {
+  await launch({ questionScreen: 'overlay', whyChance: 100, cooldownSeconds: 0 });
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  type Q = {
+    type: string;
+    prompt: string;
+    answer?: boolean;
+    choices?: string[];
+    answerIndex?: number;
+    explanation: string;
+    why?: { reason: string };
+  };
+  const questions = JSON.parse(readFileSync(join(examplePack, 'questions.json'), 'utf8')) as Q[];
+  const card = overlay.locator('.card');
+  // The example pack's first question has its own "why" (others get one only when their
+  // explanation gives a real reason). Skip the others with "Later".
+  let asked: Q | undefined;
+  for (let n = 0; !asked; n++) {
+    expect(n).toBeLessThan(30);
+    game.send(died(`d${n}`));
+    await expect(card.locator('.prompt')).toBeVisible();
+    const prompt = (await card.locator('.prompt').textContent()) ?? '';
+    const q = questions.find((x) => x.prompt === prompt);
+    if (q?.why && (q.type === 'multiple-choice' || q.type === 'true-false')) {
+      asked = q;
+      break;
+    }
+    await card.getByRole('button', { name: 'Later' }).click();
+    await expect(card).toHaveCount(0);
+  }
+  const right =
+    asked.type === 'true-false'
+      ? asked.answer
+        ? 'True'
+        : 'False'
+      : (asked.choices?.[asked.answerIndex ?? 0] ?? '');
+  await card.locator('.choice', { hasText: right }).first().click();
+  await expect(card.locator('.verdict')).toContainText('Well done');
+
+  // A moment later, the second step: the same card, asking for the reason.
+  const why = overlay.locator('.card.why');
+  await expect(why).toBeVisible({ timeout: 8_000 });
+  await expect(why.locator('.reason')).toContainText('Why is that?');
+  await expect(why.locator('.prompt')).toContainText(asked.prompt);
+  await expect(why.locator('.choice')).toHaveCount(3);
+  await overlay.screenshot({ path: join(appDir, 'test-results', 'why-step.png') });
+
+  const reason = asked.why?.reason ?? asked.explanation.replace(/^[^.!?]{1,14}!\s+/, '');
+  await why.locator('.choice', { hasText: reason }).first().click();
+  await expect(card.locator('.verdict')).toContainText('You really get it!');
+  await expect(card.locator('.rewards')).toContainText('+5 XP');
+  await overlay.screenshot({ path: join(appDir, 'test-results', 'why-right.png') });
   game.close();
 });
 

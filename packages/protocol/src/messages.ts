@@ -215,6 +215,12 @@ export const ChallengeMessage = z.object({
    * after a hint earns half the reward.
    */
   hints: z.number().int().positive().optional(),
+  /**
+   * Set on a follow-up step after a right answer. "why": the player picks the reason for the
+   * answer they just gave (a normal multiple-choice view; the offer is the bonus). Screens may
+   * style it; older ones show it like any question.
+   */
+  followUp: z.enum(['why']).optional(),
   /** Reward offered for a correct answer, already limited to what the game supports. */
   offer: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),

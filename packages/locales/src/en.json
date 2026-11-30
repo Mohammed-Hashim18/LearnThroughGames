@@ -83,7 +83,11 @@
     "chatDecided": "Chat's answer was sent",
     "chatScore": "Chat score: {right}/{rounds}",
     "chatTop": "Top chatters",
-    "chatVotes": "{count} votes"
+    "chatVotes": "{count} votes",
+    "why": "Why is that?",
+    "whyRight": "You really get it!",
+    "whyWrong": "Good try. Here is the reason",
+    "whyBonus": "Bonus for knowing why"
   },
   "home": {
     "player": "Player",
@@ -180,6 +184,8 @@
       "answerSeconds": "Seconds to answer (0 = no limit)",
       "hints": "Hints per question (0 = none)",
       "memoryTips": "Memory tips after a wrong answer",
+      "whyChance": "\"Why?\" after a right answer: chance in % (0 = never)",
+      "whyBonus": "Bonus for knowing why, in % of the reward",
       "askOnDeath": "After a death",
       "askAtBench": "At a bench",
       "askOnNewArea": "On entering a new area",
@@ -613,6 +619,9 @@
     "copyFailed": "Could not copy the prompt.",
     "hotkey": "Open this box any time with {hotkey}.",
     "offline": "Searches your own lessons and facts on this PC. Nothing is sent anywhere.",
-    "askAbout": "Ask a question"
+    "askAbout": "Ask a question",
+  "why": {
+    "prompt": "{question} {answer}. Why is that?",
+    "promptNoAnswer": "{question} Why is that?"
   }
 }

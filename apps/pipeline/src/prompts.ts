@@ -71,6 +71,7 @@ export const QUESTIONS_SYSTEM = `You write short quiz questions for a child who 
 - Ask about understanding, not only word-for-word recall.
 - Use only knowledge from the facts list. Do not use "all of the above"/"none of the above".
 - "explanation": one or two kind sentences that teach the right answer; never shame the child.
+- "whyReason": WHY the right answer is right, in one short sentence from the facts that says more than the question and answer (a cause, a rule, a use). "whyWrong": 2 believable wrong reasons a child might think, clearly wrong to someone who learned the lesson. The game sometimes asks "Why is that?" after a right answer. Leave both empty when there is no real reason (a name, a date, a plain definition).
 - difficulty: 1 easy, 2 medium, 3 harder.
 - "factIds": the facts each question tests.`;
 

@@ -1674,6 +1674,8 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     memoryTips: settings.memoryTips,
+    whyChance: settings.whyChance,
+    whyBonus: settings.whyBonus,
     studyBreak: {
       everyMinutes: settings.studyBreakEveryMinutes,
       unlock: settings.studyBreakUnlock,

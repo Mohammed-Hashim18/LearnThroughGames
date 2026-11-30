@@ -125,6 +125,15 @@ export class QuestionScheduler {
     this.#store.setCard(questionId, result.card);
   }
 
+  /**
+   * Grades the same review again as "easy" (the player also knew why). `before` is the card as it
+   * was before `record`, so the review is not counted twice.
+   */
+  regradeEasy(questionId: string, before: CardInput | undefined, at: Date): void {
+    const result = this.#fsrs.next(before ?? createEmptyCard(at), at, Rating.Easy);
+    this.#store.setCard(questionId, result.card);
+  }
+
   #pick(list: Question[]): Question {
     return list[Math.floor(this.#random() * list.length)] ?? (list[0] as Question);
   }

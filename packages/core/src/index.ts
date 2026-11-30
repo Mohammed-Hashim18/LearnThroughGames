@@ -107,3 +107,16 @@ export {
   spokenWords,
   VOICE_KINDS,
 } from './voice.ts';
+export {
+  asReason,
+  buildWhy,
+  clearlyDifferent,
+  lessonKey,
+  shouldAskWhy,
+  WHY_DEFAULTS,
+  WHY_DELAY_MS,
+  type WhyMoment,
+  type WhyOptions,
+  type WhyStep,
+  whyBonus,
+} from './why.ts';

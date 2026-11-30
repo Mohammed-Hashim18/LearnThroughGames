@@ -34,6 +34,8 @@ const FIELD_GROUP: Record<string, string> = {
   answerSeconds: 'play',
   hints: 'play',
   memoryTips: 'play',
+  whyChance: 'play',
+  whyBonus: 'rewards',
   askOnDeath: 'when',
   askAtBench: 'when',
   askOnNewArea: 'when',

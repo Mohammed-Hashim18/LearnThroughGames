@@ -160,6 +160,18 @@ const QuestionBase = z.object({
    * trick (about 25 words at most) that helps remember the right answer next time.
    */
   tip: z.string().min(1).max(300).optional(),
+  /**
+   * Optional "Why?" follow-up after a right answer: the real reason and 2 believable wrong ones.
+   * Without it, the app builds one from explanations when it safely can.
+   */
+  why: z
+    .object({
+      /** The question to ask; default "… Why?". */
+      prompt: z.string().min(1).optional(),
+      reason: z.string().min(1),
+      wrong: z.array(z.string().min(1)).min(2).max(3),
+    })
+    .optional(),
 });
 
 export const Question = z.discriminatedUnion('type', [
