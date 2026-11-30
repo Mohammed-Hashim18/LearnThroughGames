@@ -68,6 +68,8 @@ const DEMO = {
       problems: {
         'no-json':
           'This does not look like the answer to the prompt. Paste the whole answer, from { to }. If it stopped in the middle, ask the AI to "continue".',
+        'cut-off':
+          'The answer stops in the middle (the AI ran out of room). Ask it to "continue", and paste the rest after it; or ask for fewer questions.',
         'bad-json':
           'The answer has a mistake in its format. Ask the AI: "Your JSON is not valid, please send it again, complete."',
         'wrong-shape':
@@ -78,6 +80,12 @@ const DEMO = {
         'This page sends nothing: you paste your notes into the AI chat yourself, and its terms apply. Your pack is kept in this browser so you can play it again.',
       makeOwn: 'Play with my questions',
       ownTooShort: 'Please write a little more first: at least two or three sentences.',
+      ownNeedNotes: 'Paste or type your notes above first.',
+      notesCut:
+        'Your notes were too long and were cut at {limit} characters. Make one pack per part.',
+      keyCut: 'With a Gemini key, only the first {limit} characters are used.',
+      looksLikeAnswer: "This looks like the AI's answer, not your notes.",
+      useAsAnswer: 'Use it as the answer',
       title: 'Make your own pack',
       intro:
         'Paste a few lines of notes on any topic. An AI finds the facts, writes a short lesson and questions, and you play with them.',
@@ -216,6 +224,8 @@ const DEMO = {
       problems: {
         'no-json':
           'لا يبدو هذا جواب الطلب. الصق الجواب كله من { إلى }. وإن توقف في المنتصف فاطلب منه «أكمل».',
+        'cut-off':
+          'الجواب ينقطع في المنتصف (نفدت مساحة الذكاء الاصطناعي). اطلب منه «أكمل» والصق الباقي بعده، أو اطلب أسئلة أقل.',
         'bad-json':
           'في شكل الجواب خطأ. اطلب من الذكاء الاصطناعي: «الـ JSON غير صالح، أرسله مرة أخرى كاملًا».',
         'wrong-shape':
@@ -226,6 +236,11 @@ const DEMO = {
         'هذه الصفحة لا ترسل شيئًا: أنت تلصق ملاحظاتك في محادثة الذكاء الاصطناعي بنفسك، وتنطبق شروطها. تُحفظ حزمتك في هذا المتصفح لتلعبها مرة أخرى.',
       makeOwn: 'العب بأسئلتي',
       ownTooShort: 'اكتب أكثر قليلًا أولًا: جملتين أو ثلاثًا على الأقل.',
+      ownNeedNotes: 'الصق ملاحظاتك أو اكتبها في الأعلى أولًا.',
+      notesCut: 'ملاحظاتك أطول من اللازم فقُصّت عند {limit} حرف. اصنع حزمة لكل جزء.',
+      keyCut: 'مع مفتاح Gemini تُستعمل أول {limit} حرف فقط.',
+      looksLikeAnswer: 'يبدو هذا جواب الذكاء الاصطناعي، لا ملاحظاتك.',
+      useAsAnswer: 'استعمله جوابًا',
       title: 'اصنع حزمتك الخاصة',
       intro:
         'الصق بضعة أسطر من ملاحظاتك في أي موضوع. يستخرج الذكاء الاصطناعي المعلومات ويكتب درساً قصيراً وأسئلة، ثم تلعب بها.',

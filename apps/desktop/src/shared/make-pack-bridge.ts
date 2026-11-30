@@ -85,7 +85,7 @@ export type ReviewCheck =
   | { ok: true; high: number; low: number }
   | {
       ok: false;
-      problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape' | 'no-photos';
+      problem: 'empty' | 'no-json' | 'cut-off' | 'bad-json' | 'wrong-shape' | 'no-photos';
       detail: string;
     };
 
@@ -102,7 +102,7 @@ export type AnswerCheck =
     }
   | {
       ok: false;
-      problem: 'empty' | 'no-json' | 'bad-json' | 'wrong-shape' | 'no-photos';
+      problem: 'empty' | 'no-json' | 'cut-off' | 'bad-json' | 'wrong-shape' | 'no-photos';
       detail: string;
     };
 

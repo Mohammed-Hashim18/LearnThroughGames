@@ -193,7 +193,13 @@ export interface OwnAiPack {
   skipped: string[];
 }
 
-export type OwnAiProblem = 'empty' | 'no-json' | 'bad-json' | 'wrong-shape' | 'no-photos';
+export type OwnAiProblem =
+  | 'empty'
+  | 'no-json'
+  | 'cut-off'
+  | 'bad-json'
+  | 'wrong-shape'
+  | 'no-photos';
 
 export type OwnAiRead =
   | { ok: true; pack: OwnAiPack }
@@ -205,13 +211,15 @@ export type OwnAiRead =
  */
 export function extractJson(text: string): unknown {
   const fence = '```';
-  let body = text;
-  const open = text.indexOf(fence);
+  // Some chat apps turn straight quotes into curly ones when the answer is copied.
+  let body = text.replace(/[\u201c\u201d\u201e\u201f]/g, '"');
+  const open = body.indexOf(fence);
   if (open >= 0) {
-    const close = text.indexOf(fence, open + fence.length);
-    if (close > open) body = text.slice(open + fence.length, close);
+    const close = body.indexOf(fence, open + fence.length);
+    body = close > open ? body.slice(open + fence.length, close) : body.slice(open + fence.length);
   }
   const start = body.indexOf('{');
+  if (start >= 0 && isCutOff(body.slice(start))) throw new SyntaxError('cut-off');
   const end = body.lastIndexOf('}');
   if (start < 0 || end <= start) throw new SyntaxError('no-json');
   const json = body.slice(start, end + 1);
@@ -220,6 +228,183 @@ export function extractJson(text: string): unknown {
   } catch {
     return JSON.parse(repairJson(json));
   }
+}
+
+/**
+ * True when the JSON stops before its end (more `{` / `[` opened than closed outside strings):
+ * the chat ran out of room for a long answer. The person can ask it to "continue".
+ */
+export function isCutOff(json: string): boolean {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') depth--;
+  }
+  return depth > 0 || inString;
+}
+
+// ── Forgiving the shapes chats really write ────────────────────────────────────
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const first = (o: Obj, ...keys: string[]) => keys.map((k) => o[k]).find((v) => v !== undefined);
+const toNumber = (v: unknown) => (typeof v === 'string' && /^\s*\d+\s*$/.test(v) ? Number(v) : v);
+
+const TYPE_ALIASES: Record<string, string> = {
+  multiplechoice: 'multiple-choice',
+  mcq: 'multiple-choice',
+  choice: 'multiple-choice',
+  truefalse: 'true-false',
+  tf: 'true-false',
+  boolean: 'true-false',
+  typed: 'typed',
+  shortanswer: 'typed',
+  short: 'typed',
+  fillin: 'typed',
+  fillintheblank: 'typed',
+  fillintheblanks: 'typed',
+  open: 'typed',
+  text: 'typed',
+  ordering: 'ordering',
+  order: 'ordering',
+  sequence: 'ordering',
+  sort: 'ordering',
+  matching: 'matching',
+  match: 'matching',
+  pairs: 'matching',
+};
+
+/** "multiple_choice", "Multiple Choice", "MCQ", "true/false" → the format's names. */
+function questionType(v: unknown): unknown {
+  if (typeof v !== 'string') return v;
+  const plain = v.trim().toLowerCase();
+  return TYPE_ALIASES[plain.replace(/[\s_/-]+/g, '')] ?? plain;
+}
+
+const TRUE = new Set(['true', 'yes', 'correct', 'right', 'صح', 'صحيح', 'نعم']);
+const FALSE = new Set(['false', 'no', 'incorrect', 'wrong', 'خطأ', 'خاطئ', 'خطا', 'لا']);
+
+/** A fact list as numbers: [1, 2], "1, 2", 1, ["1"] → [1, 2] / [1]. */
+function factNumbers(v: unknown): number[] | undefined {
+  if (v === undefined || v === null) return undefined;
+  const list = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[\s,]+/) : [v];
+  return list.map(toNumber).filter((n): n is number => typeof n === 'number');
+}
+
+/** The right choice as an index: 1 → 1, "2" → 2, "B" → 1, "B) The sun", "The sun" → its index. */
+function choiceIndex(answer: unknown, choices: string[]): unknown {
+  if (typeof answer !== 'string') return answer;
+  const text = answer.trim();
+  if (/^\d+$/.test(text)) return Number(text);
+  const byText = choices.findIndex((c) => c.trim().toLowerCase() === text.toLowerCase());
+  if (byText >= 0) return byText;
+  const letter = /^\(?([a-fA-F])(?:[).:]|$)/.exec(text)?.[1];
+  if (letter && (text.length === 1 || /^\(?[a-fA-F][).:]/.test(text))) {
+    return letter.toLowerCase().charCodeAt(0) - 97;
+  }
+  return answer;
+}
+
+/** Pairs as [{left, right}] from {"Vapour": "Water as a gas"} or [["Vapour", "Water as a gas"]]. */
+function matchingPairs(v: unknown): unknown {
+  if (isObj(v)) return Object.entries(v).map(([left, right]) => ({ left, right: String(right) }));
+  if (!Array.isArray(v)) return v;
+  return v.map((p) =>
+    Array.isArray(p) && p.length >= 2
+      ? { left: String(p[0]), right: String(p[1]) }
+      : isObj(p)
+        ? { left: first(p, 'left', 'term', 'a'), right: first(p, 'right', 'meaning', 'b') }
+        : p,
+  );
+}
+
+/** One question as the format wants it, from the shapes chats really write. */
+function normalizeQuestion(raw: unknown): unknown {
+  if (!isObj(raw)) return raw;
+  const q: Obj = { ...raw };
+  q.type = questionType(first(raw, 'type', 'kind', 'questionType'));
+  q.prompt = first(raw, 'prompt', 'question', 'text', 'q');
+  const facts = factNumbers(first(raw, 'facts', 'fact', 'factIds', 'fact_ids'));
+  if (facts !== undefined) q.facts = facts;
+  if (typeof raw.difficulty === 'string') q.difficulty = toNumber(raw.difficulty);
+  if (q.explanation !== undefined && typeof q.explanation !== 'string') delete q.explanation;
+  const answer = first(raw, 'answer', 'answerIndex', 'correct', 'correctAnswer', 'correct_answer');
+  if (q.type === 'multiple-choice') {
+    const choices = first(raw, 'choices', 'options');
+    if (Array.isArray(choices)) q.choices = choices.map((c) => String(c));
+    q.answer = choiceIndex(answer, Array.isArray(q.choices) ? (q.choices as string[]) : []);
+  } else if (q.type === 'true-false') {
+    const word = typeof answer === 'string' ? answer.trim().toLowerCase() : undefined;
+    q.answer =
+      word === undefined ? answer : TRUE.has(word) ? true : FALSE.has(word) ? false : answer;
+  } else if (q.type === 'typed') {
+    const answers = first(raw, 'answers', 'acceptedAnswers', 'accepted');
+    q.answers = Array.isArray(answers)
+      ? answers.map(String)
+      : typeof answer === 'string' || typeof answer === 'number'
+        ? [String(answer)]
+        : answers;
+  } else if (q.type === 'ordering') {
+    q.items = first(raw, 'items', 'order', 'steps', 'sequence', 'answer');
+  } else if (q.type === 'matching') {
+    q.pairs = matchingPairs(first(raw, 'pairs', 'matches', 'answer'));
+  }
+  return q;
+}
+
+/** A section as the format wants it (a plain string becomes an "explain" section). */
+function normalizeSection(s: unknown): unknown {
+  if (typeof s === 'string') return { kind: 'explain', body: s, facts: [] };
+  if (!isObj(s)) return s;
+  return { ...s, body: first(s, 'body', 'text', 'content'), facts: factNumbers(s.facts) ?? [] };
+}
+
+/**
+ * The whole answer as the format wants it: facts as plain sentences, no lessons (one lesson that
+ * teaches every fact is made), a fact's lesson as a string, and the other names chats use
+ * ("statement", "question", "options"…). It only fills gaps; the checks below stay strict.
+ */
+export function normalizeAnswer(raw: unknown): unknown {
+  if (!isObj(raw)) return raw;
+  const out: Obj = { ...raw };
+  const facts = first(raw, 'facts', 'Facts');
+  if (Array.isArray(facts)) {
+    out.facts = facts.map((f) =>
+      typeof f === 'string'
+        ? { lesson: 1, text: f }
+        : isObj(f)
+          ? { ...f, lesson: toNumber(f.lesson ?? 1), text: first(f, 'text', 'fact', 'statement') }
+          : f,
+    );
+  }
+  const lessons = first(raw, 'lessons', 'Lessons');
+  if (Array.isArray(lessons) && lessons.length > 0) {
+    out.lessons = lessons.map((l) => {
+      if (!isObj(l)) return l;
+      const sections = Array.isArray(l.sections)
+        ? l.sections.map(normalizeSection)
+        : [normalizeSection(String(first(l, 'body', 'text', 'content') ?? l.title ?? '…'))];
+      return { ...l, title: first(l, 'title', 'name') ?? '…', sections };
+    });
+  } else if (Array.isArray(out.facts) && out.facts.length > 0) {
+    // No lessons: one short lesson made of the facts themselves.
+    const list = out.facts as Obj[];
+    const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title : '…';
+    const body = list.map((f) => String(f.text ?? '')).join(' ');
+    out.lessons = [
+      { title, sections: [{ kind: 'explain', body, facts: list.map((_, i) => i + 1) }] },
+    ];
+    out.facts = list.map((f) => ({ ...f, lesson: 1 }));
+  }
+  const questions = first(raw, 'questions', 'Questions');
+  if (Array.isArray(questions)) out.questions = questions.map(normalizeQuestion);
+  return out;
 }
 
 /**
@@ -243,16 +428,21 @@ export function readOwnAiAnswer(text: string, language: 'ar' | 'en'): OwnAiRead 
   try {
     raw = extractJson(text);
   } catch (error) {
-    const noJson = error instanceof SyntaxError && error.message === 'no-json';
-    return noJson
-      ? { ok: false, problem: 'no-json', detail: '' }
-      : { ok: false, problem: 'bad-json', detail: String((error as Error).message).slice(0, 160) };
+    const message = error instanceof SyntaxError ? error.message : '';
+    if (message === 'no-json' || message === 'cut-off') {
+      return { ok: false, problem: message, detail: '' };
+    }
+    return {
+      ok: false,
+      problem: 'bad-json',
+      detail: String((error as Error).message).slice(0, 160),
+    };
   }
   // The chat got the photos prompt without photos (it was told to say so).
   if (typeof raw === 'object' && raw !== null && 'error' in raw && !('facts' in raw)) {
     return { ok: false, problem: 'no-photos', detail: '' };
   }
-  const parsed = OwnAiAnswer.safeParse(raw);
+  const parsed = OwnAiAnswer.safeParse(normalizeAnswer(raw));
   if (!parsed.success) {
     return {
       ok: false,

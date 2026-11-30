@@ -53,6 +53,21 @@ What changed in each release, for players and contributors. The format follows [
 ### Changed
 
 - **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+### Fixed
+
+- **"Your own AI (no key)"** (web demo and the app's Make a pack) takes answers as chats really write them:
+  - question types like `multiple_choice`, `True/False`, `MCQ`, `Short Answer`;
+  - a multiple-choice answer as a letter ("B"), the choice's text, or a string number;
+  - true/false as words (also صح / خطأ), and a typed answer as one string;
+  - facts as plain sentences, no lessons at all (one lesson is made from the facts);
+  - matching pairs as an object or two-item lists;
+  - curly quotes from a chat app.
+- An answer the chat **cut off** in the middle now says so ("ask it to continue"), instead of "this is not the answer".
+- **Web demo:**
+  - The notes box keeps long notes (about 3000 words) instead of cutting them at 3000 characters, and says when something was cut.
+  - **Copy the prompt** always says why it waits, and copies with an older method when the browser blocks the clipboard.
+  - An AI answer pasted into the notes box by mistake is spotted and can be moved to the answer box.
+- **Make a pack with a Gemini key:** a slow connection gets a second, longer try before the app says there is no internet.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 

@@ -158,9 +158,10 @@ describe('use your own AI: reading the answer', () => {
       ok: false,
       problem: 'no-json',
     });
+    // The chat stopped in the middle of a long answer.
     expect(readOwnAiAnswer('{"title": "x", "facts": [', 'en')).toMatchObject({
       ok: false,
-      problem: 'no-json',
+      problem: 'cut-off',
     });
     expect(readOwnAiAnswer('{"title": "x" "facts": []}', 'en')).toMatchObject({
       ok: false,

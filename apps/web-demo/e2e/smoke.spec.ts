@@ -280,3 +280,72 @@ test('live voice: asks first, then shows the free-minutes answer in the caption'
     '1',
   );
 });
+
+test('own AI: notes as JSON, an answer in the notes box, a loose answer, a cut-off answer', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./?lang=en');
+  await page.getByTestId('own-open').click();
+  const copy = page.getByTestId('own-copy');
+
+  // Nothing yet: the button says why it waits.
+  await expect(copy).toBeDisabled();
+  await expect(page.getByTestId('own-need-notes')).toBeVisible();
+
+  // Notes written as JSON (few spaces) still copy.
+  const jsonNotes = JSON.stringify({
+    topic: 'Volcanoes',
+    facts: [
+      'A volcano is an opening in the ground where hot melted rock comes out.',
+      'Melted rock under the ground is called magma; above the ground it is called lava.',
+    ],
+  });
+  await page.getByTestId('own-notes').fill(jsonNotes);
+  await copy.click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('magma');
+
+  // Long notes are kept (about 3000 words), not cut at 3000 characters.
+  const long = 'The sun warms the sea and the water rises. '.repeat(120);
+  await page.getByTestId('own-notes').fill(long);
+  await expect(page.getByTestId('own-notes')).toHaveValue(long);
+  await expect(page.getByTestId('own-notes-cut')).toHaveCount(0);
+
+  // The AI's answer pasted into the notes box by mistake: offered as the answer.
+  const loose = {
+    title: 'Volcanoes',
+    facts: ['A volcano lets hot melted rock out.', 'Magma is melted rock under the ground.'],
+    questions: [
+      {
+        type: 'multiple_choice',
+        facts: [2],
+        question: 'Melted rock under the ground is?',
+        options: ['Lava', 'Magma', 'Ash'],
+        answer: 'B',
+      },
+      {
+        type: 'True/False',
+        facts: [1],
+        prompt: 'A volcano lets hot melted rock out.',
+        answer: 'true',
+      },
+      { type: 'true_false', facts: [2], prompt: 'Magma is frozen water.', answer: 'False' },
+    ],
+  };
+  await page.getByTestId('own-notes').fill(`Here it is:\n${JSON.stringify(loose)}`);
+  await page.getByTestId('own-use-answer').click();
+  await expect(page.getByTestId('own-notes')).toHaveValue('');
+  await expect(page.getByTestId('own-found')).toContainText(
+    'Found 2 facts, 1 lesson(s) and 3 questions',
+  );
+
+  // Cut off in the middle: a clear message, not "not the answer".
+  await page.getByTestId('own-answer').fill(JSON.stringify(loose).slice(0, 120));
+  await expect(page.getByTestId('own-answer-problem')).toContainText('stops in the middle');
+
+  // The loose answer plays.
+  await page.getByTestId('own-answer').fill(JSON.stringify(loose));
+  await page.getByTestId('own-play-answer').click();
+  await expect(page.locator('.topbar-pack')).toContainText('Volcanoes');
+});
