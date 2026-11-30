@@ -91,7 +91,7 @@ async function start(
   };
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 40));
+const settle = () => new Promise((r) => setTimeout(r, 150));
 function take(inbox: Record<string, unknown>[], type: string) {
   const found = inbox.filter((m) => m.type === type);
   inbox.splice(0, inbox.length, ...inbox.filter((m) => m.type !== type));
