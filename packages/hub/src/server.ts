@@ -404,7 +404,7 @@ export class Hub {
   /** Sends a message to every screen (clients only; games with their own UI do not get it). */
   sendToClients(message: HubToClient): void {
     for (const peer of this.#peers) {
-      if (peer.role === 'client') send(peer.socket, peer.rewrite ? peer.rewrite(message) : message);
+      if (peer.role === 'client') peer.link.send(peer.rewrite ? peer.rewrite(message) : message);
     }
   }
 
