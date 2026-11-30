@@ -196,11 +196,26 @@ export class LiveService {
       throw new Error('No free-minutes server is set yet (Settings → Live voice).');
     }
     const doFetch = this.#d.fetch ?? fetch;
-    const response = await doFetch(`${server}/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ install: this.#d.installId(), model }),
-    });
+    const ask = () =>
+      doFetch(`${server}/token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ install: this.#d.installId(), model }),
+      });
+    // A network hiccup ("fetch failed") gets two more tries before the question falls back to
+    // voice answers on this PC; the log says why it failed (the cause, not just "fetch failed").
+    let response: Response | undefined;
+    for (let attempt = 1; !response; attempt++) {
+      try {
+        response = await ask();
+      } catch (error) {
+        const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+        const why = cause?.code ?? cause?.message ?? String(error);
+        if (attempt >= 3) throw new Error(`The free-minutes server could not be reached (${why}).`);
+        this.#d.log(`live voice: free-minutes server not reached (${why}), trying again`);
+        await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+      }
+    }
     const data = (await response.json().catch(() => ({}))) as {
       token?: string;
       model?: string;
