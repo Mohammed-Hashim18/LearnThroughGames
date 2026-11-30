@@ -1765,6 +1765,7 @@ function displayOf(settings: Settings) {
     companion: settings.companion,
     companionInGame: settings.companionInGame,
     askHotkey: shownHotkey(settings.askHotkey),
+    language: homeInfo?.language ?? 'en',
   };
 }
 

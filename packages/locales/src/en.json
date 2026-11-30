@@ -17,6 +17,8 @@
     "continue": "Continue",
     "keys": "Press the answer number on your keyboard, or click",
     "xp": "XP",
+    "game": "Game",
+    "noGame": "No game connected",
     "currency.grant": "Geo",
     "health.restore": "health",
     "applied": "arrived in the game ✓",

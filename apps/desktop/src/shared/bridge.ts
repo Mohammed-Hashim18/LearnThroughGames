@@ -105,6 +105,11 @@ export interface DisplaySettings {
   soundVolume: number;
   /** The "Ask the companion" hotkey as shown, e.g. "Ctrl+Shift+A" ("" = none). */
   askHotkey: string;
+  /**
+   * The app's language (setting uiLanguage, or the pack's): the badge and other text shown when
+   * no question is open. A question's own text follows the question's language.
+   */
+  language?: string;
 }
 
 /** Voice answers (settings voiceAnswers, voiceModel, voiceHotkey). */
