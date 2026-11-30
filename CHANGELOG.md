@@ -10,6 +10,7 @@ What changed in each release, for players and contributors. The format follows [
 - **"Checked by a teacher" badge:** when every question is reviewed, the main window and the progress report show it with the reviewer's name and the date; an exported copy carries it in `pack.json` (`review`). If the pack gets new questions later, it says "3 new questions not reviewed".
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 - **One-file packs (`.glpack`):** share the pack you study as one file and open one with a double click (checked before anything is written: safe paths, allowed file types, size limits, a valid manifest). `@game-learning/content/bundle`.
+- **Mistake notebook** in "My progress": the questions answered wrong last time, newest first, with the right answer and the explanation.
 
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 

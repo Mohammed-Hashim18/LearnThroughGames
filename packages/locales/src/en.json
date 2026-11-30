@@ -209,6 +209,9 @@
     "today": "today",
     "daysInRow": "days in a row",
     "none": "Nothing weak yet. Keep playing!",
+    "mistakesHeading": "Mistake notebook",
+    "mistakesNote": "Questions you got wrong last time. They come back in the game until you know them.",
+    "mistakeAnswer": "Right answer",
     "status": {
       "strong": "Strong",
       "learning": "Learning",

@@ -5,6 +5,8 @@ import {
   dayStreak,
   type FactStatus,
   lastDays,
+  type Mistake,
+  mistakes,
   type ProgressReport,
 } from '@game-learning/core';
 import { format, messages } from '@game-learning/locales';
@@ -25,7 +27,7 @@ export async function packReport(
   packDir: string,
   progress?: ProgressFile,
   options: { dailyGoal?: number; now?: Date } = {},
-): Promise<ProgressReport & { daily?: DailyReport; review?: ReviewBadge }> {
+): Promise<ProgressReport & { daily?: DailyReport; review?: ReviewBadge; mistakes?: Mistake[] }> {
   const reviewed = await readReviewedPack(packDir);
   const manifest = reviewed.manifest;
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
@@ -41,6 +43,7 @@ export async function packReport(
           calendar: lastDays(days, goal, now, 28),
         }
       : undefined;
+  const missed = mistakes(reviewed.questions, saved.answers);
   const report = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
@@ -51,7 +54,12 @@ export async function packReport(
     ...(saved.answers ? { answers: saved.answers } : {}),
     xp: saved.xp,
   });
-  return { ...report, ...(daily ? { daily } : {}), review: reviewed.badge };
+  return {
+    ...report,
+    ...(daily ? { daily } : {}),
+    ...(missed.length ? { mistakes: missed } : {}),
+    review: reviewed.badge,
+  };
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -96,7 +104,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport & { daily?: DailyReport; review?: ReviewBadge },
+  report: ProgressReport & { daily?: DailyReport; review?: ReviewBadge; mistakes?: Mistake[] },
   options: { title: string; language: string },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
@@ -138,6 +146,7 @@ li{margin:4px 0}small{color:#a7adbb}
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
 ${report.daily ? dailyHtml(report.daily, text) : ''}
+${mistakesHtml(report.mistakes ?? [], lang, text)}
 <h2>${text.practise}</h2>${weakList}
 </body></html>`;
 }
@@ -156,6 +165,29 @@ export function badgeHtml(badge: ReviewBadge, language: string): string {
 <style>.badge{display:inline-block;margin:6px 0 10px;padding:4px 12px;border-radius:999px;font-size:14px}.badge.outdated{background:#3a2f1d;color:#ffc56e}</style>`;
   }
   return '';
+}
+
+/** The mistake notebook: what was missed last time, with the right answer and why. */
+function mistakesHtml(list: Mistake[], lang: 'ar' | 'en', text: Record<string, string>): string {
+  if (list.length === 0) return '';
+  const overlay = messages(lang).overlay as Record<string, string>;
+  const shown = (answer: string) =>
+    answer === 'true'
+      ? (overlay.true ?? answer)
+      : answer === 'false'
+        ? (overlay.false ?? answer)
+        : answer;
+  const items = list
+    .map(
+      (m) => `<li class="mistake"><b><bdi>${escapeHtml(m.prompt)}</bdi></b>
+<div class="right">${text.mistakeAnswer}: <bdi>${escapeHtml(shown(m.answer))}</bdi></div>
+${m.explanation ? `<div class="why"><bdi>${escapeHtml(m.explanation)}</bdi></div>` : ''}</li>`,
+    )
+    .join('');
+  return `<h2>${text.mistakesHeading}</h2><p><small>${text.mistakesNote}</small></p>
+<ul class="mistakes">${items}</ul>
+<style>.mistakes{list-style:none;padding:0}.mistake{background:#1f232c;border-radius:10px;padding:10px 14px;margin:8px 0}
+.mistake .right{color:#5fd38d;margin-top:4px}.mistake .why{color:#a7adbb;font-size:14px;margin-top:4px}</style>`;
 }
 
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */

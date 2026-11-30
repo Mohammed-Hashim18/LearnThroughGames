@@ -61,3 +61,25 @@ describe('reportHtml', () => {
     expect(html).not.toContain('<script');
   });
 });
+
+describe('mistake notebook', () => {
+  it('shows the questions missed last time with the right answer', async () => {
+    const { Pack } = await import('@game-learning/content/fs');
+    const questions = await new Pack(examplePack).readQuestions();
+    const q = questions.find((x) => x.type === 'true-false');
+    if (!q) throw new Error('no true/false question');
+    const report = await packReport(examplePack, {
+      version: 1,
+      xp: 0,
+      streak: 0,
+      cards: {},
+      answers: {
+        [q.id]: { asked: 1, right: 0, lastAt: '2026-11-27T10:00:00Z', lastCorrect: false },
+      },
+    });
+    expect(report.mistakes?.map((m) => m.questionId)).toEqual([q.id]);
+    const html = reportHtml(report, { title: 'Solar', language: 'en' });
+    expect(html).toContain('Mistake notebook');
+    expect(html).toContain(q.answer ? 'Right answer: <bdi>True' : 'Right answer: <bdi>False');
+  });
+});
