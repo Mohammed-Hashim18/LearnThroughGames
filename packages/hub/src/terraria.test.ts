@@ -216,7 +216,7 @@ describe('Terraria through the hub', () => {
     game.close();
   });
 
-  it('an Arabic pack stays on the overlay: the game gets no questions', async () => {
+  it('an Arabic pack: the card stays on the overlay, the game gets the question for its companion', async () => {
     const running = await createHub({
       packDir: onePack('ar'),
       port: 0,
@@ -234,9 +234,10 @@ describe('Terraria through the hub', () => {
     });
     await client.next('welcome');
     game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
-    await client.next('challenge');
-    await new Promise((r) => setTimeout(r, 100));
-    expect(game.inbox.some((m) => m.type === 'challenge')).toBe(false);
+    const shown = (await client.next('challenge')) as { id: string };
+    // Terraria's font has no Arabic: it does not show the card (the mod skips it), but its
+    // companion still thinks during the question.
+    expect(await game.next('challenge')).toMatchObject({ id: shown.id });
     game.close();
     client.close();
   });
