@@ -66,6 +66,28 @@
   gap: 12px;
 }
 
+/* "Connect another game": the /gl_connect line for Luanti. */
+.home .connect summary {
+  cursor: pointer;
+}
+.home .connect-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.home .connect-line code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  user-select: all;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+.home .connect-line button {
+  cursor: pointer;
+}
+
 /* Language switch (two buttons side by side). */
 .lang-switch {
   display: inline-flex;

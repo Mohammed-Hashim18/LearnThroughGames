@@ -26,6 +26,8 @@ export interface HomeStatus {
   updateReady?: string;
   /** Packs made on this PC from notes ("Make a pack from my notes"), newest first. */
   myPacks: { dir: string; title: string; questions: number; current: boolean }[];
+  /** For games that connect by hand (Luanti: /gl_connect <port> <token>). */
+  connect?: { port: number; token: string };
 }
 
 export type HomeAction =
@@ -45,7 +47,8 @@ export type HomeAction =
   | 'template'
   | 'focus'
   | 'installUpdate'
-  | 'language';
+  | 'language'
+  | 'copyConnect';
 
 export const HOME_IPC = {
   status: 'gl-home:status',

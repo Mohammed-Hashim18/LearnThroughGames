@@ -118,7 +118,11 @@
     "myPacks": "My packs",
     "myPacksNote": "Packs you made from your notes. Pick one to study it (the app restarts).",
     "studyThis": "Study",
-    "studyingNow": "Studying now"
+    "studyingNow": "Studying now",
+    "connectGame": "Connect another game (Luanti)",
+    "connectHelp": "For games that connect by hand, like the free game Luanti: install the Game Learning mod, then type this once in the game's chat:",
+    "copy": "Copy",
+    "connectNote": "The port and token stay the same when the app restarts. Keep the token to yourself."
   },
   "settings": {
     "title": "Settings",

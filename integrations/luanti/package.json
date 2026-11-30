@@ -1,0 +1,15 @@
+{
+  "name": "@game-learning/luanti",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Luanti (Minetest) mod: questions in formspecs over the hub's HTTP bridge. Tests run on a TypeScript copy of the mod's pure logic.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@game-learning/protocol": "workspace:*"
+  }
+}

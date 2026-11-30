@@ -8,13 +8,13 @@ We build for **Windows PC first**. But the architecture is ready for consoles, p
 
 Every setup is made of the same three roles. Only the devices change.
 
-| Role                 | What it does                                       | Today (PC)                | Later, on other devices                                                               |
-| -------------------- | -------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
-| **Hub host**         | Runs the hub: the rules, question choice, progress | The desktop app on the PC | A PC or home server next to a console; a phone app; a small server                    |
-| **Game integration** | Reports game events and applies rewards            | Hollow Knight mod (C#)    | A Minecraft Bedrock behavior pack on a dedicated server; a "manual" button on a phone |
-| **Surface**          | Shows questions and takes answers                  | Electron overlay          | A phone page; a TV app; **the game's own UI** (in-game forms)                         |
+| Role                 | What it does                                       | Today (PC)                                   | Later, on other devices                                                               |
+| -------------------- | -------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Hub host**         | Runs the hub: the rules, question choice, progress | The desktop app on the PC                    | A PC or home server next to a console; a phone app; a small server                    |
+| **Game integration** | Reports game events and applies rewards            | Hollow Knight mod (C#); Luanti mod (Lua, 🧪) | A Minecraft Bedrock behavior pack on a dedicated server; a "manual" button on a phone |
+| **Surface**          | Shows questions and takes answers                  | Electron overlay                             | A phone page; a TV app; **the game's own UI** (in-game forms)                         |
 
-They talk with the same [protocol](PROTOCOL.md) over WebSocket, wherever they run.
+They talk with the same [protocol](PROTOCOL.md) over WebSocket, wherever they run. Games whose mods can only make HTTP requests use the same messages over the hub's [HTTP bridge](PROTOCOL.md#7-http-bridge-for-games-without-websockets).
 
 ## What makes this possible (already built)
 
@@ -36,6 +36,14 @@ They talk with the same [protocol](PROTOCOL.md) over WebSocket, wherever they ru
 - Players on Xbox, PlayStation, Switch, iOS and Android join a **Bedrock Dedicated Server** running on the PC.
 - A **behavior pack** (Bedrock Script API) on that server is the game integration: it sends `player.died`, applies rewards, and declares `capabilities.surface: { kind: "in-game", input: ["controller", "touch"] }` to show questions as in-game forms (`@minecraft/server-ui`).
 - The server runs next to the hub, so it can connect to `127.0.0.1` — no LAN pairing needed.
+
+### B2. Luanti (free, PC today; built, 🧪 waiting for a real test)
+
+- [Luanti](https://www.luanti.org/) (formerly Minetest) is free and open source, on Windows, macOS, Linux and Android. Anyone can try Game Learning with it without buying a game.
+- The mod (`integrations/luanti`) uses the **HTTP bridge**, because Luanti mods cannot open WebSockets. It draws questions in **formspecs** (`capabilities.surface: { kind: "in-game", input: ["keyboard", "mouse"] }`).
+- The player lists the mod in Luanti's `secure.http_mods` setting (Luanti's own opt-in) and connects once with `/gl_connect <port> <token>` from the app's main window.
+- Arabic is not shaped by Luanti's fonts: use questions in the app's window for Arabic packs.
+- A Luanti server on the same PC could also serve other players; they would answer in the game's windows. Only the player whose event caused a question gets it.
 
 ### C. Android overlay app
 

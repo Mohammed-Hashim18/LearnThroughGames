@@ -23,6 +23,9 @@ The main window shows the game status, XP, player, template and language, with b
 5. The result shows the lessons, facts and questions (by type) and what the checks found. **Study this pack now** switches to it (the app restarts); **Open folder** shows its files.
 
 Packs you made are listed under **My packs** in the main window: press **Study** to switch between them. They live in `%APPDATA%\game-learning\packs\`. Reading questions aloud is off by default: for English packs you can tick it (Gemini voice, free, slower); for Arabic packs it appears only when a Sawtak voice is configured (`SAWTAK_API_KEY`, `SAWTAK_VOICE`). A parent's PIN locks making and switching packs. What is sent: see [PRIVACY.md](PRIVACY.md).
+## Play with Luanti (free game)
+
+No Hollow Knight? [Luanti](https://www.luanti.org/) (formerly Minetest) is a free voxel game. Install the Game Learning mod ([guide](../integrations/luanti/README.md)), add `game_learning` to Luanti's **HTTP mods** setting, and turn the mod on for your world. Then open **Connect another game (Luanti)** in the main window, press **Copy**, and paste the `/gl_connect …` line into the game's chat once. Dying or sleeping in a bed brings a question in a game window; right answers give food. For Arabic packs, choose **Where questions appear → the app's window**, because Luanti cannot draw Arabic letters properly. Not yet tried in the real game (🧪).
 
 ## Import flashcards (Anki, Quizlet, CSV)
 
