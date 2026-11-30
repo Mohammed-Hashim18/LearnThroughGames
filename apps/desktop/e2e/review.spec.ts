@@ -40,7 +40,8 @@ async function launch(pack: string, settings: Record<string, unknown> = {}, fres
     home = mkdtempSync(join(tmpdir(), 'gl-e2e-review-'));
     writeFileSync(
       join(home, 'settings.json'),
-      JSON.stringify({ preset: 'gentle', cooldownSeconds: 0, ...settings }),
+      // The answer card closes after 3 s (the shortest), not 8: four rounds wait for it.
+      JSON.stringify({ preset: 'gentle', cooldownSeconds: 0, feedbackSeconds: 3, ...settings }),
     );
   }
   app = await electron.launch({
