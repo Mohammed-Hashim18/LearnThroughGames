@@ -11,6 +11,7 @@ import type { ReviewBadge } from '@game-learning/content';
 import {
   BUNDLE_EXTENSION,
   BundleError,
+  BundleExistsError,
   bundlePack,
   installBundle,
 } from '@game-learning/content/bundle';
@@ -76,6 +77,7 @@ import WebSocket from 'ws';
 import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import { gameMayChange, navigationAllowed } from './guards.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
 import { setUpReview } from './review/window.ts';
@@ -345,7 +347,31 @@ async function openPackFile(path?: string) {
     if (result.canceled || !file) return;
   }
   try {
-    const installed = installBundle(readFileSync(file), packsRoot());
+    const bytes = readFileSync(file);
+    let installed: ReturnType<typeof installBundle>;
+    try {
+      installed = installBundle(bytes, packsRoot());
+    } catch (error) {
+      if (!(error instanceof BundleExistsError)) throw error;
+      const title = error.manifest.title;
+      const replace = await dialog.showMessageBox({
+        type: 'warning',
+        buttons: [say('استبدلها', 'Replace it'), say('إلغاء', 'Cancel')],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Game Learning',
+        message: say(
+          `الحزمة «${title}» موجودة على هذا الجهاز.`,
+          `The pack "${title}" is already on this PC.`,
+        ),
+        detail: say(
+          'استبدالها يحذف النسخة الموجودة (ومراجعتها إن وُجدت). يبقى تقدّمك.',
+          'Replacing it deletes the copy that is there (and its review, if any). Your progress stays.',
+        ),
+      });
+      if (replace.response !== 0) return;
+      installed = installBundle(bytes, packsRoot(), { replace: true });
+    }
     const answer = await dialog.showMessageBox({
       type: 'question',
       buttons: [say('ادرسها الآن', 'Study it now'), say('لاحقًا', 'Later')],
@@ -638,7 +664,7 @@ const gameSettingsMenu: SettingsMenu = {
   values: () => ({ ...currentSettings() }),
   locked: () => !settingsAllowed(),
   set(key, value) {
-    if (!settingsAllowed() || key === 'packDir') return false;
+    if (!settingsAllowed() || !gameMayChange(key)) return false;
     if (key === 'preset') {
       const known = [...PRESET_NAMES, ...listOwnTemplates().map((t) => t.id)];
       if (typeof value !== 'string' || !known.includes(value)) return false;
@@ -1140,6 +1166,17 @@ function limitMicrophone(overlay: BrowserWindow) {
     permission === 'media' ? voiceSettings.voiceAnswers && isOverlay(contents) : true,
   );
 }
+
+// No page navigates away or opens a window by itself (a link, a script): only the app loads pages.
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', (event, url) => {
+    if (!navigationAllowed(contents.getURL(), url)) {
+      event.preventDefault();
+      log(`blocked a page from going to ${url.slice(0, 120)}`);
+    }
+  });
+});
 
 app.whenReady().then(async () => {
   log(`Game Learning ${app.getVersion()} starting`);
