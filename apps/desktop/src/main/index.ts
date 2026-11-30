@@ -167,7 +167,9 @@ function switchLanguage(language: 'ar' | 'en', packDirNow: string) {
   restart(`language switched to ${language}`);
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// One app at a time. app.quit() would only quit later: the rest of the start-up would still run
+// (a second hub on another port, windows, or a start-up stopped halfway). Exit at once.
+if (!app.requestSingleInstanceLock()) app.exit(0);
 // The overlay loads speech models from glvoice:// (see voice-models.ts); registered before ready.
 registerVoiceScheme();
 // Lets speech recognition use several CPU threads when there is no usable graphics card.
