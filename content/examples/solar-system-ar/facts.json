@@ -1,0 +1,8 @@
+[
+  { "id": "u1-l1-f01", "unitId": "u1", "lessonId": "u1-l1", "statement": "الشمس نجم.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f02", "unitId": "u1", "lessonId": "u1-l1", "statement": "تدور ثمانية كواكب حول الشمس.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f03", "unitId": "u1", "lessonId": "u1-l1", "statement": "الأرض هي ثالث كوكب من حيث البعد عن الشمس.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f04", "unitId": "u1", "lessonId": "u1-l1", "statement": "المشتري هو أكبر كوكب.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f05", "unitId": "u1", "lessonId": "u1-l1", "statement": "يدور القمر حول الأرض.", "kind": "fact", "pages": [1], "importance": "core" },
+  { "id": "u1-l1-f06", "unitId": "u1", "lessonId": "u1-l1", "statement": "عطارد هو أقرب كوكب إلى الشمس.", "kind": "fact", "pages": [1], "importance": "supporting" }
+]

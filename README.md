@@ -1,5 +1,7 @@
 # Game Learning
 
+**English** · [العربية](README.ar.md)
+
 [![CI](https://github.com/Mohammed-Hashim18/LearnThroughGames/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohammed-Hashim18/LearnThroughGames/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Mohammed-Hashim18/LearnThroughGames?include_prereleases)](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
