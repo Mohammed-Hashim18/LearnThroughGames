@@ -26,7 +26,9 @@ const slug = (s) =>
 
 // ── Parse ──────────────────────────────────────────────────────────────────────
 const lines = md.split('\n');
-const title = (lines.find((l) => l.startsWith('# ')) ?? '# Test everything').slice(2).replace(/`/g, '');
+const title = (lines.find((l) => l.startsWith('# ')) ?? '# Test everything')
+  .slice(2)
+  .replace(/`/g, '');
 const intro = [];
 const sections = [];
 let current;
