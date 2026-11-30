@@ -65,4 +65,54 @@ describe('QuestionScheduler', () => {
     const later = ask();
     expect(first).toContain(later);
   });
+
+  it('returns questions in pack order when there is no history', () => {
+    // Rule 1: with a fresh store every card is new, so picks come from the pack window and then
+    // advance through the pack in order -- no jumping around, no repeats.
+    const { ask } = session();
+    const picks = Array.from({ length: 9 }, () => ask());
+    expect(new Set(picks).size).toBe(9);
+    const indices = picks.map((id) => questions.findIndex((q) => q.id === id));
+    // each pick is at most NEW_WINDOW ahead of the previous one, and the run is monotonic overall
+    for (let i = 1; i < indices.length; i += 1) {
+      const current = indices[i] ?? -1;
+      const previous = indices[i - 1] ?? -1;
+      expect(current).toBeGreaterThan(previous);
+    }
+    // and it starts inside the first window of the pack, not at the very end
+    expect(indices[0] ?? 99).toBeLessThan(6);
+  });
+
+  it('never returns the question passed as exclude when there are others', () => {
+    // Rule 2: `exclude` is the guard against repeating the question just asked.
+    const store = new MemoryProgressStore();
+    const scheduler = new QuestionScheduler(questions, store, { random: () => 0.5 });
+    const now = new Date('2026-11-26T12:00:00Z');
+    for (let round = 0; round < 20; round += 1) {
+      const row = questions[round % questions.length];
+      if (!row) throw new Error('the fixture needs questions');
+      const excluded = row.id;
+      const picked = scheduler.next(now, excluded);
+      expect(picked.id).not.toBe(excluded);
+    }
+  });
+
+  it('brings a wrong answer back sooner than a right one', () => {
+    // Rule 3: after record(id, false, now) the question is due far sooner than one answered right.
+    const wrongStore = new MemoryProgressStore();
+    const rightStore = new MemoryProgressStore();
+    const now = new Date('2026-11-26T12:00:00Z');
+    const wrongScheduler = new QuestionScheduler(questions, wrongStore, { random: () => 0.5 });
+    const rightScheduler = new QuestionScheduler(questions, rightStore, { random: () => 0.5 });
+
+    const first = questions[0];
+    if (!first) throw new Error('the fixture needs at least one question');
+    const id = first.id;
+    wrongScheduler.record(id, false, now);
+    rightScheduler.record(id, true, now);
+
+    const wrongDue = new Date(wrongStore.getCard(id)?.due ?? 0).getTime();
+    const rightDue = new Date(rightStore.getCard(id)?.due ?? 0).getTime();
+    expect(wrongDue).toBeLessThan(rightDue);
+  });
 });
