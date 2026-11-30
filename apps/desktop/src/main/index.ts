@@ -720,6 +720,8 @@ const pageHost = createPageHost({
   changed: () => pushHome(),
   background: '#0a0c16',
   rtl: () => isRtl(homeInfo?.language ?? 'en'),
+  // A PIN unlocks these; leaving them locks them again (as closing their window did).
+  closeWhenLeft: ['settings', 'review'],
 });
 
 /** The main window, made if needed (it comes to the front by itself once loaded). */

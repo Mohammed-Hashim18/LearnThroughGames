@@ -56,6 +56,11 @@ export function createPageHost(deps: {
   background: string;
   /** Arabic: the side menu is on the right. */
   rtl: () => boolean;
+  /**
+   * Pages closed as soon as another one (or the main page) is shown, instead of waiting in the
+   * background: the ones a PIN unlocks (settings, review), so leaving them locks them again.
+   */
+  closeWhenLeft?: readonly PageId[];
 }): PageHost {
   const pages = new Map<PageId, { view: WebContentsView; page: Page; closed: (() => void)[] }>();
   let shown: PageId | null = null;
@@ -132,9 +137,17 @@ export function createPageHost(deps: {
     deps.changed();
   };
 
+  /** Closes the pages that lock again when left (closeWhenLeft), except the one shown. */
+  const closeLeft = (keep: PageId | null) => {
+    for (const id of deps.closeWhenLeft ?? []) {
+      if (id !== keep) pages.get(id)?.page.close();
+    }
+  };
+
   const show = (id: PageId) => {
     const win = deps.window();
     attach(win);
+    closeLeft(id);
     shown = id;
     layout();
     if (win.isMinimized()) win.restore();
@@ -175,6 +188,7 @@ export function createPageHost(deps: {
     },
     get: (id) => pages.get(id)?.page,
     home() {
+      closeLeft(null);
       shown = null;
       layout();
       if (owner && !owner.isDestroyed()) owner.webContents.focus();
