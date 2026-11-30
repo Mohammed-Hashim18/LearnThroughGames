@@ -60,13 +60,13 @@ It hides at menus, in cutscenes, during room transitions, in the game's pause me
 
 When the Knight dies, the game pauses and a question card appears in the middle of the screen.
 
-| Action                     | Keyboard (default)                           | Controller     |
-| -------------------------- | -------------------------------------------- | -------------- |
-| Choose                     | Up / Down, or keys **1–4** (answers at once) | D-pad / stick  |
-| Answer                     | Jump (**Z**)                                 | Jump (**A**)   |
-| Later (skip this question) | Attack (**X**)                               | Attack (**X**) |
-| Hint (when hints are on)   | Dash (**C**) or **H**                        | Dash (**RT**)  |
-| "I'm sure" (on / off)      | **S** or Quick Cast (**F**)                  | Quick Cast     |
+| Action                                          | Keyboard (default)                           | Controller                     |
+| ----------------------------------------------- | -------------------------------------------- | ------------------------------ |
+| Choose                                          | Up / Down, or keys **1–4** (answers at once) | D-pad / stick                  |
+| Answer                                          | Jump (**Z**)                                 | Jump (**A**)                   |
+| Later (skip this question)                      | Attack (**X**)                               | Attack (**X**)                 |
+| Hint (when hints are on)                        | Dash (**C**) or **H**                        | Dash (**RT**)                  |
+| "I'm sure" (on / off)                           | **S** or Quick Cast (**F**)                  | Quick Cast                     |
 | Action                                          | Keyboard (default)                           | Controller                     |
 | ----------------------------------------------- | -------------------------------------------- | ------------------------------ |
 | Choose                                          | Up / Down, or keys **1–4** (answers at once) | D-pad / stick                  |

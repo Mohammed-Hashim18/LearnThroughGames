@@ -178,7 +178,7 @@
   border-radius: 12px;
   background: #1f232c;
   border: 1px solid #2f3542;
-/* Question of the day and the quick review (streak shield). */
+}
 .home .daily {
   background: linear-gradient(160deg, #1f2540, #1a1e2b);
   border: 1px solid #39406a;
@@ -220,7 +220,10 @@
   margin: 4px 0 10px;
 }
 .home .daily .choices {
-/* Study race ("Race with friends"). */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .home .race {
   background: #1a1e27;
   border: 1px solid #343b4c;
@@ -397,7 +400,7 @@
 }
 .home .daily .dot.on {
   background: #5fd38d;
-/* "Checked by a teacher" next to a pack. */
+}
 .review-badge {
   display: inline-flex;
   align-items: center;
@@ -417,7 +420,7 @@
   background: #3a2f1d;
   color: #ffc56e;
   border: 1px solid #6a5130;
-.home .race-share .code-row,
+}
 .home .race-share li {
   display: flex;
   align-items: center;

@@ -6,8 +6,8 @@ import {
   SectionKind,
 } from '@game-learning/content';
 import { z } from 'zod';
-import { questionsAsText, REVIEW_SYSTEM } from './prompts.ts';
 import { whyField } from './draft-question.ts';
+import { questionsAsText, REVIEW_SYSTEM } from './prompts.ts';
 
 /**
  * "Use your own AI": no key. The app gives the person one prompt (their notes and the exact

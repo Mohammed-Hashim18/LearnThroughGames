@@ -1,10 +1,5 @@
 import type { ReviewBadge } from '@game-learning/content';
-import type {
-  CheckQuestions,
-  CheckStatus,
-  RaceSessionInfo,
-  RaceView,
-} from '@game-learning/hub';
+import type { CheckQuestions, CheckStatus, RaceSessionInfo, RaceView } from '@game-learning/hub';
 import type {
   Answer,
   DailyFeedbackMessage,

@@ -497,7 +497,7 @@ body,
 }
 .sure-note.good {
   color: #ffd76a;
-/* Live voice: listening / what the companion says (bottom centre, never takes clicks). */
+}
 .live-caption {
   position: fixed;
   inset-inline: 0;
@@ -596,7 +596,10 @@ body,
   color: #ffb4a2;
 }
 .contrast .chat-panel {
-/* ─── Study race ───────────────────────────────────────────────────────────── */
+  background: #000;
+  border-color: #fff;
+  color: #fff;
+}
 .race-hud {
   position: absolute;
   inset: 0;
@@ -933,12 +936,11 @@ body,
 }
 .still .chat-fill {
   transition: none;
-/* "Practise this area" (knowledge map): which area the question comes from. */
+}
 .reason .practising {
   opacity: 0.85;
   font-weight: 600;
-.still .race-hud .enter,
-.still .race-feed li,
+}
 .still .race-bar .racer .track span {
   animation: none;
   transition: none;

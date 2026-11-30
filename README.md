@@ -22,59 +22,59 @@
 
 ✅ tried in real play · 🧪 built and tested automatically, waiting for a real play-test · 🗺️ planned ([details](docs/TESTING-STATUS.md))
 
-| Area          | Feature                                                                              | Status |
-| ------------- | ------------------------------------------------------------------------------------ | ------ |
-| **Moments**   | Question after a death, with an in-game reward                                       | ✅     |
-|               | At benches (with a short lesson), new areas, before bosses, every N minutes, warm-up | 🧪     |
-|               | "Did you know" facts while loading and when talking to characters                    | 🧪     |
-|               | Study breaks: the game pauses until you answer enough                                | 🧪     |
-| **Questions** | Multiple choice, true/false                                                          | ✅     |
-|               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
-|               | "Why is that?" after a right answer: pick the reason, earn a bonus                   | 🧪     |
-|               | Read aloud (Arabic and English voices)                                               | ✅     |
-|               | Answer by voice (experimental: slow, needs the exact words)                          | 🧪     |
-|               | Talk with the companion (live voice, online, opt-in): it asks, you answer naturally  | 🧪     |
-| **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |
-|               | Powers: soul and a short shield for right answers                                    | 🧪     |
-|               | Fights beside you after a streak                                                     | 🗺️     |
-|               | Ask the companion: type a question, it answers from your notes (offline)             | 🧪     |
-| **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                        | ✅     |
-|               | Import Anki, Quizlet, CSV (no AI needed)                                             | 🧪     |
-|               | Example packs: Arabic (amazing animals), English (solar system, water cycle)         | ✅     |
-|               | Teacher review page (keep / edit / remove) and "Checked by a teacher" badge          | 🧪     |
-| **App**       | Windows installer, auto-update, Arabic / English switch                              | ✅     |
-|               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
-|               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
-|               | Question of the day and streak shields (phone and main window)                       | 🧪     |
-|               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
-|               | Streamer mode: Twitch chat votes on each question (read-only, no login)              | 🧪     |
-|               | Knowledge map: your pack as a game map; practise one area                            | 🧪     |
-| **Games**     | Hollow Knight (mod)                                                                  | ✅     |
-|               | Luanti (free, open source): mod with questions in game windows                       | 🧪     |
-|               | More games                                                                           | 🗺️     |
-| Area          | Feature                                                                                      | Status |
-| ------------- | -------------------------------------------------------------------------------------------- | ------ |
-| **Moments**   | Question after a death, with an in-game reward                                               | ✅     |
-|               | At benches (with a short lesson), new areas, before bosses, every N minutes, warm-up         | 🧪     |
-|               | Calm moments: never in the middle of a fight; a gentle hourly limit; backs off after "Later" | 🧪     |
-|               | "Did you know" facts while loading and when talking to characters                            | 🧪     |
-|               | Study breaks: the game pauses until you answer enough                                        | 🧪     |
-| **Questions** | Multiple choice, true/false                                                                  | ✅     |
-|               | Typed answers, ordering, matching; hints; time limit                                         | 🧪     |
-|               | Read aloud (Arabic and English voices)                                                       | ✅     |
-|               | Answer by voice (experimental: slow, needs the exact words)                                  | 🧪     |
-| **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks                       | 🧪     |
-|               | Powers: soul and a short shield for right answers                                            | 🧪     |
-|               | Fights beside you after a streak                                                             | 🗺️     |
-| **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                                | ✅     |
-|               | Import Anki, Quizlet, CSV (no AI needed)                                                     | 🧪     |
-|               | Example packs: Arabic (amazing animals), English (solar system, water cycle)                 | ✅     |
-| **App**       | Windows installer, auto-update, Arabic / English switch                                      | ✅     |
-|               | Questions drawn inside the game (full screen, controller, Arabic text)                       | 🧪     |
-|               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad         | 🧪     |
-|               | Accessibility: text size, high contrast, readable font, less motion                          | 🧪     |
-| **Games**     | Hollow Knight (mod)                                                                          | ✅     |
-|               | A free game anyone can try, more games                                                       | 🗺️     |
+| Area          | Feature                                                                                          | Status |
+| ------------- | ------------------------------------------------------------------------------------------------ | ------ |
+| **Moments**   | Question after a death, with an in-game reward                                                   | ✅     |
+|               | At benches (with a short lesson), new areas, before bosses, every N minutes, warm-up             | 🧪     |
+|               | "Did you know" facts while loading and when talking to characters                                | 🧪     |
+|               | Study breaks: the game pauses until you answer enough                                            | 🧪     |
+| **Questions** | Multiple choice, true/false                                                                      | ✅     |
+|               | Typed answers, ordering, matching; hints; time limit                                             | 🧪     |
+|               | "Why is that?" after a right answer: pick the reason, earn a bonus                               | 🧪     |
+|               | Read aloud (Arabic and English voices)                                                           | ✅     |
+|               | Answer by voice (experimental: slow, needs the exact words)                                      | 🧪     |
+|               | Talk with the companion (live voice, online, opt-in): it asks, you answer naturally              | 🧪     |
+| **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks                           | 🧪     |
+|               | Powers: soul and a short shield for right answers                                                | 🧪     |
+|               | Fights beside you after a streak                                                                 | 🗺️     |
+|               | Ask the companion: type a question, it answers from your notes (offline)                         | 🧪     |
+| **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                                    | ✅     |
+|               | Import Anki, Quizlet, CSV (no AI needed)                                                         | 🧪     |
+|               | Example packs: Arabic (amazing animals), English (solar system, water cycle)                     | ✅     |
+|               | Teacher review page (keep / edit / remove) and "Checked by a teacher" badge                      | 🧪     |
+| **App**       | Windows installer, auto-update, Arabic / English switch                                          | ✅     |
+|               | Questions drawn inside the game (full screen, controller, Arabic text)                           | 🧪     |
+|               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad             | 🧪     |
+|               | Question of the day and streak shields (phone and main window)                                   | 🧪     |
+|               | Accessibility: text size, high contrast, readable font, less motion                              | 🧪     |
+|               | Streamer mode: Twitch chat votes on each question (read-only, no login)                          | 🧪     |
+|               | Knowledge map: your pack as a game map; practise one area                                        | 🧪     |
+| **Games**     | Hollow Knight (mod)                                                                              | ✅     |
+|               | Luanti (free, open source): mod with questions in game windows                                   | 🧪     |
+|               | More games                                                                                       | 🗺️     |
+| Area          | Feature                                                                                          | Status |
+| ------------- | --------------------------------------------------------------------------------------------     | ------ |
+| **Moments**   | Question after a death, with an in-game reward                                                   | ✅     |
+|               | At benches (with a short lesson), new areas, before bosses, every N minutes, warm-up             | 🧪     |
+|               | Calm moments: never in the middle of a fight; a gentle hourly limit; backs off after "Later"     | 🧪     |
+|               | "Did you know" facts while loading and when talking to characters                                | 🧪     |
+|               | Study breaks: the game pauses until you answer enough                                            | 🧪     |
+| **Questions** | Multiple choice, true/false                                                                      | ✅     |
+|               | Typed answers, ordering, matching; hints; time limit                                             | 🧪     |
+|               | Read aloud (Arabic and English voices)                                                           | ✅     |
+|               | Answer by voice (experimental: slow, needs the exact words)                                      | 🧪     |
+| **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks                           | 🧪     |
+|               | Powers: soul and a short shield for right answers                                                | 🧪     |
+|               | Fights beside you after a streak                                                                 | 🗺️     |
+| **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                                    | ✅     |
+|               | Import Anki, Quizlet, CSV (no AI needed)                                                         | 🧪     |
+|               | Example packs: Arabic (amazing animals), English (solar system, water cycle)                     | ✅     |
+| **App**       | Windows installer, auto-update, Arabic / English switch                                          | ✅     |
+|               | Questions drawn inside the game (full screen, controller, Arabic text)                           | 🧪     |
+|               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad             | 🧪     |
+|               | Accessibility: text size, high contrast, readable font, less motion                              | 🧪     |
+| **Games**     | Hollow Knight (mod)                                                                              | ✅     |
+|               | A free game anyone can try, more games                                                           | 🗺️     |
 | Area          | Feature                                                                                          | Status |
 | ------------- | ------------------------------------------------------------------------------------------------ | ------ |
 | **Moments**   | Question after a death, with an in-game reward                                                   | ✅     |
@@ -98,8 +98,8 @@
 | **Friends**   | Study race with friends: power cards, sabotages, answer to defend (same network, VPN, or online) | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                              | ✅     |
 |               | A free game anyone can try, more games                                                           | 🗺️     |
-|               | Terraria (tModLoader mod): deaths, bosses, beds, new biomes; coins, life, buffs      | 🧪     |
-|               | A free game anyone can try, more games                                               | 🗺️     |
+|               | Terraria (tModLoader mod): deaths, bosses, beds, new biomes; coins, life, buffs                  | 🧪     |
+|               | A free game anyone can try, more games                                                           | 🗺️     |
 
 ## Try it
 

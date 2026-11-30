@@ -1,8 +1,8 @@
 import { Pack } from '@game-learning/content/fs';
 import {
   BenchLesson,
-  DEFAULT_PACING,
   BossBreather,
+  DEFAULT_PACING,
   DeathRecovery,
   Engine,
   EventQuestions,
@@ -13,9 +13,9 @@ import {
   type MomentRewardSettings,
   momentRewardTable,
   NpcFacts,
-  SecondChance,
   type PacingOptions,
   type RewardRules,
+  SecondChance,
   TimedQuestions,
   WarmUp,
   WHY_DEFAULTS,

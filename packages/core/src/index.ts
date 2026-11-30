@@ -1,12 +1,15 @@
 export {
-  CHECK_SIZE,
-  type CheckFile,
-  type CheckResult,
-  type CheckSummary,
-  checkReport,
-  pickCheckQuestions,
-  summarizeChecks,
-} from './check.ts';
+  type AskHit,
+  type AskIndex,
+  type AskOptions,
+  type AskResult,
+  type AskSource,
+  type AskTopic,
+  askNotes,
+  askOwnAiPrompt,
+  buildAskIndex,
+  type Highlight,
+} from './ask.ts';
 export {
   answerChoice,
   type ChatLine,
@@ -22,17 +25,14 @@ export {
   votableChoices,
 } from './chat-votes.ts';
 export {
-  type AskHit,
-  type AskIndex,
-  type AskOptions,
-  type AskResult,
-  type AskSource,
-  type AskTopic,
-  askNotes,
-  askOwnAiPrompt,
-  buildAskIndex,
-  type Highlight,
-} from './ask.ts';
+  CHECK_SIZE,
+  type CheckFile,
+  type CheckResult,
+  type CheckSummary,
+  checkReport,
+  pickCheckQuestions,
+  summarizeChecks,
+} from './check.ts';
 export {
   addDays,
   type DailyPickInput,
@@ -48,9 +48,9 @@ export {
   utcOffset,
 } from './daily.ts';
 export {
+  type AskNowOptions,
   type DailyOptions,
   daysToExam,
-  type AskNowOptions,
   Engine,
   type EngineOptions,
   EXAM_DAYS,

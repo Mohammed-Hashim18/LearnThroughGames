@@ -93,6 +93,7 @@ import {
 } from '../shared/home-bridge.ts';
 import { MAP_IPC, type MapStatus } from '../shared/map-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import { createAsk } from './ask.ts';
 import {
   installId,
   LiveService,
@@ -102,12 +103,11 @@ import {
   writeMemory,
 } from './live.ts';
 import { KeyStore } from './make-pack/key-store.ts';
-import { createAsk } from './ask.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
+import { setUpRace } from './race.ts';
 import { reminderDue } from './reminder.ts';
 import { setUpReview } from './review/window.ts';
-import { setUpRace } from './race.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 

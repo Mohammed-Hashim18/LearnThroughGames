@@ -71,28 +71,28 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 | `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                                          |
 | `npc.talked`                   | The player started talking to a character (`data.npc`)                                                                        |
 | `game.paused` / `game.resumed` | The game was paused or resumed                                                                                                |
-| Name                           | When                                                                                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `player.died`                  | The player died                                                                                                    |
-| `player.rested`                | The player sat at a safe spot (a bench, a bed)                                                                     |
-| `boss.started` / `boss.ended`  | A boss fight starts or ends                                                                                        |
-| `scene.changed`                | The player moved to another room or level (`data.scene`)                                                           |
-| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath                                                |
-| `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                               |
-| `npc.talked`                   | The player started talking to a character (`data.npc`)                                                             |
-| `game.paused` / `game.resumed` | The game was paused or resumed                                                                                     |
-| `voice.talk`                   | The player pressed the game's talk button (live voice): the hub sends `talk` to screens, which open the microphone |
-| Name                           | When                                                                 |
-| ------------------------------ | -------------------------------------------------------------------- |
-| `player.died`                  | The player died                                                      |
-| `player.rested`                | The player sat at a safe spot (a bench, a bed)                       |
-| `boss.started` / `boss.ended`  | A boss fight starts or ends                                          |
-| `scene.changed`                | The player moved to another room or level (`data.scene`)             |
-| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath  |
-| `loading.started`              | The game started loading (a room change): a good moment for a `fact` |
-| `npc.talked`                   | The player started talking to a character (`data.npc`)               |
-| `game.paused` / `game.resumed` | The game was paused or resumed                                       |
-| `player.calm` / `player.busy`  | The player can take a question now, or not (`data.reason` on busy)   |
+| Name                           | When                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------            |
+| `player.died`                  | The player died                                                                                                               |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                                                                                |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                                                                                   |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)                                                                      |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath                                                           |
+| `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                                          |
+| `npc.talked`                   | The player started talking to a character (`data.npc`)                                                                        |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                                                                                |
+| `voice.talk`                   | The player pressed the game's talk button (live voice): the hub sends `talk` to screens, which open the microphone            |
+| Name                           | When                                                                                                                          |
+| ------------------------------ | --------------------------------------------------------------------                                                          |
+| `player.died`                  | The player died                                                                                                               |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                                                                                |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                                                                                   |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)                                                                      |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath                                                           |
+| `loading.started`              | The game started loading (a room change): a good moment for a `fact`                                                          |
+| `npc.talked`                   | The player started talking to a character (`data.npc`)                                                                        |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                                                                                |
+| `player.calm` / `player.busy`  | The player can take a question now, or not (`data.reason` on busy)                                                            |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 
@@ -150,17 +150,18 @@ What a right answer earns depends on the question's `reason` (hub settings `rewa
 Soul, shield and Lifeblood are the companion's powers: with `companionPowers` off, every moment gives Geo only (death and boss the full Geo). With `rewardsInGame` off, only XP. A hinted right answer earns half of each. Effects a game did not declare are skipped.
 
 The challenge's `offer` items and the `reward` message carry the optional `line`. Screens say that line when the reward is `applied` (locale `companion.rewardLines`: "Back on your feet with full soul!", "A shield for the fight!", "Lifeblood for your streak!"), and the usual "Here you go" for unknown lines.
+
 ### Study race effects (Hollow Knight)
 
 Game-specific, declared only by games that can do them (see [STUDY-RACE.md](STUDY-RACE.md)). Out-of-range numbers are clamped; a missing or non-number param is `rejected`. A game rejects a sabotage in a menu, cutscene, transition or dream, or when the player cannot move, so the room can fall back to a message. A second hit extends a running one (never past 15 s left) instead of stacking.
 
-| Name                        | params                                                 | Meaning                                                                     |
-| --------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `hollow-knight:darkness`    | `seconds` (1–15)                                       | Dark vignette around the Knight (never fully black), game time              |
-| `hollow-knight:soul.drain`  | `amount` (1–99)                                        | Remove soul, never below 0; rejected when there is none                     |
-| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7)        | Run speed only (not dash, jumps or gravity), game time                      |
-| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?` | Small race bar in a corner; an empty `players` or `visible: false` hides it |
-Game-specific effects have the game's prefix and are offered only to games that announce them. Terraria ([integrations/terraria](../integrations/terraria/README.md)): `terraria:coins` (`amount` in silver), `terraria:heal` (`amount` life), `terraria:ironskin` and `terraria:regeneration` (`amount` seconds).
+| Name                                                                                                                                                                                                                                                                                                               | params                                                 | Meaning                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `hollow-knight:darkness`                                                                                                                                                                                                                                                                                           | `seconds` (1–15)                                       | Dark vignette around the Knight (never fully black), game time              |
+| `hollow-knight:soul.drain`                                                                                                                                                                                                                                                                                         | `amount` (1–99)                                        | Remove soul, never below 0; rejected when there is none                     |
+| `hollow-knight:slow`                                                                                                                                                                                                                                                                                               | `seconds` (1–15), `factor` (0.5–1, default 0.7)        | Run speed only (not dash, jumps or gravity), game time                      |
+| `hollow-knight:race.status`                                                                                                                                                                                                                                                                                        | `players: [{ name, right, you? }]`, `goal`, `visible?` | Small race bar in a corner; an empty `players` or `visible: false` hides it |
+| Game-specific effects have the game's prefix and are offered only to games that announce them. Terraria ([integrations/terraria](../integrations/terraria/README.md)): `terraria:coins` (`amount` in silver), `terraria:heal` (`amount` life), `terraria:ironskin` and `terraria:regeneration` (`amount` seconds). |
 
 ## 5. Screens (clients)
 
@@ -173,7 +174,7 @@ Live voice adds three small messages:
 - `{"type": "request", "what": "question", "prompt"?: "…"}`: with `prompt`, that question is asked again (found by its words), e.g. a mistake retried by voice.
 - `{"type": "companion.voice", "speaking": true | false, "listening"?: true | false}` (screen → hub → games): the companion's voice started or stopped, or the microphone opened or closed for it. Games that draw the companion show it talking and a "listening" sign; games may lower their own sound meanwhile (setting `liveVoiceDuck`).
 - `{"type": "talk"}` (hub → screens): the game's talk button was pressed (event `voice.talk`).
-With streamer mode on, screens also get `chat.votes`: how the streamer's Twitch chat votes on the question on screen (`counts` per choice, `voters`, then `result` after the answer, chat's session `score` and optional `top` chatters). It is only for screens (games with their own UI do not get it); screens that do not know it can ignore it.
+  With streamer mode on, screens also get `chat.votes`: how the streamer's Twitch chat votes on the question on screen (`counts` per choice, `voters`, then `result` after the answer, chat's session `score` and optional `top` chatters). It is only for screens (games with their own UI do not get it); screens that do not know it can ignore it.
 
 ## 6. Surfaces and other devices
 
@@ -240,6 +241,7 @@ GET  /game/poll
 ```
 
 Reference: [`packages/hub/src/http-bridge.ts`](../packages/hub/src/http-bridge.ts) and the [Luanti mod](../integrations/luanti/mods/game_learning/hub.lua). Since the token in `hub.json` is not readable from a sandboxed mod, the desktop app shows the port and token in its main window (**Connect another game**) and keeps the token between restarts.
+
 ## 7. Study race rooms (race/1)
 
 Friends' hubs race through a **room** (a LAN host in one player's hub, or the online relay) with their own small protocol, `race/1`: JSON over WebSocket at `ws://<host>:47476/rooms/<CODE>` (or `wss://<relay>/rooms/<CODE>`). Games do not speak it: they only see normal `effect` messages (`hollow-knight:darkness`, `hollow-knight:soul.drain`, `hollow-knight:slow`, `hollow-knight:race.status`, `message.show`, …) and answer with `effect.result` as usual. The messages and rules are in [STUDY-RACE.md](STUDY-RACE.md); the zod schemas are `packages/protocol/src/race.ts` and the JSON Schemas `packages/protocol/schema/RacePlayerToRoom.schema.json` and `RaceRoomToPlayer.schema.json`. The room logic is one pure module, `packages/core/src/race/room.ts`.

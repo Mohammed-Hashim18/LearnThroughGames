@@ -184,6 +184,7 @@ pnpm pipeline tips -p <pack folder>
 ```
 
 One call per lesson writes a tip for each question, from the facts only. A second call, on another model when the ladder has one, checks every tip against the facts and the answer key and drops tips that are wrong, confusing, too long, mention choice positions (choices are shuffled), or would not help. Questions that already have a tip are skipped (`--force` rewrites them). Read the tips before publishing a pack, like the questions.
+
 ### Optional: "why"
 
 Any question may say why its answer is right. After a right answer, the app sometimes asks **"Why is that?"** with the reason and the wrong reasons as choices:

@@ -1,3 +1,4 @@
+import type { RaceView } from '@game-learning/hub';
 import type {
   ArabicDialect,
   ChainInput,
@@ -5,7 +6,6 @@ import type {
   MemoryData,
   Snippet,
 } from '@game-learning/live';
-import type { RaceView } from '@game-learning/hub';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -81,7 +81,6 @@ export interface LiveTokenReply {
   /** Our free minutes: sessions this PC has left today (after this one). */
   sessionsLeftToday?: number;
 }
-
 
 /** What the overlay shows of a Study race (null: not in a race). */
 export interface RaceOverlay {

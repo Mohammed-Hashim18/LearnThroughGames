@@ -23,6 +23,7 @@ The main window shows the game status, XP, player, template and language, with b
 5. The result shows the lessons, facts and questions (by type) and what the checks found. **Study this pack now** switches to it (the app restarts); **Open folder** shows its files.
 
 Packs you made are listed under **My packs** in the main window: press **Study** to switch between them. They live in `%APPDATA%\game-learning\packs\`. Reading questions aloud is off by default: for English packs you can tick it (Gemini voice, free, slower); for Arabic packs it appears only when a Sawtak voice is configured (`SAWTAK_API_KEY`, `SAWTAK_VOICE`). A parent's PIN locks making and switching packs. What is sent: see [PRIVACY.md](PRIVACY.md).
+
 ## Play with Luanti (free game)
 
 No Hollow Knight? [Luanti](https://www.luanti.org/) (formerly Minetest) is a free voxel game. Install the Game Learning mod ([guide](../integrations/luanti/README.md)), add `game_learning` to Luanti's **HTTP mods** setting, and turn the mod on for your world. Then open **Connect another game (Luanti)** in the main window, press **Copy**, and paste the `/gl_connect …` line into the game's chat once. Dying or sleeping in a bed brings a question in a game window; right answers give food. For Arabic packs, choose **Where questions appear → the app's window**, because Luanti cannot draw Arabic letters properly. Not yet tried in the real game (🧪).
@@ -94,6 +95,7 @@ Every day there is one **question of the day** («سؤال اليوم»): the qu
 After it, a **quick review** of a few more questions (about 2 minutes). With **streak shields** on, a day with the review done keeps your daily-goal streak even if you did not play that day. In **My progress**, those days show a 🛡 in the calendar.
 
 Settings (group "Question of the day and streak"): `questionOfTheDay` (on), `questionOfTheDayXp` (20), `streakShields` (on), `reviewQuestions` (5 = the question of the day + 4 more) and `dailyReminder` (a time like `18:30` for one Windows notification a day while the question waits; empty = off). Days follow your PC's calendar: moving between time zones or a clock change does not break a streak.
+
 ## Study race with friends
 
 Race 2 to 4 friends: each plays their own game (Hollow Knight, or the simulator) with their own notes and progress, on their own PC. Every right answer gives a **power card**: a **boost** for you (Geo, a mask, soul, or a **ward** that blocks the next sabotage) or a **sabotage** for a rival (Darkness 10 s, Soul drain, Heavy feet 8 s). When a sabotage comes at you, a quick question from your own pack appears: answer it right in 10 seconds and it is cancelled. The first to the goal (20 right answers by default) wins; if the time limit (25 minutes) runs out, the most right answers wins. At the end everyone sees the standings and the facts they got right or should practise. Race answers count as normal reviews.
@@ -130,6 +132,7 @@ pnpm report --json               # for other tools
 - **Full colour with a bench**: mastered.
 
 Each area shows how much of it is mastered. Point at a room, or move to it with Tab or the arrow keys, to see the fact, when you last saw it, the next review and your right and wrong answers (fog rooms stay hidden). Choose an area and press **Practise this area**: your next questions come from it until each of its facts was asked once (questions you got wrong still come back first). **Stop practising** ends it early. Practice is saved with your progress, so it carries on after you close the app. Leave it open next to your game: it fills in after every answer. While you practise an area, the question card on the overlay says so. It follows the high contrast, less motion and text size settings, and draws right to left in Arabic.
+
 ## "Why is that?"
 
 Sometimes, a moment after a right answer, the card asks a second quick question: **Why is that?** Pick the real reason out of three. Asking "why" links what you know together, so it sticks better than the answer alone.
@@ -149,12 +152,12 @@ Answer by speaking, in Arabic or English. Turn on **Answer by voice** in Setting
 
 What you can say:
 
-| Question           | English                                                                                    | Arabic                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Question           | English                                                                                    | Arabic                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | Multiple choice    | The choice itself ("Jupiter", "I think it's Jupiter"), or "two", "number 2", "second", "B" | الاختيار نفسه ("المشتري")، أو "الثاني"، "الخيار الثاني"، "رقم اثنين"، "اثنين"، "ب" |
 | True or false      | true, yes, right, correct / false, no, wrong, not true                                     | صح، صحيح، نعم، أجل / خطأ، غلط، لا، غير صحيح                                        |
 | Typed answer       | The answer ("The answer is Mars" sends "Mars"); it is graded like typed text               | الإجابة ("الجواب هو المريخ" تُرسل "المريخ")                                         |
-| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                     |
+| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                    |
 
 With number choices ("4", "8"), a bare number means the value ("eight" picks "8"); "number two" or "the second one" means the position.
 
@@ -200,6 +203,7 @@ Turn it on in **Settings → Live voice**:
 A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.
 
 **Privacy:** live voice is the only feature that sends your voice online, and only after you agree. What goes out and where: [PRIVACY.md](PRIVACY.md).
+
 ## Streamer mode (Twitch chat plays along)
 
 When you stream, your Twitch chat can vote on each question. In Settings, group **Streamer mode (Twitch chat)**: turn on **Streamer mode** and type your channel name (or paste its link, `twitch.tv/yourname`).
@@ -212,6 +216,7 @@ When you stream, your Twitch chat can vote on each question. In Settings, group 
 - If the panel says **Channel not found**, check the channel name: Twitch sends no error for a name that does not exist, so the app waits about 10 seconds for Twitch to confirm the channel, then says so and tries again once a minute.
 
 The app only **reads** public chat, anonymously; it never posts and needs no Twitch login. Votes and scores are forgotten when the app closes ([PRIVACY.md](PRIVACY.md)).
+
 ## Boss breather
 
 Stuck on a boss? After **3 deaths to the same boss**, the companion says _"Catch your breath"_ and asks **3 quick questions** in a row. Get most of them right and your **next try at that boss starts with a 10-second shield**. Beating the boss resets the count. Press **Later** on a question to end the break early (you keep the shield only if most answers so far were right).
