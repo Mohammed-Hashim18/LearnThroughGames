@@ -2,6 +2,7 @@ import type {
   ArabicDialect,
   ChainInput,
   ChainOutput,
+  LiveTopics,
   MemoryData,
   Snippet,
 } from '@game-learning/live';
@@ -66,6 +67,10 @@ export interface LiveConfig {
   voice?: string | undefined;
   /** Which Arabic the companion speaks. */
   dialect: ArabicDialect;
+  /** Speak and take answers only in the pack's language. */
+  languageOnly: boolean;
+  /** What it may talk about. */
+  topics: LiveTopics;
   model: string;
   /** As shown to the player, e.g. "Ctrl+Shift+V". */
   hotkey: string;

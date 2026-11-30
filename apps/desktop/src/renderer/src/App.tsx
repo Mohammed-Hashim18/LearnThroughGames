@@ -496,6 +496,8 @@ const LIVE_OFF: LiveConfig = {
   memory: false,
   react: false,
   dialect: 'any',
+  languageOnly: true,
+  topics: 'school',
   model: '',
   hotkey: '',
 };

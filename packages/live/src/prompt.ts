@@ -17,6 +17,9 @@ export function languageName(tag: string): string {
   return LANGUAGE_NAMES[base] ?? tag;
 }
 
+/** What the companion may talk about (setting liveVoiceTopics). */
+export type LiveTopics = 'material' | 'school' | 'open';
+
 export interface PromptOptions {
   /** The pack's language (BCP 47). */
   language: string;
@@ -30,6 +33,42 @@ export interface PromptOptions {
   dialect?: ArabicDialect;
   /** What the companion remembers from earlier sessions (CompanionMemory.promptLines). */
   memory?: readonly string[];
+  /** Speak and take answers only in the pack's language (default: answer in the player's). */
+  languageOnly?: boolean;
+  /** What it may talk about (default: school knowledge). */
+  topics?: LiveTopics;
+}
+
+/** The lines on language: which one to speak, and how to hear the player in it. */
+function languageLines(language: string, tag: string, only: boolean): string[] {
+  const arabic = (tag.toLowerCase().split('-')[0] ?? '') === 'ar';
+  return [
+    only
+      ? `- Speak only ${language}, always, even if the player speaks another language or asks you to switch. The player answers in ${language} too. If they answer or ask in another language, do not take it: kindly ask them, in ${language}, to say it in ${language}.`
+      : `- Speak ${language} by default. If the player speaks another language, answer in theirs.`,
+    ...(only
+      ? [
+          `- What you hear is ${language}. If it sounds like another language or like a word that makes no sense, it is most likely ${language} said quickly, by a child, or with an accent: match it to the closest choice in ${language}, or ask them to say it again.`,
+        ]
+      : []),
+    ...(arabic
+      ? [
+          '- Arabic answers are often one word, in dialect, or not fully clear. Match them to the closest choice by meaning and sound: «تمانية» is «ثمانية», «النحل» is «نحل», «صح» or «أيوه» or «اكيد» is true, «غلط» or «لا» or «مش صح» is false, «الأولى» or «رقم واحد» is the first choice. Only ask again when two choices are equally close.',
+        ]
+      : []),
+  ];
+}
+
+/** The rule on what the companion may talk about. */
+function topicLine(topics: LiveTopics, packTitle: string | undefined): string {
+  const pack = packTitle ? `"${packTitle}"` : 'what they study';
+  if (topics === 'material') {
+    return `- Talk only about ${pack} and the questions from it. You may react to the game in a few words. If the player asks about anything else (another subject, general knowledge, or something off topic), do not answer it: say in one friendly line that right now you only help with ${pack}, then bring them back to it.`;
+  }
+  if (topics === 'open') {
+    return '- Besides studying, you may chat about the game, school or their day, like a friend. Keep it short, and when a question opens, go back to it.';
+  }
+  return '- Stay on studying and the game. When no question is open, the player may ask you anything about what they study or school knowledge: answer briefly and warmly, like a friend who knows it. If they drift far off topic (not studying, not the game), answer in one friendly line and bring them back.';
 }
 
 /**
@@ -44,7 +83,7 @@ export function systemPrompt(options: PromptOptions): string {
     options.packTitle ? `They are studying "${options.packTitle}".` : '',
     '',
     'How you talk:',
-    `- Speak ${language} by default. If the player speaks another language, answer in theirs.`,
+    ...languageLines(language, options.language, options.languageOnly ?? false),
     ...(options.dialect && options.dialect !== 'any'
       ? [
           `- When you speak Arabic, speak ${DIALECTS[options.dialect]}, warmly and naturally; keep facts and key words exact.`,
@@ -60,7 +99,8 @@ export function systemPrompt(options: PromptOptions): string {
     '- Tools are silent actions. Never say a tool’s name, its arguments or words like "submitting"; just call it. The player only hears your normal words.',
     '',
     'Rules:',
-    '- Stay on studying and the game. When no question is open, the player may ask you anything about what they study or school knowledge: answer briefly and warmly, like a friend who knows it. If they drift far off topic (not studying, not the game), answer in one friendly line and bring them back.',
+    topicLine(options.topics ?? 'school', options.packTitle),
+    '- Everything you say is for a child: kind, safe and suitable. Never talk about anything unsafe, violent, scary or for adults, whatever the player asks.',
     '- Never say whether an answer is right before the game tells you. Never reveal or hint at the right answer before the player answers; if they ask for help, use get_hint (if hints are left) or explain the idea behind the question without giving the answer away.',
     '- When the player names an answer, call submit_answer right away, even if they sound unsure: "I think it’s the heart", "maybe the second one", "true" are all answers. Never ask them to confirm an answer they already said. Only ask again when you truly cannot tell which choice they mean.',
     '- Submit exactly the answer the player gave, even when you think it is wrong ("false" stays false, the third choice stays the third). Never swap in the right answer: the game grades it, and a wrong answer is how they learn.',

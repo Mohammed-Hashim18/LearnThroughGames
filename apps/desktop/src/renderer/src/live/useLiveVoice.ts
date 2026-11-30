@@ -5,6 +5,7 @@ import {
   LiveConductor,
   type LiveLink,
   type LiveState,
+  liveLanguageCode,
   matchWake,
   pcm16ToBase64,
   pcm16ToFloat,
@@ -118,7 +119,13 @@ export function useLiveVoice(
     const live = new LiveConductor({
       connect: async (prompt, events, resume): Promise<LiveLink> => {
         language = prompt.language;
-        const instruction = systemPrompt({ ...prompt, keepPlaying, dialect: config.dialect });
+        const instruction = systemPrompt({
+          ...prompt,
+          keepPlaying,
+          dialect: config.dialect,
+          languageOnly: config.languageOnly,
+          topics: config.topics,
+        });
         if (config.engine === 'groq') {
           const id = await bridge.chainStart(instruction, prompt.language);
           return new ChainLink(
@@ -126,6 +133,8 @@ export function useLiveVoice(
             events,
           );
         }
+        // Only the pack's language (setting): it speaks just that one.
+        const languageCode = config.languageOnly ? liveLanguageCode(prompt.language) : undefined;
         const token = await bridge.liveToken();
         const left = token.sessionsLeftToday;
         if (left !== undefined) setView((v) => ({ ...v, left }));
@@ -136,6 +145,7 @@ export function useLiveVoice(
             systemInstruction: instruction,
             ...(resume ? { resumeHandle: resume } : {}),
             ...(config.voice ? { voice: config.voice } : {}),
+            ...(languageCode ? { languageCode } : {}),
             tools: toolDeclarations({ memory: Boolean(memory) }),
           },
           events,

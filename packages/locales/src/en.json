@@ -182,7 +182,9 @@
       "liveVoiceServer": "Free-minutes server address (for \"our free minutes\")",
       "liveVoiceAgreed": "Agreed to what live voice sends",
       "liveVoiceListen": "When it listens (besides questions)",
-      "liveVoiceWakeWords": "My own wake words, comma separated (empty: \"hey buddy\", \"يا رفيق\")"
+      "liveVoiceWakeWords": "My own wake words, comma separated (empty: \"hey buddy\", \"يا رفيق\")",
+      "liveVoiceLanguageOnly": "Only the pack's language (Arabic pack: it speaks and takes answers only in Arabic)",
+      "liveVoiceTopics": "What it may talk about"
     },
     "groups": {
       "play": "How to play",
@@ -234,7 +236,10 @@
       "egyptian": "Egyptian (مصري)",
       "levantine": "Levantine (شامي)",
       "when-asked": "When it asks, or with the hotkey",
-      "wake-word": "Also when I call it (\"hey buddy\")"
+      "wake-word": "Also when I call it (\"hey buddy\")",
+      "material": "Only my study material",
+      "school": "My material and school knowledge",
+      "open": "Open chat (still safe for children)"
     },
     "live": {
       "consentTitle": "Before you turn on live voice",

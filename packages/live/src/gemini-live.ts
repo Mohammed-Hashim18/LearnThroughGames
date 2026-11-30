@@ -19,6 +19,11 @@ export interface GeminiLiveOptions {
   /** Prebuilt voice name; the model's default when omitted. */
   voice?: string;
   /**
+   * The one language it speaks (BCP 47 like "ar-XA", "en-US"; setting liveVoiceLanguageOnly).
+   * Omitted: it follows the player.
+   */
+  languageCode?: string;
+  /**
    * How long the player must be quiet before the model answers. 300 ms measured best
    * (docs/VOICE-LIVE.md); shorter brings nothing.
    */
@@ -40,6 +45,14 @@ export interface GeminiLiveOptions {
 }
 
 export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
+
+/** Gemini Live's speech language for a pack language: Arabic "ar-XA", English "en-US". */
+export function liveLanguageCode(language: string): string | undefined {
+  const base = language.toLowerCase().split('-')[0];
+  if (base === 'ar') return 'ar-XA';
+  if (base === 'en') return 'en-US';
+  return undefined;
+}
 /** Audio kept before the session is set up: about 8 s of 40 ms chunks. */
 const MAX_EARLY_CHUNKS = 200;
 const HOST = 'wss://generativelanguage.googleapis.com';
@@ -59,8 +72,15 @@ export function setupMessage(options: GeminiLiveOptions): Record<string, unknown
       model,
       generationConfig: {
         responseModalities: ['AUDIO'],
-        ...(options.voice
-          ? { speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: options.voice } } } }
+        ...(options.voice || options.languageCode
+          ? {
+              speechConfig: {
+                ...(options.voice
+                  ? { voiceConfig: { prebuiltVoiceConfig: { voiceName: options.voice } } }
+                  : {}),
+                ...(options.languageCode ? { languageCode: options.languageCode } : {}),
+              },
+            }
           : {}),
       },
       systemInstruction: { parts: [{ text: options.systemInstruction }] },
