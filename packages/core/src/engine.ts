@@ -417,7 +417,11 @@ export class Engine {
    * some, so the waiting time works as review; otherwise any fact.
    */
   #fact(reason: string): Outbound[] {
-    const facts = this.#options.facts ?? [];
+    const all = this.#options.facts ?? [];
+    // Focus on one lesson (tomorrow's test): loading screens show that lesson's facts too.
+    const focus = this.#options.focusLesson;
+    const inFocus = focus ? all.filter((f) => f.lessonId === focus) : [];
+    const facts = inFocus.length > 0 ? inFocus : all;
     if (facts.length === 0) return [];
     const due = new Map<string, number>();
     for (const q of this.#options.questions) {

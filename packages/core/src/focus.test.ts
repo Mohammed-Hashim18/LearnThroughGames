@@ -2,7 +2,7 @@ import type { Question } from '@game-learning/content';
 import type { ChallengeMessage, GameEvent, GameHello } from '@game-learning/protocol';
 import { describe, expect, it } from 'vitest';
 import { Engine, MemoryProgressStore } from './engine.ts';
-import { DeathRecovery } from './mechanics.ts';
+import { DeathRecovery, LoadingFacts } from './mechanics.ts';
 
 // Lesson A: a1-a3 (fact fa); lesson B: b1-b3 (fact fb).
 const questions: Question[] = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id) => ({
@@ -76,5 +76,37 @@ describe("focus lesson (tomorrow's test)", () => {
   it('every lesson without focus, or with an unknown lesson', () => {
     expect(asked(undefined).some((p) => p.startsWith('a'))).toBe(true);
     expect(asked('nope').some((p) => p.startsWith('a'))).toBe(true);
+  });
+
+  it('loading screens show facts of the focus lesson only', () => {
+    let now = new Date('2026-11-27T12:00:00Z');
+    let pick = 0;
+    const engine = new Engine({
+      // Alternates the random pick, so without focus both facts would show.
+      random: () => (pick++ % 2 === 0 ? 0 : 0.99),
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions,
+      facts,
+      store: new MemoryProgressStore(),
+      mechanics: [new LoadingFacts({ cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+      clock: () => now,
+      focusLesson: 'B',
+    });
+    engine.gameConnected(hello);
+    const shown: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      now = new Date(now.getTime() + 60_000);
+      for (const out of engine.handleGameEvent('sim', {
+        type: 'event',
+        id: `l${i}`,
+        name: 'loading.started',
+        at: now.toISOString(),
+      })) {
+        if (out.message.type === 'fact') shown.push(out.message.text);
+      }
+    }
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.every((text) => text === 'B')).toBe(true);
   });
 });
