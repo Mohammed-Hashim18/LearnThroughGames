@@ -13,6 +13,10 @@ What changed in each release, for players and contributors. The format follows [
 - **Mistake notebook** in "My progress": the questions answered wrong last time, newest first, with the right answer and the explanation.
 - **Certificates:** "My progress" shows a certificate for each lesson the player has mastered (80% of its facts strong), with the player's name, the lesson and the date; Ctrl+P prints only the certificates (or saves them as a PDF).
 
+### Changed
+
+- **The Hollow Knight companion's entrance:** it now arrives in its own look, flying in from the edge of the screen, and changes into the game's style in a burst of soul light when it reaches the Knight, then follows him (play-test idea). Needs a real play-test.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
