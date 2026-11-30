@@ -170,3 +170,12 @@
   color: #5fd08e;
   font-size: 14px;
 }
+
+/* "Ask the companion" box (AskPanel.tsx). */
+.home .home-ask {
+  margin: 8px 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #1f232c;
+  border: 1px solid #2f3542;
+}

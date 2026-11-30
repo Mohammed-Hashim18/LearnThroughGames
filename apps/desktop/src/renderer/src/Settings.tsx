@@ -92,6 +92,8 @@ const FIELD_GROUP: Record<string, string> = {
   streamerChatDecides: 'streamer',
   streamerTopChatters: 'streamer',
   streamerVoteSeconds: 'streamer',
+  askHotkey: 'ask',
+  askOwnAi: 'ask',
 };
 
 /** Set only through the agreement screen, never as a checkbox. */
@@ -104,6 +106,7 @@ const GROUP_ORDER = [
   'break',
   'rewards',
   'screen',
+  'ask',
   'pack',
   'live',
   'streamer',

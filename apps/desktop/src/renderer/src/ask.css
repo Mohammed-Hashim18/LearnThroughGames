@@ -1,0 +1,227 @@
+/* "Ask the companion" (AskPanel.tsx): in the main window and as a card on the overlay. */
+.ask {
+  user-select: text;
+}
+.ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ask h2 {
+  margin: 0 0 10px;
+  font-size: 19px;
+  color: #e8c46a;
+  border: none;
+  padding: 0;
+}
+.ask-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.ask-close:hover,
+.ask-close:focus-visible {
+  opacity: 1;
+  background: rgb(255 255 255 / 10%);
+}
+.ask-form {
+  display: flex;
+  gap: 8px;
+}
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 7%);
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+.ask-input:focus-visible {
+  outline: 2px solid #e8c46a;
+  outline-offset: 1px;
+}
+.ask-submit {
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: none;
+  background: #e8c46a;
+  color: #14182c;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ask-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ask-note {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: rgb(244 241 232 / 60%);
+}
+
+/* The answer: the companion with a speech bubble. */
+.ask-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block-start: 14px;
+}
+.ask-buddy {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.ask-buddy .companion {
+  position: static;
+  width: 64px;
+}
+.ask-buddy .companion-body {
+  width: 64px;
+  height: 64px;
+}
+.ask-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgb(255 250 235 / 96%);
+  color: #2b2118;
+  line-height: 1.6;
+}
+.ask-lead {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+.ask-lead.small {
+  font-size: 14px;
+  color: #6b5a3a;
+}
+.ask-passage blockquote {
+  margin: 0;
+  font-size: 18px;
+}
+.ask-passage.main blockquote {
+  font-size: 20px;
+}
+.ask-passage mark {
+  background: #ffd76a;
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+.ask-source {
+  margin-block-start: 6px;
+  font-size: 14px;
+  color: #6b5a3a;
+}
+.ask-read,
+.ask-topic,
+.ask-copy {
+  margin-block-start: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #c9a44a;
+  background: transparent;
+  color: #6b4a00;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ask-read:hover,
+.ask-topic:hover,
+.ask-copy:hover,
+.ask-read:focus-visible,
+.ask-topic:focus-visible,
+.ask-copy:focus-visible {
+  background: #ffe9a8;
+}
+.ask-section {
+  margin-block-start: 8px;
+  padding: 8px 12px;
+  border-inline-start: 4px solid #e8c46a;
+  background: rgb(232 196 106 / 16%);
+  border-radius: 8px;
+  font-size: 16px;
+}
+.ask-more {
+  margin-block-start: 12px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid rgb(0 0 0 / 12%);
+}
+.ask-more .ask-passage + .ask-passage {
+  margin-block-start: 10px;
+}
+.ask-topics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ask-topics .ask-topic {
+  margin: 0;
+}
+.ask-own-ai {
+  margin-block-start: 12px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid rgb(0 0 0 / 12%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ask-own-ai small {
+  color: #6b5a3a;
+}
+.ask-own-ai small.ok {
+  color: #1d6b3a;
+  font-weight: 700;
+}
+.ask-own-ai small.bad {
+  color: #a32020;
+}
+
+/* On the overlay: a card in the middle, scrolls when long. */
+.card.ask-card {
+  max-height: 80vh;
+  overflow-y: auto;
+}
+/* High contrast (setting highContrast). */
+.contrast .ask-bubble {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+.contrast .ask-passage mark {
+  background: #ffd400;
+  color: #000;
+}
+.contrast .ask-source,
+.contrast .ask-lead.small,
+.contrast .ask-own-ai small {
+  color: #ffd400;
+}
+.contrast .ask-read,
+.contrast .ask-topic,
+.contrast .ask-copy {
+  color: #fff;
+  border-color: #fff;
+}
+/* Reduce motion (setting reduceMotion) in the main window; the overlay's .still covers it there. */
+.ask.still *,
+.ask.still *::before,
+.ask.still *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: must win over every animation rule */
+  animation: none !important;
+}

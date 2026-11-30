@@ -28,6 +28,8 @@ export interface HomeStatus {
   myPacks: { dir: string; title: string; questions: number; current: boolean }[];
   /** For games that connect by hand (Luanti: /gl_connect <port> <token>). */
   connect?: { port: number; token: string };
+  /** "Ask the companion": the overlay hotkey as shown ("" = none), and reduce motion. */
+  ask: { hotkey: string; reduceMotion: boolean };
 }
 
 export type HomeAction =

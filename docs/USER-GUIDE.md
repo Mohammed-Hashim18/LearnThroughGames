@@ -27,6 +27,17 @@ Packs you made are listed under **My packs** in the main window: press **Study**
 
 No Hollow Knight? [Luanti](https://www.luanti.org/) (formerly Minetest) is a free voxel game. Install the Game Learning mod ([guide](../integrations/luanti/README.md)), add `game_learning` to Luanti's **HTTP mods** setting, and turn the mod on for your world. Then open **Connect another game (Luanti)** in the main window, press **Copy**, and paste the `/gl_connect …` line into the game's chat once. Dying or sleeping in a bed brings a question in a game window; right answers give food. For Arabic packs, choose **Where questions appear → the app's window**, because Luanti cannot draw Arabic letters properly. Not yet tried in the real game (🧪).
 
+## Ask the companion
+
+Wondering "why?" after an explanation? Ask. **Ask the companion** («اسأل الرفيق») is in the main window, and on the game screen it opens with **Ctrl+Shift+A** (setting `askHotkey`) or with **Ask a question** on the answer card.
+
+- Type a question in Arabic or English, like "why do clouds form?" or «لماذا لا تغوص أقدام الجمل في الرمل؟», and press **Ask** (or Enter).
+- The companion shows the best sentence or two from your pack's lessons and facts, with the matching words marked, and where it comes from (lesson › section). **Read the whole section** opens the full section. Other good places in your notes are listed under it.
+- If your notes do not answer it well enough, it says **I couldn't find that in your notes** and shows the 2-3 closest topics; press one to ask about it.
+- It all runs on this PC: nothing is sent anywhere, and it works without internet. Spelling is forgiving: Arabic vowel marks, أ/إ/آ/ا, ة/ه, ى/ي and prefixes such as ال، و، ب don't matter, and common plurals such as قلوب / قلب, جبال / جبل, أقلام / قلم, مدارس / مدرسة are matched; English plurals and endings ("planets", "forming") don't either. It finds words from your notes, not meanings, so use words the lesson would use.
+- **Ask your own AI** (setting `askOwnAi`, off by default): after an answer is found, it copies a prompt with your question and the passages found. Paste it into the AI chat you already use; it is asked to answer only from your notes. No key; the app itself sends nothing.
+- Esc or × closes the box on the game screen. The answer is shown as text (it is not read aloud).
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:
@@ -200,6 +211,8 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `voiceAnswers`           | `false`                    | Answer by voice (multiple choice, true/false, typed). Speech is recognised on this PC; the first use downloads the speech model once. See [Voice answers](#voice-answers)                                                                              |
 | `voiceModel`             | `base`                     | Speech model: `tiny` (about 40 MB, fastest), `base` (about 80 MB) or `small` (about 250 MB, best for Arabic, about 4 times slower)                                                                                                                     |
 | `voiceHotkey`            | `CommandOrControl+Shift+V` | Hotkey to answer by voice; it is only taken while a question waits, so it does not block other programs. Empty = no hotkey (the mic button still works)                                                                                                |
+| `askHotkey`              | `CommandOrControl+Shift+A` | Opens **Ask the companion** on the game screen (the main window always has the box). Empty = no hotkey                                                                                                                                                 |
+| `askOwnAi`               | `false`                    | Offer **Ask your own AI** after an answer: copies a prompt with your question and the passages found. No key; the app sends nothing                                                                                                                    |
 | `packDir`                | (none)                     | Folder of the content pack to study                                                                                                                                                                                                                    |
 
 The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If a value has a mistake, the app tells you in its log and uses the default for that value only.

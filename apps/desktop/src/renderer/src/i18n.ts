@@ -22,3 +22,4 @@ export function reasonText(language: string, reason: string): string {
 }
 
 export const isRtl = rtl;
+export { messages };

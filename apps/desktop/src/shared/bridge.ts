@@ -92,6 +92,8 @@ export interface DisplaySettings {
   companionInGame: boolean;
   /** Feedback sounds volume (0 = off). */
   soundVolume: number;
+  /** The "Ask the companion" hotkey as shown, e.g. "Ctrl+Shift+A" ("" = none). */
+  askHotkey: string;
 }
 
 /** Voice answers (settings voiceAnswers, voiceModel, voiceHotkey). */

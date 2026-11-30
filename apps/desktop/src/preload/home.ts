@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { AskBridge } from '../shared/ask-bridge.ts';
 import { HOME_IPC, type HomeBridge, type HomeStatus } from '../shared/home-bridge.ts';
 
 const bridge: HomeBridge = {
@@ -15,3 +16,11 @@ const bridge: HomeBridge = {
 };
 
 contextBridge.exposeInMainWorld('gameLearningHome', bridge);
+
+// "Ask the companion" (the search runs in the main process). The channel names are written out
+// (see ASK_IPC) so this preload shares no code chunk with the other windows' preloads.
+const ask: AskBridge = {
+  ask: (question) => ipcRenderer.invoke('gl-ask:ask', question),
+  copyPrompt: (question) => ipcRenderer.invoke('gl-ask:copy-prompt', question),
+};
+contextBridge.exposeInMainWorld('gameLearningAsk', ask);

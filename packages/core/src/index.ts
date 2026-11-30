@@ -22,6 +22,18 @@ export {
   votableChoices,
 } from './chat-votes.ts';
 export {
+  type AskHit,
+  type AskIndex,
+  type AskOptions,
+  type AskResult,
+  type AskSource,
+  type AskTopic,
+  askNotes,
+  askOwnAiPrompt,
+  buildAskIndex,
+  type Highlight,
+} from './ask.ts';
+export {
   daysToExam,
   Engine,
   type EngineOptions,

@@ -237,7 +237,9 @@
       "streamerChannel": "Twitch channel (name or link)",
       "streamerChatDecides": "Chat decides: when time runs out and you did not answer, chat's top vote is the answer",
       "streamerTopChatters": "Show the top 3 chatters",
-      "streamerVoteSeconds": "Seconds chat has to vote (chat decides, no time limit)"
+      "streamerVoteSeconds": "Seconds chat has to vote (chat decides, no time limit)",
+      "askHotkey": "Hotkey for “Ask the companion” (e.g. CommandOrControl+Shift+A; empty = none)",
+      "askOwnAi": "Offer “Ask your own AI” (copies a prompt; no key, nothing sent by the app)"
     },
     "groups": {
       "play": "How to play",
@@ -250,7 +252,8 @@
       "voice": "Experimental: voice answers (not ready yet)",
       "live": "Live voice: talk with the companion (online, experimental)",
       "streamer": "Streamer mode (Twitch chat)",
-      "voice": "Experimental: voice answers (not ready yet)"
+      "voice": "Experimental: voice answers (not ready yet)",
+      "ask": "Ask the companion"
     },
     "options": {
       "gentle": "Gentle (default)",
@@ -559,5 +562,27 @@
       "failed": "Something went wrong while making the pack. Please try again.",
       "bad-answer": "This answer could not be used. Go back, check the answer, or ask your AI again."
     }
+  },
+  "ask": {
+    "title": "Ask the companion",
+    "placeholder": "Ask about your notes, e.g. “why do clouds form?”",
+    "ask": "Ask",
+    "close": "Close",
+    "searching": "Looking in your notes…",
+    "found": "Here is what your notes say:",
+    "from": "From",
+    "readSection": "Read the whole section",
+    "hideSection": "Hide the section",
+    "more": "Also in your notes",
+    "notFound": "I couldn’t find that in your notes.",
+    "closest": "Closest topics:",
+    "empty": "Ask with a few more words, like “how do clouds form?”",
+    "ownAi": "Ask your own AI",
+    "ownAiNote": "Copies a prompt with your question and these passages. Paste it into the AI chat you use; it answers from your notes.",
+    "copied": "Copied. Paste it into your AI chat.",
+    "copyFailed": "Could not copy the prompt.",
+    "hotkey": "Open this box any time with {hotkey}.",
+    "offline": "Searches your own lessons and facts on this PC. Nothing is sent anywhere.",
+    "askAbout": "Ask a question"
   }
 }

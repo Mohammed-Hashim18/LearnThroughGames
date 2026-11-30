@@ -78,6 +78,7 @@ import {
 } from 'electron';
 import QRCode from 'qrcode';
 import WebSocket from 'ws';
+import { ASK_IPC, type AskOpen } from '../shared/ask-bridge.ts';
 import { IPC, type VoiceConfig } from '../shared/bridge.ts';
 import {
   type CheckAnswer,
@@ -95,6 +96,7 @@ import {
   writeMemory,
 } from './live.ts';
 import { KeyStore } from './make-pack/key-store.ts';
+import { createAsk } from './ask.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
@@ -493,6 +495,10 @@ function homeStatus(): HomeStatus {
       current: resolve(p.dir) === resolve(homeInfo?.packDir ?? ''),
     })),
     ...(gameLink ? { connect: gameLink } : {}),
+    ask: {
+      hotkey: shownHotkey(askSettings.askHotkey),
+      reduceMotion: currentSettings().reduceMotion,
+    },
   };
 }
 
@@ -1294,6 +1300,49 @@ function setUpLiveIpc(overlay: BrowserWindow) {
   });
 }
 
+// ─── Ask the companion ──────────────────────────────────────────────────────────
+// The player types a question; the answer comes from the pack's own lessons and facts, found on
+// this PC (main/ask.ts). The main window always has the box; the hotkey opens it on the overlay.
+
+let askSettings: Pick<Settings, 'askHotkey' | 'askOwnAi'> = { askHotkey: '', askOwnAi: false };
+let askHotkeyOn: string | undefined;
+const shownHotkey = (hotkey: string) => hotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl');
+
+function askOpenFor(language: string): AskOpen {
+  return { language, hotkey: shownHotkey(askSettings.askHotkey) };
+}
+
+function updateAskHotkey(overlay: BrowserWindow, language: string) {
+  const wanted = askSettings.askHotkey || undefined;
+  if (wanted === askHotkeyOn) return;
+  if (askHotkeyOn) globalShortcut.unregister(askHotkeyOn);
+  askHotkeyOn = undefined;
+  if (!wanted) return;
+  try {
+    const open = () => overlay.webContents.send(ASK_IPC.open, askOpenFor(language));
+    if (globalShortcut.register(wanted, open)) askHotkeyOn = wanted;
+    else log(`ask: the hotkey ${wanted} is taken by another program`);
+  } catch {
+    log(`ask: "${wanted}" is not a valid hotkey`);
+  }
+}
+
+function registerAskHandlers(packDirNow: string, language: string) {
+  const asker = createAsk({
+    packDir: () => packDirNow,
+    language: () => language,
+    ownAi: () => askSettings.askOwnAi,
+    log,
+  });
+  ipcMain.handle(ASK_IPC.ask, (_e, question: unknown) => asker.ask(question));
+  ipcMain.handle(ASK_IPC.copyPrompt, async (_e, question: unknown) => {
+    if (!askSettings.askOwnAi) return false;
+    clipboard.writeText(await asker.prompt(question));
+    log('ask: prompt copied for the own AI');
+    return true;
+  });
+}
+
 app.whenReady().then(async () => {
   log(`Game Learning ${app.getVersion()} starting`);
   currentGame = readKnownGames().last;
@@ -1352,6 +1401,8 @@ app.whenReady().then(async () => {
     packDir: running.packDir,
   };
   registerHomeHandlers();
+  askSettings = settings;
+  registerAskHandlers(running.packDir, uiLanguage);
   try {
     cleanUnfinished(myPacksDir());
   } catch (error) {
@@ -1418,6 +1469,7 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.display, displayOf(settings));
     connectClient(running.hub.port, running.hub.token, overlay);
   });
+  updateAskHotkey(overlay, uiLanguage);
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
   ipcMain.on(IPC.keyboard, (_e, on: boolean) => setKeyboard(overlay, on));
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
@@ -1442,6 +1494,8 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(next));
     overlay.webContents.send(IPC.liveConfig, liveConfigOf(next, running.manifest.language));
     updateVoiceHotkey(overlay);
+    askSettings = next;
+    updateAskHotkey(overlay, uiLanguage);
     createTray(running.manifest.title, next.preset, uiLanguage);
     if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };
     pushHome();
@@ -1468,6 +1522,7 @@ function displayOf(settings: Settings) {
     soundVolume: settings.sounds ? settings.soundVolume : 0,
     companion: settings.companion,
     companionInGame: settings.companionInGame,
+    askHotkey: shownHotkey(settings.askHotkey),
   };
 }
 
