@@ -126,7 +126,7 @@ describe('QuestionScheduler prefer', () => {
     const store = new MemoryProgressStore();
     const scheduler = new QuestionScheduler(questions, store, { random: () => 0 });
     const now = new Date('2026-11-26T12:00:00Z');
-    expect(scheduler.next(now, undefined, undefined, (q) => q.id === 'q6').id).toBe('q6');
-    expect(scheduler.next(now, undefined, undefined, () => false).id).toBe('q1');
+    expect(scheduler.next(now, undefined, undefined, false, (q) => q.id === 'q6').id).toBe('q6');
+    expect(scheduler.next(now, undefined, undefined, false, () => false).id).toBe('q1');
   });
 });
