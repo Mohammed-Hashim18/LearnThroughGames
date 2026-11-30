@@ -123,7 +123,7 @@ export async function createHub(options: CreateHubOptions) {
     ...(options.chatSource ? { source: options.chatSource } : {}),
     ...(options.log ? { log: options.log } : {}),
   });
-  hub.observe((message) => streamer.observe(message));
+  hub.watchScreens((message) => streamer.observe(message));
   return {
     hub,
     manifest,

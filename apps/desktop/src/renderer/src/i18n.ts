@@ -20,6 +20,8 @@ export function reasonText(language: string, reason: string): string {
   if (reason === 'study-break') return t(language, 'study-break');
   if (reason === 'why') return t(language, 'why');
   if (reason === 'boss-breather') return t(language, 'bossBreather');
+  if (reason === 'race') return t(language, 'raceQuestion');
+  if (reason === 'race.defend') return t(language, 'raceDefend');
   return t(language, 'generic');
 }
 

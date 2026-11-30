@@ -3,13 +3,21 @@
 //        a = new area, s = boss, f = fight (player.busy), c = calm (player.calm), q = quit
 //   pnpm --filter @game-learning/simulator start --client → terminal overlay: answer with number keys,
 //        l = "Later" (put the question off; 3 times in 10 minutes and the hub backs off)
+// It "applies" the Study race effects too (prints them). Two on one PC: give each hub and its
+// simulator its own GAME_LEARNING_HOME folder.
 import { readFileSync } from 'node:fs';
 import { emitKeypressEvents } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { HubToClient, HubToGame, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import WebSocket from 'ws';
-import { checkEffect, HOLLOW_KNIGHT_EFFECTS, SIMULATOR_EVENTS } from './game.ts';
+import {
+  checkEffect,
+  describeEffect,
+  HOLLOW_KNIGHT_EFFECTS,
+  SIMULATOR_EFFECTS,
+  SIMULATOR_EVENTS,
+} from './game.ts';
 
 const { values } = parseArgs({
   allowPositionals: true,
@@ -40,7 +48,7 @@ socket.on('open', () => {
       // calm-moment timing and every moment's reward can be tried by hand.
       capabilities: {
         events: [...SIMULATOR_EVENTS, 'player.calm', 'player.busy'],
-        effects: HOLLOW_KNIGHT_EFFECTS,
+        effects: [...new Set([...HOLLOW_KNIGHT_EFFECTS, ...SIMULATOR_EFFECTS])],
       },
     });
   }
@@ -85,16 +93,20 @@ socket.on('message', (raw) => {
     }
   } else {
     const message = HubToGame.parse(data);
-    console.log(message);
     if (message.type === 'effect') {
-      // A real game would apply it; the simulator checks the params and confirms.
-      const problem = checkEffect(message.name, message.params);
+      // A real game would apply it; the simulator prints it, checks a reward's params and confirms.
+      console.log(describeEffect(message.name, message.params));
+      const problem = HOLLOW_KNIGHT_EFFECTS.includes(message.name)
+        ? checkEffect(message.name, message.params)
+        : undefined;
       send({
         type: 'effect.result',
         effectId: message.id,
         status: problem ? 'failed' : 'applied',
         ...(problem ? { message: problem } : {}),
       });
+    } else {
+      console.log(message);
     }
   }
 });

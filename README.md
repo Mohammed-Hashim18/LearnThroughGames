@@ -75,6 +75,29 @@
 |               | Accessibility: text size, high contrast, readable font, less motion                          | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                          | ✅     |
 |               | A free game anyone can try, more games                                                       | 🗺️     |
+| Area          | Feature                                                                                          | Status |
+| ------------- | ------------------------------------------------------------------------------------------------ | ------ |
+| **Moments**   | Question after a death, with an in-game reward                                                   | ✅     |
+|               | At benches (with a short lesson), new areas, before bosses, every N minutes, warm-up             | 🧪     |
+|               | "Did you know" facts while loading and when talking to characters                                | 🧪     |
+|               | Study breaks: the game pauses until you answer enough                                            | 🧪     |
+| **Questions** | Multiple choice, true/false                                                                      | ✅     |
+|               | Typed answers, ordering, matching; hints; time limit                                             | 🧪     |
+|               | Read aloud (Arabic and English voices)                                                           | ✅     |
+|               | Answer by voice (experimental: slow, needs the exact words)                                      | 🧪     |
+| **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks                           | 🧪     |
+|               | Powers: soul and a short shield for right answers                                                | 🧪     |
+|               | Fights beside you after a streak                                                                 | 🗺️     |
+| **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                                    | ✅     |
+|               | Import Anki, Quizlet, CSV (no AI needed)                                                         | 🧪     |
+|               | Example packs: Arabic (amazing animals), English (solar system, water cycle)                     | ✅     |
+| **App**       | Windows installer, auto-update, Arabic / English switch                                          | ✅     |
+|               | Questions drawn inside the game (full screen, controller, Arabic text)                           | 🧪     |
+|               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad             | 🧪     |
+|               | Accessibility: text size, high contrast, readable font, less motion                              | 🧪     |
+| **Friends**   | Study race with friends: power cards, sabotages, answer to defend (same network, VPN, or online) | 🧪     |
+| **Games**     | Hollow Knight (mod)                                                                              | ✅     |
+|               | A free game anyone can try, more games                                                           | 🗺️     |
 
 ## Try it
 

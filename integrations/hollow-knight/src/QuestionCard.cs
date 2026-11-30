@@ -92,6 +92,15 @@ internal sealed class QuestionCard : MonoBehaviour
     private float _factUntil;
     private const float FactSeconds = 5f;
 
+    // A short message (effect "message.show", e.g. "Sara sent Darkness!"): a banner near the top.
+    // One that comes while a question is open waits for it to close.
+    private string _messageText = "";
+    private bool _messageArabic;
+    private bool _messagePending;
+    private float _messageAt;
+    private float _messageUntil;
+    private const float MessageSeconds = 4.5f;
+
     private bool _paused;
     private float _timeScaleBefore = 1f;
     // Whether the Knight accepted input before the card paused the game. At a bench (and in
@@ -110,8 +119,21 @@ internal sealed class QuestionCard : MonoBehaviour
     private readonly List<string> _tipLines = new();
     private readonly List<string> _hintLines = new();
 
+    /// <summary>The one card (for the "message.show" effect).</summary>
+    public static QuestionCard? Instance { get; private set; }
+
+    /// <summary>Shows a short message as a banner (Arabic shaped and in the Arabic font like the card).</summary>
+    public void ShowMessage(string text, bool arabic)
+    {
+        _messageText = text;
+        _messageArabic = arabic;
+        _messagePending = true;
+        _messageLayoutFor = -1;
+    }
+
     public void Init(HubConnection hub, Action<string> log)
     {
+        Instance = this;
         _hub = hub;
         _log = log;
         _style = new CardStyle(log);
@@ -127,6 +149,13 @@ internal sealed class QuestionCard : MonoBehaviour
         if (_hub == null) return;
         while (_hub.TryDequeueUi(out var message)) Handle(message);
         Showing = Open;
+        if (_messagePending && !Open)
+        {
+            _messagePending = false;
+            // A new message replaces the one on screen without fading in again.
+            if (Time.realtimeSinceStartup >= _messageUntil) _messageAt = Time.realtimeSinceStartup;
+            _messageUntil = Time.realtimeSinceStartup + MessageSeconds;
+        }
 
         if (Open && !_hub.IsConnected)
         {
@@ -493,6 +522,8 @@ internal sealed class QuestionCard : MonoBehaviour
     private static readonly Color Yellow = new(1f, 0.85f, 0f);
 
     private int _factLayoutFor = -1;
+    private int _messageLayoutFor = -1;
+    private readonly List<string> _messageLines = new();
     private readonly List<string> _factLines = new();
     private readonly List<string> _factSourceLines = new();
     private int _breakLayoutFor = -1;
@@ -523,12 +554,14 @@ internal sealed class QuestionCard : MonoBehaviour
     {
         if (_style == null) return;
         var fact = !Open && Time.realtimeSinceStartup < _factUntil;
-        if (!Open && _breakId == null && !fact) return;
+        var message = !Open && Time.realtimeSinceStartup < _messageUntil;
+        if (!Open && _breakId == null && !fact && !message) return;
         GUI.depth = -1000;
         try
         {
             _style.EnsureLoaded();
             if (_breakId != null) DrawBreak();
+            if (message) DrawMessage();
             if (fact) DrawFact();
             else if (Open) DrawCard();
         }
@@ -538,7 +571,7 @@ internal sealed class QuestionCard : MonoBehaviour
             if (_style.Plain) throw;
             _log($"card: drawing failed ({e.Message}); using the plain look");
             _style.UsePlainLook();
-            _layoutFor = _factLayoutFor = _breakLayoutFor = -1;
+            _layoutFor = _factLayoutFor = _breakLayoutFor = _messageLayoutFor = -1;
         }
     }
 
@@ -738,6 +771,34 @@ internal sealed class QuestionCard : MonoBehaviour
         Lines(_factSourceLines, new Box(x, y + stack.Top(source), width, 0), sourceStep, StyleOf(TitleKind, CardLayout.SmallSize), TextAnchor.UpperCenter, HighContrast ? TextWhite : TitleGrey, alpha, shadow: true);
         var fleurW = CardLayout.FleurWidth * 0.8f * s;
         CardStyle.Image(new Box((Screen.width - fleurW) / 2f, y + stack.Top(fleur), fleurW, fleurH), _style!.FleurBottom, new Color(1f, 1f, 1f, 0.9f * alpha));
+    }
+
+    /// <summary>A message ("Sara sent Darkness!"): gold, centred in the upper part of the screen, under a study break's banner. Play goes on.</summary>
+    private void DrawMessage()
+    {
+        var s = Scale;
+        var now = Time.realtimeSinceStartup;
+        var width = Mathf.Min(Screen.width * CardLayout.BannerWidthShare, CardLayout.BannerMaxWidth * s);
+        // Its own font choice: the message's language, not the last question's.
+        var kind = _style!.Pick(_messageArabic, title: true);
+        var key = LayoutKey(width);
+        if (key != _messageLayoutFor)
+        {
+            _messageLayoutFor = key;
+            _messageLines.Clear();
+            _messageLines.AddRange(Wrap(_messageText, width, kind, CardLayout.FactSize));
+        }
+        var reduce = ReduceMotion;
+        var alpha = CardLayout.FadeIn(now - _messageAt, reduce) * CardLayout.FadeOut(_messageUntil - now, CardLayout.FactFadeOutSeconds, reduce);
+        var step = LineStep(kind, CardLayout.FactSize);
+        var stack = new CardStack();
+        var text = stack.Add(_messageLines.Count, step);
+        var divider = stack.AddHeight(CardLayout.DividerHeight * s, 6 * s);
+        var x = (Screen.width - width) / 2f;
+        var y = Screen.height * (_breakId != null ? 0.24f : 0.16f);
+        Backdrop(new Box(x, y, width, stack.Height), s, alpha);
+        Lines(_messageLines, new Box(x, y + stack.Top(text), width, 0), step, StyleOf(kind, CardLayout.FactSize), TextAnchor.UpperCenter, HighContrast ? Yellow : Gold, alpha, shadow: true);
+        CardStyle.Image(CardLayout.Divider(Screen.width / 2f, y + stack.Top(divider), s), _style.Divider, new Color(1f, 1f, 1f, 0.8f * alpha));
     }
 
     /// <summary>Behind a banner: a soft dark shade (no box), or solid black in high contrast.</summary>

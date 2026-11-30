@@ -256,7 +256,7 @@ describe('streamer mode in the hub', () => {
       source: () => chat,
     });
     streamer = s;
-    h.observe((m) => s.observe(m));
+    h.watchScreens((m) => s.observe(m));
     const inbox: HubToClient[] = [];
     const connect = async (hello: Record<string, unknown>) => {
       const socket = new WebSocket(`ws://127.0.0.1:${h.port}/`);

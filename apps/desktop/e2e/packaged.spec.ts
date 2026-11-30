@@ -209,7 +209,7 @@ test('saving a setting applies it in the same process', async () => {
   const { home, browser } = await launch();
   const pid = hubOf(home)?.pid;
   const main = await windowTitled(browser, 'Game Learning');
-  await main.getByRole('button', { name: /Settings/ }).click();
+  await main.getByRole('button', { name: /^Settings/ }).click();
   const settings = await windowTitled(browser, 'Game Learning: Settings');
   await settings.getByLabel('Daily goal (questions, 0 = none)').fill('5');
   await settings.getByRole('button', { name: 'Save', exact: true }).click();

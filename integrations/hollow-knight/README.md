@@ -19,6 +19,28 @@ The hub chooses the reward from why the question was asked ([PROTOCOL.md](../../
 - **Before a boss: a shield** for the first seconds of the fight (8 s, counted in game time, so it starts when the card closes), plus a spell of soul.
 - **A streak: Lifeblood.** `Lifeblood.cs` sends the game's own `ADD BLUE HEALTH` event (what lifeseeds do in `ScuttlerControl.Heal`), one mask every 0.35 s, so the HUD adds and counts the blue mask itself. Nothing is written to the save; Lifeblood goes away at the next bench, as in the game. It waits until the game runs (not during the question card) and reports `applied` only when `PlayerData.healthBlue` really went up.
 - **The card and the companion say it:** when the game confirms a reward with a `line`, the in-game card shows it under the verdict ("A shield for the fight!") and the companion says it. Rewards held for a respawn arrive after the card closed: the companion says "Back on your feet with full soul!" when you are back.
+- sends `player.died` when the Knight dies, `player.rested` at a bench, `area.entered` in a new region and `boss.started` when an enemy with 200+ health appears;
+- applies effects on the game's main thread: `currency.grant` (Geo), `health.restore`, `message.show` (a banner), the companion's `hollow-knight:soul.grant` and `hollow-knight:shield`, and the [study race](../../docs/STUDY-RACE.md) effects below;
+- **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller;
+- **draws the companion next to the Knight** (#93): works in full screen too.
+
+## Study race effects
+
+For the [study race](../../docs/STUDY-RACE.md). The hub sends them as normal `effect` messages; the mod answers `effect.result` honestly.
+
+| Effect                      | params                                                 | What happens                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hollow-knight:darkness`    | `seconds` (1–15)                                       | A dark vignette around the Knight: clear near him, at most 90% dark further out (never black). Fades in and out. Ends early on a room change or death.      |
+| `hollow-knight:soul.drain`  | `amount` (1–99)                                        | Takes soul from the soul orb, never below 0 (health is untouched). Rejected when there is no soul to take.                                                  |
+| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7)        | Run speed times `factor`. Only walking/running (the input `HeroController.Move` gets); dash, jumps and gravity are untouched. Ends on death or at the menu. |
+| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?` | A small score panel in the top-right corner (leader first, your row in gold). Hidden until the first one; an empty list or `visible: false` hides it again. |
+| `message.show`              | `text`, `language?`                                    | A gold banner near the top ("Sara sent Darkness!"), Arabic shaped and in the card's Arabic font. One that comes during a question waits for it to close.    |
+
+- **Out of bounds params are clamped**; missing or non-number ones are `rejected` with the reason.
+- **Game time:** the clocks stop while the game is paused (its menu or our question card).
+- **A second hit extends** a running darkness or slow instead of stacking, never past 15 s left; heavy feet keeps the stronger factor.
+- **Fair play:** never kills, never writes to the save, nothing to restore (the slow is a hook that passes through when off, the darkness is drawn over the game). Death, quitting to the menu or a room change can not leave the Knight slow or dark.
+- **Rejected** (so the room can fall back to a message) in a menu, cutscene, loading screen or room transition, in a dream (Dream Nail worlds, White Palace, Godhome), while dead, or when the Knight cannot move (a bench, the inventory). A sabotage that arrives while our question card is up (e.g. right after a missed defend question) waits for it to close, at most 20 s.
 
 ## The companion in the game
 
@@ -113,14 +135,17 @@ pnpm mod:zip       # build integrations/hollow-knight/bin/GameLearning-HollowKni
 If the game is not in the default Steam folder, add
 `-p:HollowKnightManaged="D:\Games\Hollow Knight\hollow_knight_Data\Managed"`.
 
-| File                     | What it does                                         |
-| ------------------------ | ---------------------------------------------------- |
-| `src/GameLearningMod.cs` | Mod entry: hooks death and bench, sends events       |
-| `src/HubConnection.cs`   | WebSocket client, discovery file, pairing, reconnect |
-| `src/QuestionCard.cs`    | The question card: drawing, input, pausing the game  |
-| `src/ArabicText.cs`      | Joins Arabic letters and lays them out right to left |
-| `src/CardLayout.cs`      | The card's sizes and layout math (unit-tested)       |
-| `src/CardStyle.cs`       | The card's fonts, frame, fleurs and pointer          |
-| `fonts/`                 | Amiri (Arabic font) and its license (OFL 1.1)        |
-| `src/Effects.cs`         | Applies effects and reports `effect.result`          |
-| `src/MainThreadPump.cs`  | Runs work on Unity's main thread                     |
+| File                     | What it does                                            |
+| ------------------------ | ------------------------------------------------------- |
+| `src/GameLearningMod.cs` | Mod entry: hooks death and bench, sends events          |
+| `src/HubConnection.cs`   | WebSocket client, discovery file, pairing, reconnect    |
+| `src/QuestionCard.cs`    | The question card: drawing, input, pausing the game     |
+| `src/ArabicText.cs`      | Joins Arabic letters and lays them out right to left    |
+| `src/CardLayout.cs`      | The card's sizes and layout math (unit-tested)          |
+| `src/CardStyle.cs`       | The card's fonts, frame, fleurs and pointer             |
+| `fonts/`                 | Amiri (Arabic font) and its license (OFL 1.1)           |
+| `src/Effects.cs`         | Applies effects and reports `effect.result`             |
+| `src/RaceEffects.cs`     | Race effects' params, clocks and refusals (unit-tested) |
+| `src/Sabotage.cs`        | Darkness vignette, soul drain, heavy feet               |
+| `src/RaceBar.cs`         | The race's score panel (top-right corner)               |
+| `src/MainThreadPump.cs`  | Runs work on Unity's main thread                        |

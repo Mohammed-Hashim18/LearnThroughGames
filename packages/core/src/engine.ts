@@ -213,6 +213,8 @@ interface ActiveChallenge {
   rewards: RewardItem[];
   /** Set on a "why" step: the question it follows, and its card before that answer. */
   followUp?: WhyFollowUp;
+  /** This question's own time limit (e.g. a race defend question), over answerSeconds. */
+  timeLimitSeconds?: number;
 }
 
 /** A "why" step after a right answer. */
@@ -227,6 +229,19 @@ interface WhyFollowUp {
   offer: ChallengeMessage['offer'];
   /** When to ask it (after the answer's feedback had time to be read). */
   readyAt: number;
+}
+
+
+/** A question asked on request (not by a game moment), e.g. a Study race defend question. */
+export interface AskNowOptions {
+  /** Seconds to answer this question (over the answerSeconds setting). */
+  timeLimitSeconds?: number;
+  /** Question kinds to pick from (default: any the screens can show). */
+  kinds?: string[];
+  /** Offer only XP, no in-game reward. */
+  xpOnly?: boolean;
+  /** Replace a question or lesson already on screen (default: ask nothing while busy). */
+  force?: boolean;
 }
 
 /** The options that can change while the engine runs (settings applied without a restart). */
@@ -936,6 +951,48 @@ export class Engine {
     ];
   }
 
+  /** A question, a lesson or a study break is on screen. */
+  get busy(): boolean {
+    return (
+      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined
+    );
+  }
+
+  /**
+   * Asks a question now, through the normal flow (FSRS, feedback, time-out, rewards). Used by
+   * the Study race (defend questions, race questions). Returns nothing while busy, unless `force`.
+   */
+  askNow(reason: string, options: AskNowOptions = {}): Outbound[] {
+    if (this.busy && !options.force) return [];
+    if (options.force) {
+      this.#pendingLesson = undefined;
+      this.#active = undefined;
+    }
+    const now = this.#clock();
+    const integrationId = this.#games.keys().next().value;
+    const kinds = options.kinds ? new Set(options.kinds) : undefined;
+    const screens = this.#questionKinds();
+    const fits = (q: Question) =>
+      (!kinds || kinds.has(q.type)) && (!screens || screens.has(q.type));
+    // The pack may have none of the wanted kinds: then any question the screens can show.
+    const anyFits = this.#options.questions.some(fits);
+    const question = this.#scheduler.next(now, this.#lastQuestionId, (q) =>
+      anyFits ? fits(q) : !screens || screens.has(q.type),
+    );
+    const out = this.#ask(reason, integrationId, now, question, options.xpOnly);
+    if (this.#active && options.timeLimitSeconds) {
+      this.#active.timeLimitSeconds = options.timeLimitSeconds;
+      this.#active.message.timeLimitSeconds = options.timeLimitSeconds;
+    }
+    return out;
+  }
+
+  /** Adds XP outside a question (e.g. a race boost the game cannot apply). */
+  addXp(amount: number): Outbound[] {
+    this.#options.store.addXp(amount);
+    return [{ to: 'clients', message: this.state() }];
+  }
+
   handleAnswer(message: AnswerMessage): Outbound[] {
     const active = this.#active;
     if (!active || active.message.id !== message.challengeId) return [];
@@ -1067,7 +1124,7 @@ export class Engine {
   /** Time ran out: counts as a wrong answer (only with a time limit). */
   #timeOut(now: Date): Outbound[] {
     const active = this.#active;
-    const limit = this.#options.answerSeconds ?? 0;
+    const limit = active?.timeLimitSeconds ?? this.#options.answerSeconds ?? 0;
     if (!active || limit <= 0) return [];
     // One second of grace for the network and the screen's own countdown.
     if (now.getTime() - active.askedAt < (limit + 1) * 1000) return [];
@@ -1308,6 +1365,7 @@ export class Engine {
     integrationId: string | undefined,
     now: Date,
     chosen?: Question,
+    xpOnly = false,
   ): Outbound[] {
     const question = chosen ?? this.#benchMistake(reason) ?? this.#nextQuestion(now);
     this.#lastQuestionId = question.id;
@@ -1327,7 +1385,7 @@ export class Engine {
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
     // The reward fits the moment (why it was asked), plus a streak bonus if this answer makes one.
     const offered = rewardsFor(rewards, reason, this.#options.store.streak + 1)
-      .filter((e) => game?.effects.has(e.name))
+      .filter((e) => !xpOnly && game?.effects.has(e.name))
       .map((e) => ({
         ...e,
         amount:

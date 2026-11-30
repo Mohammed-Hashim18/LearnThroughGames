@@ -35,6 +35,7 @@ export {
   progressFile,
   readProgressFile,
 } from './progress-store.ts';
+export * from './race/index.ts';
 export {
   badgeHtml,
   formatReport,
@@ -54,7 +55,7 @@ export {
   userReviewFile,
   writeReview,
 } from './review.ts';
-export { Hub, type HubOptions, type SettingsMenu } from './server.ts';
+export { Hub, type HubObserver, type HubOptions, type SettingsMenu } from './server.ts';
 export {
   DEFAULT_SETTINGS,
   loadSettings,

@@ -6,6 +6,7 @@ import {
   IPC,
   type LiveConfig,
   type OverlayBridge,
+  type RaceOverlay,
   type VoiceConfig,
   type VoiceDownload,
   type XpBadgeMode,
@@ -22,6 +23,8 @@ const bridge: OverlayBridge & {
   onLiveConfig(listener: (config: LiveConfig) => void): () => void;
   onAskOpen(listener: (open: AskOpen) => void): () => void;
   onPractising(listener: (area: string | null) => void): () => void;
+  onRace(listener: (race: RaceOverlay | null) => void): () => void;
+  onRaceKey(listener: (slot: number) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -91,6 +94,17 @@ const bridge: OverlayBridge & {
     ipcRenderer.on('gl-ask:open', handler);
     return () => ipcRenderer.off('gl-ask:open', handler);
   },
+  onRace(listener) {
+    const handler = (_: unknown, race: RaceOverlay | null) => listener(race);
+    ipcRenderer.on(IPC.race, handler);
+    return () => ipcRenderer.off(IPC.race, handler);
+  },
+  onRaceKey(listener) {
+    const handler = (_: unknown, slot: number) => listener(slot);
+    ipcRenderer.on(IPC.raceKey, handler);
+    return () => ipcRenderer.off(IPC.raceKey, handler);
+  },
+  racePlay: (card, target) => ipcRenderer.send(IPC.racePlay, card, target),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),
   skipBreak: (breakId) => ipcRenderer.send(IPC.skipBreak, breakId),

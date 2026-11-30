@@ -34,6 +34,7 @@ import type {
 } from '../../shared/home-bridge.ts';
 import { AskPanel } from './AskPanel.tsx';
 import { DailyCard } from './DailyCard.tsx';
+import { RaceSection } from './Race.tsx';
 
 declare global {
   interface Window {
@@ -268,6 +269,8 @@ export function HomeApp() {
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
       </div>
+
+      <RaceSection race={status.race} lang={lang} act={act} />
 
       {status.myPacks.length > 0 && (
         <section className="my-packs" aria-labelledby="my-packs-title">

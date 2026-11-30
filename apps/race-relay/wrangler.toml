@@ -1,0 +1,27 @@
+# Online relay for the Study race (docs/STUDY-RACE.md, apps/race-relay/README.md).
+# Not deployed until the maintainer approves: `pnpm --filter @game-learning/race-relay deploy`.
+name = "game-learning-race"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# One Durable Object per room, named by the room code.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RaceRoom"
+
+# A tiny Durable Object that counts room creations per IP address.
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "CreateLimiter"
+
+# SQLite-backed Durable Objects are available on the Workers Free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RaceRoom", "CreateLimiter"]
+
+[vars]
+# Web pages that may connect from a browser (comma list). The desktop app sends no Origin.
+ALLOWED_ORIGINS = ""
+# Rooms one IP address may create per hour.
+ROOMS_PER_IP_PER_HOUR = "10"

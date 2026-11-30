@@ -115,6 +115,21 @@ const FIELD_GROUP: Record<string, string> = {
   streamerVoteSeconds: 'streamer',
   askHotkey: 'ask',
   askOwnAi: 'ask',
+  raceName: 'race',
+  joinRacesAllowed: 'race',
+  raceGoal: 'race',
+  raceTimeLimitMinutes: 'race',
+  raceHandSize: 'race',
+  raceSabotages: 'race',
+  raceSabotageCooldownSeconds: 'race',
+  raceTargetCooldownSeconds: 'race',
+  raceDefend: 'race',
+  raceDefendSeconds: 'race',
+  raceCatchUp: 'race',
+  raceAskEverySeconds: 'race',
+  raceLanPort: 'race',
+  raceLanAllowAny: 'race',
+  raceRelayUrl: 'race',
 };
 
 /** Set only through the agreement screen, never as a checkbox. */
@@ -132,6 +147,7 @@ const GROUP_ORDER = [
   'pack',
   'live',
   'streamer',
+  'race',
   'more',
   'voice',
 ];

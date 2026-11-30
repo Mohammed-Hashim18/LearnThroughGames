@@ -5,6 +5,7 @@ import type {
   MemoryData,
   Snippet,
 } from '@game-learning/live';
+import type { RaceView } from '@game-learning/hub';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -43,6 +44,8 @@ export interface OverlayBridge {
   chainStart(systemInstruction: string, language: string): Promise<string>;
   chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
   chainEnd(id: string): void;
+  /** Study race: play a card from the hand (target: a rival's id, sabotages only). */
+  racePlay(card: string, target?: string): void;
 }
 
 /** Live voice settings for the overlay (liveVoice*, voiceHotkey). */
@@ -77,6 +80,14 @@ export interface LiveTokenReply {
   model: string;
   /** Our free minutes: sessions this PC has left today (after this one). */
   sessionsLeftToday?: number;
+}
+
+
+/** What the overlay shows of a Study race (null: not in a race). */
+export interface RaceOverlay {
+  view: RaceView;
+  /** The app's language. */
+  language: string;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
@@ -145,4 +156,7 @@ export const IPC = {
   chainEnd: 'gl:live-chain-end',
   /** "Practise this area" (knowledge map): the area's title, or null when not practising. */
   practising: 'gl:practising',
+  race: 'gl:race',
+  raceKey: 'gl:race-key',
+  racePlay: 'gl:race-play',
 } as const;

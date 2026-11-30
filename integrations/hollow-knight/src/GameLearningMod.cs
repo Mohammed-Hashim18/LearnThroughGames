@@ -28,7 +28,7 @@ public sealed class GameLearningMod : Mod, IMenuMod
     {
         Instance = this;
         _hub = new HubConnection(
-            effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore, Effects.SoulGrant, Effects.ShieldGrant, Effects.LifebloodGrant },
+            effects: Effects.All,
             events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "player.recovered", "area.entered", "boss.started", "boss.ended", "loading.started", "npc.talked", "player.calm", "player.busy" },
             log: Log,
             version: GetVersion());
@@ -48,6 +48,8 @@ public sealed class GameLearningMod : Mod, IMenuMod
         runner.AddComponent<QuestionCard>().Init(_hub, Log);
         runner.AddComponent<Shield>();
         runner.AddComponent<Lifeblood>();
+        runner.AddComponent<Sabotage>().Init(Log);
+        runner.AddComponent<RaceBar>().Init(_hub, Log);
         runner.AddComponent<Companion>().Init(_hub, Log);
         runner.AddComponent<CalmWatch>().Init(_hub, Log);
 
@@ -55,7 +57,11 @@ public sealed class GameLearningMod : Mod, IMenuMod
         Log("Game Learning loaded; looking for the hub.");
     }
 
-    private void OnPlayerDied() => _hub?.SendEvent("player.died");
+    private void OnPlayerDied()
+    {
+        Sabotage.Instance?.ClearAll(); // a sabotage never follows the Knight past death
+        _hub?.SendEvent("player.died");
+    }
 
     // ── The companion reacts to the Knight: flinches when hit, glows on a heal (cosmetic only) ──
     private static int OnTakeHealth(int damage)
@@ -98,6 +104,9 @@ public sealed class GameLearningMod : Mod, IMenuMod
         var gm = GameManager.instance;
         CalmWatch.Instance?.SceneChanged();
         var playing = gm != null && gm.IsGameplayScene();
+        // The darkness ends with the room; at the title screen or a menu everything ends.
+        if (playing) Sabotage.Instance?.ClearDarkness();
+        else Sabotage.Instance?.ClearAll();
         if (playing && !_playing) Companion.Instance?.PlayStarted(); // a save was loaded: its entrance
         _playing = playing;
         _hub?.SetPlaying(playing);

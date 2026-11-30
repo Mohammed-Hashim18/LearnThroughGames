@@ -50,6 +50,7 @@ export {
 export {
   type DailyOptions,
   daysToExam,
+  type AskNowOptions,
   Engine,
   type EngineOptions,
   EXAM_DAYS,
@@ -106,6 +107,17 @@ export {
   RollingWindow,
   SkipBackOff,
 } from './pacing.ts';
+export {
+  createRoom,
+  DEFEND_GRACE_MS,
+  EFFECT_WAIT_MS,
+  makeRoomCode,
+  type Outgoing,
+  type Room,
+  type RoomOptions,
+  type RoomSnapshot,
+  restoreRoom,
+} from './race/room.ts';
 export {
   type AnswerStats,
   addAnswer,

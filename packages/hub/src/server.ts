@@ -8,6 +8,7 @@ import {
   ClientToHub,
   type GameHello,
   type FeedbackMessage,
+  type EffectResult,
   GameToHub,
   Hello,
   type HubToClient,
@@ -83,6 +84,14 @@ type GamePeer = Extract<Peer, { role: 'game' }>;
 
 const HELLO_TIMEOUT_MS = 5_000;
 
+/** Watches what the hub sends and what games report (the Study race client uses it). */
+export interface HubObserver {
+  /** Every message the hub sends (to screens or to a game). */
+  outbound?(item: Outbound): void;
+  /** A game's effect.result (also for effects the engine did not ask for). */
+  effectResult?(result: EffectResult): void;
+}
+
 /**
  * The hub: accepts games and screens over WebSocket and runs the engine.
  * It is platform-neutral: a "screen" can be a PC overlay, a phone page, or a game's own UI.
@@ -103,12 +112,14 @@ export class Hub {
   readonly #options: HubOptions;
   readonly #log: (message: string) => void;
   readonly #peers = new Set<Peer>();
+  readonly #observers = new Set<HubObserver>();
   #server: WebSocketServer | undefined;
   #http: Server | undefined;
   #discoveryPath: string | undefined;
   #ticker: ReturnType<typeof setInterval> | undefined;
   #bridge: HttpGameBridge | undefined;
-  readonly #observers = new Set<(message: HubToClient) => void>();
+  /** Streamer mode: listeners for every message the screens get. */
+  readonly #screenWatchers = new Set<(message: HubToClient) => void>();
 
   constructor(options: HubOptions) {
     this.#options = options;
@@ -193,6 +204,21 @@ export class Hub {
     await new Promise<void>((resolve) =>
       this.#http ? this.#http.close(() => resolve()) : resolve(),
     );
+  }
+
+  get engine(): Engine {
+    return this.#options.engine;
+  }
+
+  /** Sends engine output (questions, effects) like the hub's own; used by the Study race. */
+  send(outbound: Outbound[]): void {
+    this.#dispatch(outbound);
+  }
+
+  /** Watches the hub's traffic; returns a function that stops watching. */
+  observe(observer: HubObserver): () => void {
+    this.#observers.add(observer);
+    return () => this.#observers.delete(observer);
   }
 
   /** Address where a screen can fetch a question's audio, or undefined if there is none. */
@@ -360,6 +386,7 @@ export class Hub {
       this.#sendSettings(peer.link);
     } else if (data.type === 'effect.result') {
       this.#log(`hub: effect ${data.effectId} ${data.status}`);
+      for (const o of this.#observers) o.effectResult?.(data);
       this.#dispatch(engine.handleEffectResult(data));
     } else if (!peer.showsChallenges) {
       peer.link.send(badMessage('Answers need a "surface" in the hello capabilities'));
@@ -405,9 +432,9 @@ export class Hub {
    * Calls `listener` with every message sent to the screens (questions, feedback…), e.g. for
    * streamer mode. Returns a function that stops it.
    */
-  observe(listener: (message: HubToClient) => void): () => void {
-    this.#observers.add(listener);
-    return () => this.#observers.delete(listener);
+  watchScreens(listener: (message: HubToClient) => void): () => void {
+    this.#screenWatchers.add(listener);
+    return () => this.#screenWatchers.delete(listener);
   }
 
   /** Sends a message to every screen (clients only; games with their own UI do not get it). */
@@ -447,6 +474,7 @@ export class Hub {
       }
       if (m.type === 'effect')
         this.#log(`hub: asking the game for ${m.name} ${JSON.stringify(m.params)}`);
+      for (const o of this.#observers) o.outbound?.(item);
       for (const peer of this.#peers) {
         if (item.to === 'clients' && peer.role === 'client') {
           peer.link.send(peer.rewrite ? peer.rewrite(item.message) : item.message);
@@ -470,7 +498,7 @@ export class Hub {
       }
       // After the screens got it, so what observers send (e.g. chat votes) comes second.
       if (item.to === 'clients') {
-        for (const observer of this.#observers) observer(item.message);
+        for (const watcher of this.#screenWatchers) watcher(item.message);
       }
     }
   }

@@ -41,6 +41,7 @@ import {
   readSettingsFile,
   renameProfile,
   reportHtml,
+  resolveRaceRulesFor,
   type Settings,
   type SettingsMenu,
   Settings as SettingsSchema,
@@ -106,6 +107,7 @@ import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts'
 import { setUpMakePack } from './make-pack/window.ts';
 import { reminderDue } from './reminder.ts';
 import { setUpReview } from './review/window.ts';
+import { setUpRace } from './race.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 
@@ -168,11 +170,27 @@ registerVoiceScheme();
 // Lets speech recognition use several CPU threads when there is no usable graphics card.
 app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
+// A .glpack file or a glrace:// join link (Study race) opening the app: open it.
 app.on('second-instance', (_event, argv) => {
+  const link = argv.find((a) => a.startsWith('glrace://'));
+  if (link) raceApp?.offerLink(link);
   const file = packFileArg(argv);
   if (file) void openPackFile(file);
   else openHome();
 });
+if (app.isPackaged) app.setAsDefaultProtocolClient('glrace');
+let raceApp: ReturnType<typeof setUpRace> | undefined;
+
+/** The race part of the main window before the overlay (and the race) are ready. */
+function idleRace() {
+  const settings = currentSettings();
+  return {
+    allowed: settings.joinRacesAllowed,
+    relay: settings.raceRelayUrl.trim() !== '',
+    name: settings.raceName.trim() || activeProfile().name,
+    rules: resolveRaceRulesFor(settings),
+  };
+}
 
 /**
  * Which content pack to study: --pack=<dir>, then GL_PACK, then settings.json, then a default
@@ -626,6 +644,7 @@ function homeStatus(): HomeStatus {
       hotkey: shownHotkey(askSettings.askHotkey),
       reduceMotion: currentSettings().reduceMotion,
     },
+    race: raceApp?.status() ?? idleRace(),
   };
 }
 
@@ -769,6 +788,8 @@ function registerHomeHandlers() {
         'phone',
       ].includes(action);
     if (lockedOut) return;
+    if (action.startsWith('race'))
+      return raceApp?.act(action as Parameters<typeof raceApp.act>[0], value);
     switch (action) {
       case 'settings':
         return openSettings(language);
@@ -1675,6 +1696,20 @@ app.whenReady().then(async () => {
     connectClient(running.hub.port, running.hub.token, overlay);
   });
   updateAskHotkey(overlay, uiLanguage);
+  raceApp = setUpRace({
+    hub: running.hub,
+    overlay,
+    language: uiLanguage,
+    settings: currentSettings,
+    playerName: () => activeProfile().name,
+    log,
+    changed: pushHome,
+  });
+  const firstLink = process.argv.find((a) => a.startsWith('glrace://'));
+  if (firstLink) raceApp.offerLink(firstLink);
+  ipcMain.on(IPC.racePlay, (_e, card: unknown, target: unknown) =>
+    raceApp?.play(String(card), typeof target === 'string' ? target : undefined),
+  );
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
   ipcMain.on(IPC.keyboard, (_e, on: boolean) => setKeyboard(overlay, on));
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
@@ -1711,6 +1746,7 @@ app.whenReady().then(async () => {
 
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
+    void raceApp?.stop();
     void running.stop();
   });
 });

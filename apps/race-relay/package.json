@@ -1,0 +1,23 @@
+{
+  "name": "@game-learning/race-relay",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Online relay for the Study race: a Cloudflare Worker with one Durable Object per room that runs the shared race room module",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@game-learning/core": "workspace:*",
+    "@game-learning/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "wrangler": "^4.124.0",
+    "@cloudflare/vitest-plugin": "^1.10.0"
+  }
+}

@@ -26,6 +26,15 @@ The hub only listens on `127.0.0.1` (this computer) and needs a pairing token, s
 - **Desktop app, "Translate a pack"**: the same way. **Copy part 1** puts only the pack's words (titles, facts, lessons, questions, choices, explanations) on the clipboard; never the player's name, progress or answers, and not which answer is right. The pasted answer is checked and saved on the PC.
 - **Web demo, "Use my own notes":** the notes the visitor pastes are sent from their browser straight to Google's Gemini API, with the visitor's own API key. The demo has no server and sends them nowhere else. The key is kept only for the open tab (`sessionStorage`); the generated pack and progress stay in that browser (`localStorage`). Google's terms for the visitor's key apply (free tiers may use inputs to improve Google's products). The example packs need no key and send nothing.
 
+## Study race with friends
+
+Only when the player hosts or joins a race (and only while it lasts):
+
+- **What the room sees:** the name chosen for races (`raceName`, or the player's name), the game's id and which effects it can apply, ready ticks, how many questions were answered and how many were right, the cards in hand and played, and whether a defend question was answered right. **Never** the questions, the answers, the study material or the progress file: each hub judges its own player's answers and only says "right" or "wrong".
+- **Host on this network:** the room runs inside the host's app on port 47476 and accepts only home-network addresses (and VPN addresses in 100.64.0.0/10) unless `raceLanAllowAny` is on. Nothing goes to the internet. Plain WebSocket: fine at home and over a VPN, not for public Wi-Fi.
+- **Host online:** the same room data goes through the online relay at `raceRelayUrl` (empty by default, so off). The relay keeps no accounts and nothing after the room ends.
+- A parent can turn races off (`joinRacesAllowed`) and lock it with the PIN.
+
 ## Rules for new features
 
 - No child voice, image or typed text goes to an online service without a clear, opt-in setting that a parent controls.

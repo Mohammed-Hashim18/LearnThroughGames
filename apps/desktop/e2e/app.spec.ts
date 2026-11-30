@@ -145,7 +145,7 @@ test('the main window shows how to connect another game (Luanti), with a token t
 
 test('the settings window opens from the main window', async () => {
   const main = await windowTitled('Game Learning');
-  await main.getByRole('button', { name: /Settings/ }).click();
+  await main.getByRole('button', { name: /^Settings/ }).click();
   const settings = await windowTitled('Game Learning: Settings');
   await expect(settings.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await expect(settings.getByText('Daily goal (questions, 0 = none)')).toBeVisible();
@@ -153,7 +153,7 @@ test('the settings window opens from the main window', async () => {
 
 test('saving a setting applies it without restarting the app (#97)', async () => {
   const main = await windowTitled('Game Learning');
-  await main.getByRole('button', { name: /Settings/ }).click();
+  await main.getByRole('button', { name: /^Settings/ }).click();
   const settings = await windowTitled('Game Learning: Settings');
   await settings.getByLabel('Daily goal (questions, 0 = none)').fill('5');
   await settings.getByRole('button', { name: 'Save', exact: true }).click();

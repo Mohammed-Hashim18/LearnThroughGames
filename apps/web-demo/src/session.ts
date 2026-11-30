@@ -188,6 +188,7 @@ export class DemoSession {
     for (const item of out) {
       // One screen here, so replies (the daily review) go to it like everything else.
       if (item.to === 'clients' || item.to === 'reply') {
+        this.#remember(item.message);
         for (const listener of [...this.#listeners]) listener(item.message);
         continue;
       }

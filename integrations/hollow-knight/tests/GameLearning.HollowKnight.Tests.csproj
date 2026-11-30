@@ -3,6 +3,7 @@
     Tests for the parts of the mod that do not need the game (no Hollow Knight files needed,
     so they run in CI): the Arabic shaper, the question card's layout, the companion's behaviour and movement, and the calm-moment detector. Run: dotnet test integrations/hollow-knight/tests
     so they run in CI): the Arabic shaper, the question card's layout, the companion's behaviour and movement, and when rewards land. Run: dotnet test integrations/hollow-knight/tests
+    so they run in CI): the Arabic shaper, the question card's layout, the companion's behaviour and movement, and the study race effects' rules. Run: dotnet test integrations/hollow-knight/tests
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -22,10 +23,13 @@
     <Compile Include="../src/VoiceDuck.cs" Link="VoiceDuck.cs" />
     <Compile Include="../src/CalmDetector.cs" Link="CalmDetector.cs" />
     <Compile Include="../src/EffectTiming.cs" Link="EffectTiming.cs" />
+    <Compile Include="../src/RaceEffects.cs" Link="RaceEffects.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
+    <!-- The race effects read their params as the mod does (the game ships its own Newtonsoft.Json). -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

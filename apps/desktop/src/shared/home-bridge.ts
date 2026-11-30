@@ -1,11 +1,47 @@
 import type { ReviewBadge } from '@game-learning/content';
-import type { CheckQuestions, CheckStatus } from '@game-learning/hub';
+import type {
+  CheckQuestions,
+  CheckStatus,
+  RaceSessionInfo,
+  RaceView,
+} from '@game-learning/hub';
 import type {
   Answer,
   DailyFeedbackMessage,
   DailyQuestionMessage,
   StateMessage,
 } from '@game-learning/protocol';
+import type { RaceRules } from '@game-learning/protocol/race';
+
+/** The Study race part of the main window. */
+export interface RaceHome {
+  /** Setting joinRacesAllowed (a parent PIN keeps it as set). */
+  allowed: boolean;
+  /** An online relay address is set. */
+  relay: boolean;
+  /** The name used in races. */
+  name: string;
+  /** The rules this player would host with (their settings). */
+  rules: RaceRules;
+  /** Why the last action failed (a key of race.errors, or no-relay / relay-down …). */
+  error?: string;
+  /** A glrace:// link that opened the app. */
+  pendingLink?: string;
+  session?: { info: RaceSessionInfo; view: RaceView };
+}
+
+export type RaceAction =
+  | 'raceHostLan'
+  | 'raceHostOnline'
+  /** value: JSON { code, address, link } */
+  | 'raceJoin'
+  /** value: '1' ready, '0' not ready */
+  | 'raceReady'
+  | 'raceStart'
+  | 'raceLeave'
+  /** value: text to copy (code, address, link) */
+  | 'raceCopy'
+  | 'raceClearError';
 
 /** What the main window shows. Sent when it opens and whenever something changes. */
 export interface HomeStatus {
@@ -45,6 +81,7 @@ export interface HomeStatus {
   connect?: { port: number; token: string };
   /** "Ask the companion": the overlay hotkey as shown ("" = none), and reduce motion. */
   ask: { hotkey: string; reduceMotion: boolean };
+  race: RaceHome;
 }
 
 export type HomeAction =
@@ -71,7 +108,8 @@ export type HomeAction =
   | 'focus'
   | 'installUpdate'
   | 'language'
-  | 'copyConnect';
+  | 'copyConnect'
+  | RaceAction;
 
 export const HOME_IPC = {
   status: 'gl-home:status',

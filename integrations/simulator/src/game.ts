@@ -1,6 +1,42 @@
 import { type HubToGame, PROTOCOL_VERSION } from '@game-learning/protocol';
 import WebSocket from 'ws';
 
+/**
+ * Effects the simulator "applies" (prints and confirms): the standard rewards, Hollow Knight's
+ * soul, and the Study race sabotages, so two simulators can race on one PC.
+ */
+export const SIMULATOR_EFFECTS = [
+  'currency.grant',
+  'health.restore',
+  'message.show',
+  'hollow-knight:soul.grant',
+  'hollow-knight:darkness',
+  'hollow-knight:soul.drain',
+  'hollow-knight:slow',
+];
+
+/** A line for the terminal: what a real game would do with the effect. */
+export function describeEffect(name: string, params: Record<string, unknown>): string {
+  switch (name) {
+    case 'currency.grant':
+      return `💰 +${params.amount} Geo`;
+    case 'health.restore':
+      return `❤️ +${params.amount} mask`;
+    case 'hollow-knight:soul.grant':
+      return `🔵 +${params.amount} soul`;
+    case 'hollow-knight:darkness':
+      return `🌑 DARKNESS for ${params.seconds} s (the screen darkens around the Knight)`;
+    case 'hollow-knight:soul.drain':
+      return `🩸 SOUL DRAIN: -${params.amount} soul`;
+    case 'hollow-knight:slow':
+      return `🐢 HEAVY FEET for ${params.seconds} s (run speed x${params.factor})`;
+    case 'message.show':
+      return `💬 ${params.text}`;
+    default:
+      return `effect ${name} ${JSON.stringify(params)}`;
+  }
+}
+
 export interface SimulatedGame {
   die(): void;
   /** Sends any event, e.g. "player.busy" / "player.calm" (declare them in `events`). */

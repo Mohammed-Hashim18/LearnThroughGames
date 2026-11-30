@@ -150,6 +150,16 @@ What a right answer earns depends on the question's `reason` (hub settings `rewa
 Soul, shield and Lifeblood are the companion's powers: with `companionPowers` off, every moment gives Geo only (death and boss the full Geo). With `rewardsInGame` off, only XP. A hinted right answer earns half of each. Effects a game did not declare are skipped.
 
 The challenge's `offer` items and the `reward` message carry the optional `line`. Screens say that line when the reward is `applied` (locale `companion.rewardLines`: "Back on your feet with full soul!", "A shield for the fight!", "Lifeblood for your streak!"), and the usual "Here you go" for unknown lines.
+### Study race effects (Hollow Knight)
+
+Game-specific, declared only by games that can do them (see [STUDY-RACE.md](STUDY-RACE.md)). Out-of-range numbers are clamped; a missing or non-number param is `rejected`. A game rejects a sabotage in a menu, cutscene, transition or dream, or when the player cannot move, so the room can fall back to a message. A second hit extends a running one (never past 15 s left) instead of stacking.
+
+| Name                        | params                                                 | Meaning                                                                     |
+| --------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `hollow-knight:darkness`    | `seconds` (1–15)                                       | Dark vignette around the Knight (never fully black), game time              |
+| `hollow-knight:soul.drain`  | `amount` (1–99)                                        | Remove soul, never below 0; rejected when there is none                     |
+| `hollow-knight:slow`        | `seconds` (1–15), `factor` (0.5–1, default 0.7)        | Run speed only (not dash, jumps or gravity), game time                      |
+| `hollow-knight:race.status` | `players: [{ name, right, you? }]`, `goal`, `visible?` | Small race bar in a corner; an empty `players` or `visible: false` hides it |
 
 ## 5. Screens (clients)
 
@@ -228,6 +238,9 @@ GET  /game/poll
 ```
 
 Reference: [`packages/hub/src/http-bridge.ts`](../packages/hub/src/http-bridge.ts) and the [Luanti mod](../integrations/luanti/mods/game_learning/hub.lua). Since the token in `hub.json` is not readable from a sandboxed mod, the desktop app shows the port and token in its main window (**Connect another game**) and keeps the token between restarts.
+## 7. Study race rooms (race/1)
+
+Friends' hubs race through a **room** (a LAN host in one player's hub, or the online relay) with their own small protocol, `race/1`: JSON over WebSocket at `ws://<host>:47476/rooms/<CODE>` (or `wss://<relay>/rooms/<CODE>`). Games do not speak it: they only see normal `effect` messages (`hollow-knight:darkness`, `hollow-knight:soul.drain`, `hollow-knight:slow`, `hollow-knight:race.status`, `message.show`, …) and answer with `effect.result` as usual. The messages and rules are in [STUDY-RACE.md](STUDY-RACE.md); the zod schemas are `packages/protocol/src/race.ts` and the JSON Schemas `packages/protocol/schema/RacePlayerToRoom.schema.json` and `RaceRoomToPlayer.schema.json`. The room logic is one pure module, `packages/core/src/race/room.ts`.
 
 ## Versioning
 
