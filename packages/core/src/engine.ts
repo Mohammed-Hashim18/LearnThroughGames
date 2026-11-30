@@ -39,6 +39,21 @@ export interface RewardRules {
    * +100%). Off when absent.
    */
   knowledgeBonus?: boolean;
+  /**
+   * Streak bonus (issue #18): when a right answer makes the streak a multiple of this (3: the 3rd,
+   * 6th, 9th… right answer in a row), its in-game rewards are multiplied by `streakMultiplier`.
+   * The offer already shows the bigger amount. Off when absent or 0.
+   */
+  streakBonusEvery?: number;
+  /** How much the streak bonus multiplies (default 2). */
+  streakMultiplier?: number;
+}
+
+/** The streak bonus multiplier for an answer that would make the streak `streakAfter`. */
+export function streakMultiplier(streakAfter: number, rules: RewardRules): number {
+  const every = rules.streakBonusEvery ?? 0;
+  if (every <= 0 || streakAfter <= 0 || streakAfter % every !== 0) return 1;
+  return rules.streakMultiplier ?? 2;
 }
 
 /** The knowledge bonus multiplier (1 = no bonus, at most 3). */
@@ -648,6 +663,8 @@ export class Engine {
           )
         : [];
     const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
+    const effects = rewards.effects.filter((e) => game?.effects.has(e.name));
+    const multiplier = streakMultiplier(this.#options.store.streak + 1, rewards);
     const message: ChallengeMessage = {
       type: 'challenge',
       id: this.#newId(),
@@ -661,14 +678,15 @@ export class Engine {
       ...(hintCount > 0 ? { hints: hintCount } : {}),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
-        ...rewards.effects
-          .filter((e) => game?.effects.has(e.name))
-          .map((e) => ({
-            kind: 'effect' as const,
-            name: e.name,
-            amount: rewards.knowledgeBonus ? Math.round(e.amount * this.#bonus()) : e.amount,
-          })),
+        ...effects.map((e) => ({
+          kind: 'effect' as const,
+          name: e.name,
+          amount: Math.round(
+            (rewards.knowledgeBonus ? e.amount * this.#bonus() : e.amount) * multiplier,
+          ),
+        })),
       ],
+      ...(multiplier > 1 && effects.length > 0 ? { streakBonus: multiplier } : {}),
     };
     this.#active = {
       message,

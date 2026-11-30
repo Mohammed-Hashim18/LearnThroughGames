@@ -37,6 +37,7 @@ const FIELD_GROUP: Record<string, string> = {
   rewardsInGame: 'rewards',
   companionPowers: 'rewards',
   knowledgeBonus: 'rewards',
+  streakBonus: 'rewards',
   studyBreakEveryMinutes: 'break',
   studyBreakUnlock: 'break',
   studyBreakAmount: 'break',

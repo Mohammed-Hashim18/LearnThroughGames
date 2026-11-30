@@ -53,7 +53,8 @@
     "voiceHeard": "Heard",
     "voiceMissed": "Didn't catch that, try again",
     "voiceError": "Voice answers are not working (microphone or speech model)",
-    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click."
+    "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
+    "streakBonus": "Streak bonus ×{times}"
   },
   "home": {
     "player": "Player",
@@ -130,6 +131,7 @@
       "currencyReward": "Geo per right answer",
       "rewardsInGame": "Rewards inside the game",
       "knowledgeBonus": "Knowledge bonus: more Geo with streaks and mastery",
+      "streakBonus": "Streak bonus: every 3rd right answer in a row gives double Geo",
       "questionScreen": "Where questions appear",
       "voice": "Read questions aloud",
       "xpBadge": "XP badge",

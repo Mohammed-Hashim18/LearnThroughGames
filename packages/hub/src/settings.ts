@@ -39,6 +39,8 @@ export const Settings = z.object({
    * you know long-term (up to x2 more).
    */
   knowledgeBonus: z.boolean().default(false),
+  /** Streak bonus: every 3rd right answer in a row doubles that answer's in-game reward. */
+  streakBonus: z.boolean().default(true),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
   /** The companion's powers for right answers, in games that support them (Hollow Knight: soul and a shield). */

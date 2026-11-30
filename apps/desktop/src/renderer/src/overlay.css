@@ -446,3 +446,16 @@ body,
   vertical-align: -0.125em;
   flex-shrink: 0;
 }
+
+/* "Streak bonus ×2": the in-game reward of this question is doubled for the streak. */
+.card .streak-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(255 138 76 / 0.18);
+  color: #ffb07a;
+  font-weight: 700;
+  font-size: 0.85em;
+}
