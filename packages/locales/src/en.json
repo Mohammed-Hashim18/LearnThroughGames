@@ -310,6 +310,7 @@
     "answerLeftOut": "{count} question(s) will be left out because they are not in the right shape.",
     "answerProblems": {
       "no-json": "This does not look like the answer to the prompt. Paste the AI's whole answer, from { to }. If it stopped in the middle, ask it to \"continue\".",
+      "cut-off": "The answer stops in the middle (the AI ran out of room). Ask it to \"continue\" and paste the rest after it, or ask for fewer questions.",
       "bad-json": "The answer has a mistake in its format. Ask the AI: \"Your JSON is not valid, please send it again, complete.\"",
       "wrong-shape": "The answer is missing a part ({detail}). Ask the AI to follow the format in the prompt exactly."
     },

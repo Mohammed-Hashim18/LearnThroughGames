@@ -56,17 +56,19 @@ export async function checkGeminiKey(
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<KeyCheck> {
-  try {
-    const response = await fetchImpl(GEMINI_MODELS_URL, {
-      headers: { 'x-goog-api-key': key },
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-    });
-    return [400, 401, 403].includes(response.status) ? 'bad-key' : 'ok';
-  } catch (error) {
-    if (signal.aborted) throw new MakePackError('cancelled');
-    if (error instanceof Error && error.name === 'TimeoutError') return 'network';
-    return 'network';
+  // A slow connection is not "no internet": two tries, 30 seconds each.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchImpl(GEMINI_MODELS_URL, {
+        headers: { 'x-goog-api-key': key },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+      });
+      return [400, 401, 403].includes(response.status) ? 'bad-key' : 'ok';
+    } catch {
+      if (signal.aborted) throw new MakePackError('cancelled');
+    }
   }
+  return 'network';
 }
 
 /** Waits `ms`, or stops at once when the person cancels. */

@@ -153,6 +153,18 @@ describe('checkGeminiKey', () => {
       throw new TypeError('fetch failed');
     });
     expect(await checkGeminiKey(KEY, signal, offline as typeof fetch)).toBe('network');
+    expect(offline).toHaveBeenCalledTimes(2);
+  });
+
+  it('a slow connection gets a second try before it counts as no internet', async () => {
+    let calls = 0;
+    const flaky = vi.fn(async () => {
+      calls++;
+      if (calls === 1) throw new DOMException('timed out', 'TimeoutError');
+      return new Response('{}', { status: 200 });
+    });
+    expect(await checkGeminiKey(KEY, signal, flaky as typeof fetch)).toBe('ok');
+    expect(flaky).toHaveBeenCalledTimes(2);
   });
 
   it('sends the key only in a header', async () => {

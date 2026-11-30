@@ -8,6 +8,22 @@ What changed in each release, for players and contributors. The format follows [
 
 - **Web demo: "Your own AI (no key)"**, now the default in "Use my own notes": copy the prompt into any AI chat, paste its answer, and play. The answer is checked as it is pasted; the page sends nothing. The Gemini key way is still there.
 
+### Fixed
+
+- **"Your own AI (no key)"** (web demo and the app's Make a pack) takes answers as chats really write them:
+  - question types like `multiple_choice`, `True/False`, `MCQ`, `Short Answer`;
+  - a multiple-choice answer as a letter ("B"), the choice's text, or a string number;
+  - true/false as words (also صح / خطأ), and a typed answer as one string;
+  - facts as plain sentences, no lessons at all (one lesson is made from the facts);
+  - matching pairs as an object or two-item lists;
+  - curly quotes from a chat app.
+- An answer the chat **cut off** in the middle now says so ("ask it to continue"), instead of "this is not the answer".
+- **Web demo:**
+  - The notes box keeps long notes (about 3000 words) instead of cutting them at 3000 characters, and says when something was cut.
+  - **Copy the prompt** always says why it waits, and copies with an older method when the browser blocks the clipboard.
+  - An AI answer pasted into the notes box by mistake is spotted and can be moved to the answer box.
+- **Make a pack with a Gemini key:** a slow connection gets a second, longer try before the app says there is no internet.
+
 ## [0.2.1] - 2026-11-27 (the hackathon prototype)
 
 Everything since 0.1.0. 0.2.0 (26 Nov) was an early build of this list; 0.2.1 adds the companion that lives in Hollow Knight's world, the game-style question card, questions that no longer repeat too soon, the browser demo and settings that apply at once. Voice answers are experimental (off by default; slow and weak in Arabic while a game runs). What was tried in real play: see [docs/TESTING-STATUS.md](docs/TESTING-STATUS.md).
