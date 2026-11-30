@@ -43,6 +43,12 @@ publish:
 win:
   target: nsis
   icon: build/icon.ico
+# One-file packs: a double click on a .glpack opens it in the app.
+fileAssociations:
+  - ext: glpack
+    name: Game Learning pack
+    description: Game Learning content pack
+    role: Viewer
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

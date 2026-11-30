@@ -35,6 +35,10 @@ The pack's own files are never changed. Your decisions are saved at once in a sm
 
 When every question is reviewed, the pack shows **Checked by a teacher**, with your name and the date, in the main window and in **My progress**. If the pack gets new questions later, it says how many are not reviewed yet. **Export a reviewed copy…** writes a copy of the pack, with your changes, into a folder you choose (as `<pack id>-reviewed`), ready to share; when it is fully reviewed, the badge travels with it. With a parent PIN, the page asks for the PIN first.
 
+## Share a pack as one file (.glpack)
+
+**Share this pack (one file)** in the main window saves the pack you study as a single `.glpack` file (the questions, lessons, facts and voice; not the source pages), ready to send on WhatsApp or by e-mail. On the other PC, **Open a pack file**, or a double click on the file, checks it and installs it in `<config folder>/packs/<pack id>` (an older copy of the same pack is replaced), then offers to study it. A file with anything unexpected inside (unsafe paths, programs, a broken manifest) is refused and nothing is written. Opening a pack file is locked while a parent PIN is set.
+
 ## Import flashcards (Anki, Quizlet, CSV)
 
 Already have cards? Turn them into a pack without any AI:

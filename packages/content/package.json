@@ -7,13 +7,15 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./fs": "./src/fs.ts"
+    "./fs": "./src/fs.ts",
+    "./bundle": "./src/bundle.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "zod": "^4.6.7"
   }
 }

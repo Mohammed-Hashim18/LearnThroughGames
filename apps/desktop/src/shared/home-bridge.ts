@@ -42,6 +42,8 @@ export type HomeAction =
   | 'review'
   /** Study one of "My packs" (value: its folder). */
   | 'usePack'
+  | 'sharePack'
+  | 'openPackFile'
   | 'openLog'
   | 'quit'
   | 'player'

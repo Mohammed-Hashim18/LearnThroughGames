@@ -8,11 +8,13 @@ import {
   CircleArrowUp,
   ClipboardCheck,
   FileText,
+  FolderOpen,
   Gamepad2,
   Languages,
   Lightbulb,
   Lock,
   Settings as SettingsIcon,
+  Share2,
   Smartphone,
   Sparkles,
   Star,
@@ -207,6 +209,12 @@ export function HomeApp() {
         <button type="button" onClick={() => act('review')}>
           <ClipboardCheck size="1em" aria-hidden className="icon" /> {t.review}
           {lock}
+        <button type="button" disabled={status.locked} onClick={() => act('openPackFile')}>
+          <FolderOpen size="1em" aria-hidden className="icon" /> {t.openPackFile}
+          {lock}
+        </button>
+        <button type="button" onClick={() => act('sharePack')}>
+          <Share2 size="1em" aria-hidden className="icon" /> {t.sharePack}
         </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
