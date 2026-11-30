@@ -1,7 +1,13 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ProgressFile } from './progress-store.ts';
-import { formatReport, knowsWhatTheyKnow, packReport, reportHtml } from './report.ts';
+import {
+  formatReport,
+  knowsWhatTheyKnow,
+  packKnowledgeMap,
+  packReport,
+  reportHtml,
+} from './report.ts';
 
 const examplePack = resolve(import.meta.dirname, '../../../content/examples/solar-system');
 
@@ -142,5 +148,23 @@ describe('"You know what you know"', () => {
     expect(report({ asked: 25, right: 24 })).toContain('You know what you know!');
     expect(report({ asked: 25, right: 20 })).not.toContain('You know what you know!');
     expect(report()).not.toContain('class="badge"');
+  });
+});
+
+describe('packKnowledgeMap', () => {
+  it('draws the pack as a map with the saved progress', async () => {
+    const progress: ProgressFile = {
+      version: 1,
+      xp: 0,
+      streak: 0,
+      cards: { 'u1-l1-q01': { state: 2, reps: 4, due: '2026-12-20T00:00:00Z' } as never },
+      answers: {
+        'u1-l1-q01': { asked: 4, right: 4, lastAt: '2026-11-23T10:00:00Z', lastCorrect: true },
+      },
+    };
+    const map = await packKnowledgeMap(examplePack, progress);
+    expect(map.areas).toHaveLength(1);
+    expect(map.totals.rooms).toBe(6);
+    expect(map.areas[0]?.rooms.find((r) => r.id === 'u1-l1-f01')?.state).toBe('mastered');
   });
 });

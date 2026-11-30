@@ -21,6 +21,7 @@ const bridge: OverlayBridge & {
   onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
   onLiveConfig(listener: (config: LiveConfig) => void): () => void;
   onAskOpen(listener: (open: AskOpen) => void): () => void;
+  onPractising(listener: (area: string | null) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -56,6 +57,11 @@ const bridge: OverlayBridge & {
     const handler = () => listener();
     ipcRenderer.on(IPC.voiceHotkey, handler);
     return () => ipcRenderer.off(IPC.voiceHotkey, handler);
+  },
+  onPractising(listener) {
+    const handler = (_: unknown, area: string | null) => listener(area);
+    ipcRenderer.on(IPC.practising, handler);
+    return () => ipcRenderer.off(IPC.practising, handler);
   },
   onVoiceDownload(listener) {
     const handler = (_: unknown, download: VoiceDownload) => listener(download);

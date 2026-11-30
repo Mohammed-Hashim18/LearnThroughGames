@@ -143,4 +143,6 @@ export const IPC = {
   chainStart: 'gl:live-chain-start',
   chainStep: 'gl:live-chain-step',
   chainEnd: 'gl:live-chain-end',
+  /** "Practise this area" (knowledge map): the area's title, or null when not practising. */
+  practising: 'gl:practising',
 } as const;

@@ -32,6 +32,10 @@ export interface ProgressStore extends CardStore {
   addPlayTime?(ms: number, at: Date): void;
   /** The last answer to this question was wrong (any session). Used for the bench review. */
   missedLastTime?(questionId: string): boolean;
+  /** "Practise this area" facts still waiting, kept across restarts (optional). */
+  readonly practice?: readonly string[];
+  /** Saves the facts still waiting in "practise this area" (empty = not practising). */
+  setPractice?(factIds: readonly string[]): void;
 }
 
 export interface RewardRules {
@@ -186,6 +190,8 @@ export class Engine {
       }
     | undefined;
   #lastQuestionId: string | undefined;
+  /** "Practise this area": facts still to ask about first (each leaves once asked). */
+  #practice: Set<string> | undefined;
 
   constructor(options: EngineOptions) {
     this.#options = options;
@@ -194,6 +200,9 @@ export class Engine {
     });
     this.#clock = options.clock ?? (() => new Date());
     this.#newId = options.newId ?? (() => crypto.randomUUID());
+    // "Practise this area" continues after a restart (facts the pack no longer has are dropped).
+    const saved = options.store.practice ?? [];
+    if (saved.length > 0) this.#setPractice(saved);
   }
 
   /**
@@ -621,6 +630,10 @@ export class Engine {
     const hinted = active.hintsUsed > 0;
     // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
     this.#scheduler.record(question.id, correct, now, hinted);
+    if (this.#practice && question.factIds.some((id) => this.#practice?.has(id))) {
+      const left = [...this.#practice].filter((id) => !question.factIds.includes(id));
+      this.#setPractice(left);
+    }
     const store = this.#options.store;
     store.recordAnswer?.(question.id, correct, now);
     store.setStreak(correct ? store.streak + 1 : 0);
@@ -712,6 +725,29 @@ export class Engine {
     ];
   }
 
+  /**
+   * "Practise this area" (knowledge map): the next questions are about these facts, until each
+   * one was asked once. Answers that came back wrong still come first. An empty list stops.
+   * Facts without a question are skipped. Returns the facts that will be practised.
+   */
+  practise(factIds: readonly string[]): string[] {
+    this.#setPractice(factIds);
+    return [...(this.#practice ?? [])];
+  }
+
+  /** Sets the practice facts (only ones a question asks about) and saves them in the store. */
+  #setPractice(factIds: readonly string[]) {
+    const asked = new Set(this.#options.questions.flatMap((q) => q.factIds));
+    const facts = factIds.filter((id) => asked.has(id));
+    this.#practice = facts.length > 0 ? new Set(facts) : undefined;
+    this.#options.store.setPractice?.(facts);
+  }
+
+  /** Facts still waiting in "practise this area" (empty when not practising). */
+  practising(): string[] {
+    return [...(this.#practice ?? [])];
+  }
+
   /** Share of questions the player knows long-term (scheduler state "review"). */
   #bonus(): number {
     const questions = this.#options.questions;
@@ -747,11 +783,19 @@ export class Engine {
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
     const inFocus = this.#focusFilter();
+    const allowed = (q: Question) => (kinds ? kinds.has(q.type) : true) && inFocus(q);
+    const practice = this.#practice;
+    const inPractice = (q: Question) => q.factIds.some((id) => practice?.has(id));
+    // Nothing left that this screen can show: practice is over.
+    if (practice && !this.#options.questions.some((q) => allowed(q) && inPractice(q))) {
+      this.#setPractice([]);
+    }
     return this.#scheduler.next(
       now,
       this.#lastQuestionId,
-      (q) => (kinds ? kinds.has(q.type) : true) && inFocus(q),
+      allowed,
       examSoon(now, this.#options.examDate),
+      this.#practice ? inPractice : undefined,
     );
   }
 
@@ -846,6 +890,10 @@ export class MemoryProgressStore implements ProgressStore {
   }
   missedLastTime(id: string) {
     return this.answers.get(id)?.lastCorrect === false;
+  }
+  practice: readonly string[] = [];
+  setPractice(factIds: readonly string[]) {
+    this.practice = [...factIds];
   }
 }
 

@@ -60,6 +60,7 @@ declare global {
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
       onLiveConfig(listener: (config: LiveConfig) => void): () => void;
       onAskOpen(listener: (open: AskOpen) => void): () => void;
+      onPractising(listener: (area: string | null) => void): () => void;
     };
   }
 }
@@ -119,6 +120,9 @@ export function App() {
     bridge.setKeyboard(true);
     return () => bridge.setKeyboard(false);
   }, [askVisible]);
+  // "Practise this area" (knowledge map): the question card says which area.
+  const [practising, setPractising] = useState<string | null>(null);
+  useEffect(() => bridge.onPractising(setPractising), []);
   // The message listener is set up once; it reads the current volume through a ref.
   const soundVolume = useRef(0);
   soundVolume.current = display.soundVolume;
@@ -443,6 +447,7 @@ export function App() {
           autoRead={!liveConfig.enabled}
           challenge={card.challenge}
           hint={card.hint}
+          practising={practising}
           voice={
             answerVoice.enabled
               ? {
@@ -628,6 +633,8 @@ function ChallengeCard(props: {
   /** Read the question aloud when it appears (off while live voice asks it itself). */
   autoRead: boolean;
   hint: HintMessage | undefined;
+  /** The knowledge map area being practised (its title), or null. */
+  practising: string | null;
   /** Voice answers are on. */
   voice?: { hotkey: string; busy: boolean; onListen: () => void } | undefined;
   onHint: () => void;
@@ -680,6 +687,12 @@ function ChallengeCard(props: {
     <div className="card enter">
       <div className="reason">
         {reasonText(lang, challenge.reason)}
+        {props.practising && (
+          <span className="practising">
+            {' · '}
+            {t(lang, 'practisingArea').replace('{area}', props.practising)}
+          </span>
+        )}
         {challenge.audioUrl && (
           <button
             type="button"

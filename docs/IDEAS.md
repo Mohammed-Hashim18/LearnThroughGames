@@ -246,6 +246,7 @@ Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prot
 | **The Scholar's Charm**                      | A charm that turns learning on; more notches = harder questions and bigger rewards                                               | 4     | 3      | V2             |
 | **The companion arrives, then changes** ⭐   | It flies in in its own look and changes into the game's style when it reaches the Knight                                         | 3     | 2      | Built (branch) |
 | **Knowledge journal**                        | Like the game's Hunter's Journal: each mastered fact fills an entry with a small drawing                                         | 4     | 3      | V2             |
+| **Knowledge map** ✅ (branch)                | A Hollow Knight-style map of what you know: lessons are areas, facts are rooms that come out of the fog as you learn them; practise one area. A first step toward "Areas are chapters" and the "Knowledge journal" | 5     | 3      | Built          |
 | **Free a grub**                              | Each mastered lesson frees a grub that thanks you (the game's own collectible)                                                   | 3     | 2      | V2             |
 | **Story chapters**                           | Each mastered unit unlocks a short chapter of the companion's story                                                              | 3     | 3      | V3             |
 

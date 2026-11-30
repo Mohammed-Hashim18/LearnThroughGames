@@ -45,6 +45,7 @@
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
 |               | Streamer mode: Twitch chat votes on each question (read-only, no login)              | 🧪     |
+|               | Knowledge map: your pack as a game map; practise one area                            | 🧪     |
 | **Games**     | Hollow Knight (mod)                                                                  | ✅     |
 |               | Luanti (free, open source): mod with questions in game windows                       | 🧪     |
 |               | More games                                                                           | 🗺️     |

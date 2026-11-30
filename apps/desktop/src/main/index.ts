@@ -31,6 +31,7 @@ import {
   PhoneGateway,
   PRESET_NAMES,
   PRESETS,
+  packKnowledgeMap,
   packReport,
   profileDir,
   readOwnTemplate,
@@ -53,7 +54,7 @@ import {
   weeklySummary,
 } from '@game-learning/hub';
 import type { ChainInput } from '@game-learning/live';
-import { messages } from '@game-learning/locales';
+import { isRtl, messages } from '@game-learning/locales';
 import {
   type Answer,
   HubToClient,
@@ -86,6 +87,7 @@ import {
   type HomeAction,
   type HomeStatus,
 } from '../shared/home-bridge.ts';
+import { MAP_IPC, type MapStatus } from '../shared/map-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import {
   installId,
@@ -449,6 +451,122 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   reportWindow.focus();
 }
 
+// ─── Knowledge map ──────────────────────────────────────────────────────────────
+// The pack drawn as a game map (core's buildKnowledgeMap). "Practise this area" asks the hub to
+// prefer that lesson's facts at the next questions.
+
+let openMap = () => {};
+let mapWindow: BrowserWindow | undefined;
+let mapRunning: Awaited<ReturnType<typeof createHub>> | undefined;
+let practiseArea: { areaId: string; title: string } | undefined;
+
+async function mapStatus(): Promise<MapStatus> {
+  const running = mapRunning;
+  if (!running) throw new Error('the hub is not running');
+  running.flushProgress();
+  const settings = currentSettings();
+  const language = homeInfo?.language ?? running.manifest.language;
+  const map = await packKnowledgeMap(running.packDir, undefined, {
+    mirror: isRtl(language),
+  });
+  // Practice ends by itself once each fact was asked.
+  const practising = running.practising();
+  if (practising.length === 0) practiseArea = undefined;
+  // After a restart the hub still practises (saved with the progress): find the area again.
+  if (!practiseArea && practising.length > 0) {
+    const area = map.areas.find((a) => a.rooms.some((r) => practising.includes(r.id)));
+    if (area) practiseArea = { areaId: area.id, title: area.title };
+  }
+  return {
+    language,
+    title: running.manifest.title,
+    map,
+    practising: practiseArea ?? null,
+    highContrast: settings.highContrast,
+    reduceMotion: settings.reduceMotion,
+    now: new Date().toISOString(),
+  };
+}
+
+/** The overlay's question card says which area is being practised. */
+let sendPractising = (_area: string | null) => {};
+
+/** Works out the practised area (also after a restart) and tells the overlay. */
+async function syncPractising() {
+  if (!mapRunning) return;
+  try {
+    await mapStatus(); // ends a finished practice, finds the area after a restart
+  } catch (error) {
+    log(`practice check failed: ${String(error)}`);
+  }
+  sendPractising(practiseArea?.title ?? null);
+}
+
+/** An answer was graded: an open map draws it at once (the progress is saved first). */
+function mapChanged() {
+  // After the engine's own work for this answer: a practice may have just ended.
+  setTimeout(() => void syncPractising(), 50);
+  if (!mapWindow || mapWindow.isDestroyed() || !mapRunning) return;
+  const window = mapWindow;
+  // After the engine's own work for this answer (the progress store saves it).
+  setTimeout(() => {
+    void mapStatus()
+      .then((status) => {
+        if (!window.isDestroyed()) window.webContents.send(MAP_IPC.changed, status);
+      })
+      .catch((error) => log(`map refresh failed: ${String(error)}`));
+  }, 50);
+}
+
+function registerMapHandlers() {
+  ipcMain.handle(MAP_IPC.status, () => mapStatus());
+  ipcMain.handle(MAP_IPC.practise, async (_e, areaId: unknown) => {
+    const status = await mapStatus();
+    const area = status.map.areas.find((a) => a.id === areaId);
+    if (area && mapRunning) {
+      const facts = mapRunning.practise(area.rooms.map((r) => r.id));
+      practiseArea = facts.length > 0 ? { areaId: area.id, title: area.title } : undefined;
+      log(`practising area ${area.id} (${facts.length} facts)`);
+    }
+    sendPractising(practiseArea?.title ?? null);
+    return mapStatus();
+  });
+  ipcMain.handle(MAP_IPC.stop, () => {
+    mapRunning?.practise([]);
+    practiseArea = undefined;
+    sendPractising(null);
+    return mapStatus();
+  });
+}
+
+function showMap() {
+  if (mapWindow && !mapWindow.isDestroyed()) {
+    if (mapWindow.isMinimized()) mapWindow.restore();
+    mapWindow.show();
+    mapWindow.focus();
+    return;
+  }
+  mapWindow = new BrowserWindow({
+    width: 1120,
+    height: 780,
+    autoHideMenuBar: true,
+    backgroundColor: '#14161c',
+    title: 'Game Learning: Knowledge map',
+    icon: join(resourcesDir, 'tray.png'),
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/map.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  scaleText(mapWindow);
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void mapWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/knowledge-map.html`);
+  } else {
+    void mapWindow.loadFile(join(import.meta.dirname, '../renderer/knowledge-map.html'));
+  }
+}
+
 // ─── Main window ────────────────────────────────────────────────────────────────
 // The app runs next to the game (tray icon + overlay); this window is its front door:
 // status, player, template, and every action. Closing it keeps the app running.
@@ -621,6 +739,8 @@ function registerHomeHandlers() {
         return openSettings(language);
       case 'progress':
         return openReport();
+      case 'map':
+        return openMap();
       case 'weekly':
         return openWeekly();
       case 'phone':
@@ -954,6 +1074,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       { type: 'separator' },
       { label: 'Open Game Learning', click: () => openHome() },
       { label: 'My progress…', click: () => openReport() },
+      { label: 'Knowledge map…', click: () => openMap() },
       { label: 'Weekly summary…', click: () => openWeekly() },
       { label: locked ? 'Settings… 🔒' : 'Settings…', click: () => openSettings(language) },
       {
@@ -1377,6 +1498,9 @@ app.whenReady().then(async () => {
       dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
     });
   registerSettingsHandlers();
+  mapRunning = running;
+  openMap = showMap;
+  registerMapHandlers();
   openWeekly = () =>
     void showWeekly(running).catch((error) => log(`weekly summary failed: ${String(error)}`));
   // Once a week, the summary opens by itself (when there was something to show).
@@ -1439,6 +1563,11 @@ app.whenReady().then(async () => {
   overlay.webContents.on('console-message', (event) => {
     if (event.message.startsWith('voice: ')) log(event.message);
   });
+  sendPractising = (area) => {
+    if (!overlay.isDestroyed()) overlay.webContents.send(IPC.practising, area);
+  };
+  // A practice saved before a restart: the card says so from the first question.
+  overlay.webContents.once('did-finish-load', () => void syncPractising());
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
     // Live voice falls back to voice answers on this PC when it cannot be reached.
@@ -1530,6 +1659,7 @@ function displayOf(settings: Settings) {
 function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
   return {
     packDir: pack,
+    onFeedback: () => mapChanged(),
     cooldownSeconds: settings.cooldownSeconds,
     currencyReward: settings.currencyReward,
     rewardsInGame: settings.rewardsInGame,

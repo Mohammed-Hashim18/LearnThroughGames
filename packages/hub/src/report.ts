@@ -1,10 +1,12 @@
 import { Pack } from '@game-learning/content/fs';
 import {
+  buildKnowledgeMap,
   buildReport,
   dayKey,
   dayStreak,
   earnedCertificates,
   type FactStatus,
+  type KnowledgeMap,
   lastDays,
   type Mistake,
   mistakes,
@@ -64,6 +66,29 @@ export async function packReport(
   const report = missed.length ? { ...built, mistakes: missed } : built;
   const withSure = saved.sure && saved.sure.asked > 0 ? { ...report, sure: saved.sure } : report;
   return daily ? { ...withSure, daily } : withSure;
+}
+
+/** The knowledge map of one pack (see core's knowledge-map.ts) from its files and the saved progress. */
+export async function packKnowledgeMap(
+  packDir: string,
+  progress?: ProgressFile,
+  options: { mirror?: boolean } = {},
+): Promise<KnowledgeMap> {
+  const pack = new Pack(packDir);
+  const manifest = await pack.manifest();
+  const saved = progress ?? readProgressFile(progressFile(manifest.id));
+  return buildKnowledgeMap(
+    {
+      lessons: manifest.units.flatMap((u) =>
+        u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
+      ),
+      facts: pack.has('facts.json') ? await pack.readFacts() : [],
+      questions: await pack.readQuestions(),
+      cards: saved.cards as Parameters<typeof buildKnowledgeMap>[0]['cards'],
+      ...(saved.answers ? { answers: saved.answers } : {}),
+    },
+    options,
+  );
 }
 
 const MARK: Record<FactStatus, string> = {

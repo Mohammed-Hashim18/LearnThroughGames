@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Lock,
   Plug,
+  Map as MapIcon,
   Settings as SettingsIcon,
   Share2,
   Smartphone,
@@ -200,6 +201,9 @@ export function HomeApp() {
         </button>
         <button type="button" onClick={() => act('progress')}>
           <ChartColumn size="1em" aria-hidden className="icon" /> {t.progress}
+        </button>
+        <button type="button" onClick={() => act('map')}>
+          <MapIcon size="1em" aria-hidden className="icon" /> {t.map}
         </button>
         <button type="button" onClick={() => act('weekly')}>
           <CalendarDays size="1em" aria-hidden className="icon" /> {t.weekly}

@@ -7,6 +7,7 @@ import {
   type AnswerMessage,
   ClientToHub,
   type GameHello,
+  type FeedbackMessage,
   GameToHub,
   Hello,
   type HubToClient,
@@ -44,6 +45,8 @@ export interface HubOptions {
    * this long counts as disconnected. Default 10 s.
    */
   httpGameTimeoutMs?: number;
+  /** After every graded answer (e.g. so an open knowledge map can draw it at once). */
+  onFeedback?: (feedback: FeedbackMessage) => void;
 }
 
 /** What the app lets a game's options menu read and change. */
@@ -426,7 +429,10 @@ export class Hub {
     for (const item of outbound) {
       const m = item.message;
       if (m.type === 'challenge') this.#log(`hub: question sent: ${m.view.prompt}`);
-      if (m.type === 'feedback') this.#log(`hub: answer ${m.correct ? 'right' : 'wrong'}`);
+      if (m.type === 'feedback') {
+        this.#log(`hub: answer ${m.correct ? 'right' : 'wrong'}`);
+        this.#options.onFeedback?.(m);
+      }
       if (m.type === 'effect')
         this.#log(`hub: asking the game for ${m.name} ${JSON.stringify(m.params)}`);
       for (const peer of this.#peers) {

@@ -35,6 +35,8 @@ export interface HomeStatus {
 export type HomeAction =
   | 'settings'
   | 'progress'
+  /** The knowledge map (the pack as a game map). */
+  | 'map'
   | 'weekly'
   | 'phone'
   | 'choosePack'

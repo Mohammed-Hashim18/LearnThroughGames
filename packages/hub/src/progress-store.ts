@@ -23,6 +23,8 @@ export interface ProgressFile {
   days?: Record<string, DayStats>;
   /** Answers given with "I'm sure" and how many of them were right. */
   sure?: { asked: number; right: number };
+  /** "Practise this area" (knowledge map): facts still waiting; missing = not practising. */
+  practice?: string[];
 }
 
 /** Where a pack's progress is saved: <config>/progress/<packId>.json. */
@@ -108,6 +110,16 @@ export class FileProgressStore implements ProgressStore {
   recordSure(correct: boolean) {
     const sure = this.#data.sure ?? { asked: 0, right: 0 };
     this.#data.sure = { asked: sure.asked + 1, right: sure.right + (correct ? 1 : 0) };
+    this.#save();
+  }
+  get practice(): readonly string[] {
+    return this.#data.practice ?? [];
+  }
+  setPractice(factIds: readonly string[]) {
+    const now = this.#data.practice ?? [];
+    if (now.length === factIds.length && now.every((id, i) => id === factIds[i])) return;
+    if (factIds.length > 0) this.#data.practice = [...factIds];
+    else delete this.#data.practice;
     this.#save();
   }
 

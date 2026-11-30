@@ -35,6 +35,7 @@
     "break.minutes": "Study {done}/{needed} minutes, then play again",
     "breakSkip": "End the break",
     "breakOver": "Break over. Have fun!",
+    "practisingArea": "Practising “{area}”",
     "timeUp": "Time's up",
     "hint": "Hint",
     "hintsLeft": "hints left",
@@ -98,6 +99,7 @@
     "template": "Template",
     "settings": "Settings",
     "progress": "My progress",
+    "map": "Knowledge map",
     "weekly": "Weekly summary",
     "phone": "Connect a phone",
     "pack": "Choose content pack",
@@ -352,6 +354,34 @@
       "learning": "Learning",
       "weak": "Weak",
       "not-seen": "Not seen yet"
+    }
+  },
+  "map": {
+    "title": "Knowledge map",
+    "intro": "Each area is a lesson and each room is a fact. Rooms light up as you learn them.",
+    "overall": "{mastered} of {rooms} rooms mastered",
+    "percent": "{percent}% mastered",
+    "keys": "Move between rooms with Tab or the arrow keys. Choose an area to practise it.",
+    "unexplored": "Unexplored",
+    "fogRoom": "A room you have not explored yet. Practise this area to find it.",
+    "lastSeen": "Last seen",
+    "nextReview": "Next review",
+    "never": "Not yet",
+    "dueNow": "Now",
+    "right": "Right",
+    "wrong": "Wrong",
+    "rooms": "{count} rooms",
+    "areaLabel": "{area}: {percent}% mastered, {count} rooms",
+    "practise": "Practise this area",
+    "practising": "Practising “{area}”: your next questions are about it.",
+    "stop": "Stop practising",
+    "close": "Close",
+    "empty": "This pack has no facts to draw yet.",
+    "state": {
+      "fog": "Not explored yet",
+      "weak": "Seen, still weak",
+      "learning": "Learning",
+      "mastered": "Mastered (a bench)"
     }
   },
   "weekly": {
