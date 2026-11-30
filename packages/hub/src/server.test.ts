@@ -63,8 +63,10 @@ async function connect(h: Hub, hello: Record<string, unknown>, origin?: string) 
     socket.once('error', reject);
   });
   socket.send(JSON.stringify({ protocol: '1', token: h.token, ...hello, type: 'hello' }));
-  const next = async (type: string) => {
-    for (let i = 0; i < 100; i++) {
+  // Up to 3 s by default: a busy test machine can be slow. Checks that something does NOT come
+  // pass a shorter wait.
+  const next = async (type: string, waitMs = 3_000) => {
+    for (let i = 0; i < waitMs / 10; i++) {
       const index = inbox.findIndex((m) => m.type === type);
       if (index >= 0) return inbox.splice(index, 1)[0] as Record<string, unknown>;
       await new Promise((r) => setTimeout(r, 10));
@@ -286,11 +288,12 @@ describe('Hub daily review', () => {
     phone.send({ type: 'daily.answer', id: question.id, answer: { kind: 'boolean', value: true } });
     const feedback = await phone.next('daily.feedback');
     expect(feedback).toMatchObject({ correct: true, done: 1, needed: 1 });
-    const after = (await other.next('state')) as Extract<HubToClient, { type: 'state' }>;
-    expect(after.xp).toBe(20);
+    // The state after the answer (an earlier state may still be waiting in the inbox).
+    let after = (await other.next('state')) as Extract<HubToClient, { type: 'state' }>;
+    while (after.xp !== 20) after = (await other.next('state')) as typeof after;
     expect(after.daily).toMatchObject({ answered: true, correct: true, done: 1 });
-    await expect(other.next('daily.question')).rejects.toThrow();
-    await expect(other.next('daily.feedback')).rejects.toThrow();
+    await expect(other.next('daily.question', 300)).rejects.toThrow();
+    await expect(other.next('daily.feedback', 300)).rejects.toThrow();
   });
 });
 

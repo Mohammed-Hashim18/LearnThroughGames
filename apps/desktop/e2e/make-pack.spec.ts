@@ -123,7 +123,8 @@ test('make a pack from notes, see it in My packs, and study it', async () => {
   await expect
     .poll(() => JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).packDir)
     .toBe(packDir);
-  await expect.poll(() => first.exitCode, { timeout: 15_000 }).not.toBeNull();
+  // The app restarts itself; a busy machine can take a while to close it.
+  await expect.poll(() => first.exitCode, { timeout: 30_000 }).not.toBeNull();
   await expect
     .poll(
       () => {

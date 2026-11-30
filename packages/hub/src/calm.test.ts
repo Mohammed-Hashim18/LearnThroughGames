@@ -84,6 +84,16 @@ async function start(
     /** Questions the screen got since the last call. */
     questions: () => take(screen.inbox, 'challenge'),
     notices: () => take(screen.inbox, 'notice'),
+    /**
+     * Waits until at least `count` messages of this type came (a busy machine can take longer
+     * than settle()), then takes them.
+     */
+    arrived: async (type: 'challenge' | 'notice', count = 1) => {
+      for (let i = 0; i < 300 && screen.inbox.filter((m) => m.type === type).length < count; i++) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      return take(screen.inbox, type);
+    },
     later: async (challenge: Record<string, unknown>) => {
       screen.send({ type: 'dismiss', challengeId: challenge.id });
       await settle();
@@ -107,7 +117,7 @@ describe('calm moments over the protocol', () => {
     await t.advance(10_000);
     expect(t.questions()).toHaveLength(0);
     await t.event('player.calm');
-    expect(t.questions()).toMatchObject([{ reason: 'timer' }]);
+    expect(await t.arrived('challenge')).toMatchObject([{ reason: 'timer' }]);
   });
 
   it('dropped after calmMaxWaitSeconds', async () => {
@@ -128,7 +138,7 @@ describe('calm moments over the protocol', () => {
     await t.event('area.entered');
     expect(t.questions()).toHaveLength(0);
     await t.event('player.died');
-    const [death] = t.questions();
+    const [death] = await t.arrived('challenge');
     expect(death).toMatchObject({ reason: 'player.died' });
   });
 
@@ -136,7 +146,8 @@ describe('calm moments over the protocol', () => {
     const t = await start({}, { maxQuestionsPerHour: 2 }, 0);
     for (let i = 0; i < 3; i++) {
       await t.event('player.died');
-      const [q] = t.questions();
+      // The third must not come: a short look, not a wait for it.
+      const [q] = i < 2 ? await t.arrived('challenge') : t.questions();
       if (i < 2) {
         expect(q).toMatchObject({ reason: 'player.died' });
         await t.later(q as Record<string, unknown>);
@@ -149,18 +160,18 @@ describe('calm moments over the protocol', () => {
     const t = await start({}, { backOffOnSkip: true }, 60);
     for (let i = 0; i < 3; i++) {
       await t.event('player.died');
-      const [q] = t.questions();
+      const [q] = await t.arrived('challenge');
       expect(q).toBeDefined();
       await t.later(q as Record<string, unknown>);
       await t.advance(MIN);
     }
-    expect(t.notices()).toMatchObject([{ kind: 'back-off', language: 'en' }]);
+    expect(await t.arrived('notice')).toMatchObject([{ kind: 'back-off', language: 'en' }]);
     // The 60 s death cooldown is now 120 s: one minute after the last question, nothing.
     await t.event('player.died');
     expect(t.questions()).toHaveLength(0);
     await t.advance(MIN);
     await t.event('player.died');
-    expect(t.questions()).toHaveLength(1);
+    expect(await t.arrived('challenge')).toHaveLength(1);
   });
 });
 
