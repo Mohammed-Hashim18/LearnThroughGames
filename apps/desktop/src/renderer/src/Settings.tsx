@@ -29,6 +29,11 @@ const FIELD_GROUP: Record<string, string> = {
   quietFrom: 'when',
   quietUntil: 'when',
   examDate: 'play',
+  questionOfTheDay: 'daily',
+  questionOfTheDayXp: 'daily',
+  streakShields: 'daily',
+  reviewQuestions: 'daily',
+  dailyReminder: 'daily',
   showWindowOnStart: 'play',
   autoUpdate: 'play',
   answerSeconds: 'play',
@@ -104,6 +109,7 @@ const HIDDEN_FIELDS = new Set(['preset', 'games', 'liveVoiceAgreed']);
 // Voice answers are experimental (slow, strict about words): last, after everything else.
 const GROUP_ORDER = [
   'play',
+  'daily',
   'when',
   'break',
   'rewards',

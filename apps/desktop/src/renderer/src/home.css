@@ -178,4 +178,127 @@
   border-radius: 12px;
   background: #1f232c;
   border: 1px solid #2f3542;
+/* Question of the day and the quick review (streak shield). */
+.home .daily {
+  background: linear-gradient(160deg, #1f2540, #1a1e2b);
+  border: 1px solid #39406a;
+  border-radius: 14px;
+  padding: 14px 18px 16px;
+  margin: 6px 0 16px;
+}
+.home .daily-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home .daily h2 {
+  border: none;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 18px;
+  color: #ffd479;
+}
+.home .daily h2:focus {
+  outline: none;
+}
+.home .daily h2:focus-visible {
+  outline: 2px solid #6fb3ff;
+  outline-offset: 2px;
+}
+.home .daily p {
+  margin: 6px 0;
+}
+.home .daily .day-streak {
+  color: #ffb454;
+  font-weight: 700;
+}
+.home .daily .prompt {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 4px 0 10px;
+}
+.home .daily .choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home .daily .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #232838;
+}
+.home .daily .choice:hover {
+  background: #2c3348;
+}
+.home .daily .num {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #e8c46a;
+  color: #14161c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.home .daily .typed-input {
+  flex: 1;
+  min-width: 200px;
+}
+.home .daily .row {
+  margin-top: 10px;
+}
+.home .daily button.primary {
+  padding: 8px 16px;
+  font-weight: 600;
+}
+.home .daily .later {
+  background: transparent;
+  border-color: transparent;
+  color: #a7adbb;
+}
+.home .daily .verdict {
+  font-size: 20px;
+  font-weight: 700;
+}
+.home .daily .verdict.good,
+.home .daily .reward {
+  color: #5fd38d;
+}
+.home .daily .verdict.bad {
+  color: #ffb454;
+}
+.home .daily .pairs {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+}
+.home .daily .pairs li {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1b1f29;
+  margin: 4px 0;
+}
+.home .daily .pairs li.current {
+  outline: 2px solid #6fb3ff;
+}
+.home .daily .dots {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 2px;
+}
+.home .daily .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #343a4f;
+}
+.home .daily .dot.on {
+  background: #5fd38d;
 }

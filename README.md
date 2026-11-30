@@ -44,6 +44,7 @@
 | **App**       | Windows installer, auto-update, Arabic / English switch                              | ✅     |
 |               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
+|               | Question of the day and streak shields (phone and main window)                       | 🧪     |
 |               | Accessibility: text size, high contrast, readable font, less motion                  | 🧪     |
 |               | Streamer mode: Twitch chat votes on each question (read-only, no login)              | 🧪     |
 |               | Knowledge map: your pack as a game map; practise one area                            | 🧪     |

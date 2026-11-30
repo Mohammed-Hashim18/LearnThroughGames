@@ -220,6 +220,28 @@ export const Settings = z.object({
    */
   quietFrom: z.number().int().min(0).max(24).default(0),
   quietUntil: z.number().int().min(0).max(24).default(0),
+  /**
+   * Question of the day: one question a day, the one you are most likely to forget, on the
+   * phone and in the main window. Answering it counts for today.
+   */
+  questionOfTheDay: z.boolean().default(true),
+  /** XP for a right question of the day (no game is needed, so no in-game rewards). */
+  questionOfTheDayXp: z.number().int().min(0).max(200).default(20),
+  /**
+   * Streak shields: a day without play keeps the streak when you did the short review
+   * (the question of the day + quick follow-up questions).
+   */
+  streakShields: z.boolean().default(true),
+  /** Questions in that short review, the question of the day included (5 = it + 4 more). */
+  reviewQuestions: z.number().int().min(1).max(10).default(5),
+  /**
+   * A Windows notification once a day at this time ("18:30") when the question of the day is
+   * still waiting. Empty = off.
+   */
+  dailyReminder: z
+    .string()
+    .regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/)
+    .default(''),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
   npcFacts: z.enum(['off', 'sometimes', 'often']).default('sometimes'),
   /** Show a fact from your material while the game loads (games that support it). */

@@ -37,11 +37,21 @@ export const PHONE_PAGE = `<!doctype html>
   .good { color: #5fd38d; font-size: 24px; font-weight: 700; }
   .bad { color: #ffb454; font-size: 24px; font-weight: 700; }
   .center { text-align: center; color: #a7adbb; margin-top: 30vh; }
+  .daily { margin: 18px 0; padding: 16px; border-radius: 16px; background: #1d2233;
+    border: 1px solid #39406a; }
+  .daily h2 { margin: 0 0 6px; font-size: 20px; color: #ffd479; }
+  .daily p { margin: 6px 0; color: #c9cede; }
+  .daily .primary { width: 100%; margin-top: 10px; font-weight: 600; }
+  .dots { display: flex; gap: 6px; margin: 10px 0 4px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #343a4f; }
+  .dot.on { background: #5fd38d; }
+  .streak { color: #ffb454; font-weight: 600; }
+  button:focus-visible { outline: 3px solid #6fb3ff; outline-offset: 2px; }
   .hint { background: rgba(255,214,102,.12); border: 1px solid rgba(255,214,102,.35); border-radius: 10px; padding: 10px 12px; }
 </style>
 </head>
 <body>
-<main id="app"><p class="center">…</p></main>
+<main id="app" aria-live="polite"><p class="center">…</p></main>
 <script src="/phone.js"></script>
 </body>
 </html>`;
@@ -51,16 +61,28 @@ const PHONE_TEXT = JSON.stringify({ ar: LOCALES.ar.phone.page, en: LOCALES.en.ph
   /</g,
   '\\u003c',
 );
+/** The question of the day's text. */
+const DAILY_TEXT = JSON.stringify({ ar: LOCALES.ar.daily, en: LOCALES.en.daily }).replace(
+  /</g,
+  '\\u003c',
+);
 
 export const PHONE_SCRIPT = `(function () {
   'use strict';
   var KINDS = ['multiple-choice', 'true-false', 'typed', 'ordering', 'matching'];
   var T = ${PHONE_TEXT};
+  var D = ${DAILY_TEXT};
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
   var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null, studyBreak = null, hint = null, typed = "";
+  var daily = null, dailyQ = null, dailyLang = null;
 
   function t(key) { return (T[lang] || T.en)[key] || key; }
+  function d(key, vars) {
+    var text = (D[lang] || D.en)[key] || key;
+    Object.keys(vars || {}).forEach(function (k) { text = text.split('{' + k + '}').join(String(vars[k])); });
+    return text;
+  }
   function setLang(l) {
     lang = (l || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
     document.documentElement.lang = lang;
@@ -76,7 +98,7 @@ export const PHONE_SCRIPT = `(function () {
     (children || []).forEach(function (c) { if (c) node.appendChild(c); });
     return node;
   }
-  function show(nodes) { app.replaceChildren.apply(app, nodes); }
+  function show(nodes) { app.replaceChildren.apply(app, nodes.filter(function (n) { return n; })); }
   function message(text) { show([el('p', { class: 'center', text: text })]); }
   function send(m) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(m)); }
 
@@ -118,7 +140,16 @@ export const PHONE_SCRIPT = `(function () {
   }
 
   function handle(m) {
-    if (m.type === 'state') { xp = m.xp; today = m.today || null; if (!challenge) render(); }
+    if (m.type === 'state') { xp = m.xp; today = m.today || null; daily = m.daily || null; if (!challenge && !dailyQ) render(); }
+    if (m.type === 'daily.question') {
+      dailyQ = m; picked = []; typed = ''; dailyLang = m.language; setLang(m.language);
+      if (audio) audio.pause();
+      audio = m.audioUrl ? new Audio(m.audioUrl) : null;
+      if (!challenge) render();
+    }
+    if (m.type === 'daily.feedback' && dailyQ && m.id === dailyQ.id) {
+      if (!challenge) renderDailyFeedback(m); else dailyQ = null;
+    }
     if (m.type === 'challenge') {
       challenge = m; picked = []; hint = null; typed = ''; state = 'question'; setLang(m.language);
       if (m.timeLimitSeconds) {
@@ -158,25 +189,29 @@ export const PHONE_SCRIPT = `(function () {
     }
     if (m.type === 'feedback' && challenge && m.challengeId === challenge.id) {
       state = 'feedback'; renderFeedback(m);
-      setTimeout(function () { if (state === 'feedback') { challenge = null; render(); } }, 8000);
+      setTimeout(function () { if (state === 'feedback') { challenge = null; state = null; render(); } }, 8000);
     }
   }
 
   // ── Screens ────────────────────────────────────────────────────────────────
   function render() {
-    if (!challenge) {
+    if (!challenge && !dailyQ) {
       show([el('div', { class: 'top' }, [el('span', { text: '⭐ ' + xp + ' ' + t('xp') }),
         today ? el('span', { text: '📅 ' + Math.min(today.answered, today.goal) + '/' + today.goal }) : null]),
         studyBreak ? el('div', { class: 'reason', text: t('break') + ': ' + studyBreak.done + '/' + studyBreak.needed }) : null,
         studyBreak && studyBreak.skippable ? el('button', { class: 'small', text: t('skip'), onclick: function () {
           send({ type: 'break.skip', breakId: studyBreak.id }); studyBreak = null; render(); } }) : null,
-        el('p', { class: 'center', text: t('wait') })]);
+        dailyCard(),
+        el('p', { class: daily ? 'reason' : 'center', text: t('wait') })]);
       return;
     }
-    var v = challenge.view;
-    var reason = { 'player.died': t('died'), 'player.rested': t('rested'), 'warm-up': t('warmup') }[challenge.reason] || t('question');
+    var q = challenge || dailyQ;
+    var v = q.view;
+    var reason = challenge
+      ? ({ 'player.died': t('died'), 'player.rested': t('rested'), 'warm-up': t('warmup') }[challenge.reason] || t('question'))
+      : (dailyQ.step === 0 ? '📅 ' + d('title') : '🔁 ' + d('review') + ' · ' + d('step', { step: dailyQ.step + 1, steps: dailyQ.steps }));
     var parts = [el('div', { class: 'reason', text: reason })];
-    if (challenge.timeLimitSeconds) parts.push(el('div', { id: 'timer', class: 'reason' }));
+    if (challenge && challenge.timeLimitSeconds) parts.push(el('div', { id: 'timer', class: 'reason' }));
     parts.push(el('div', { class: 'prompt', text: v.prompt }));
     var removed = hint ? hint.removeChoices : [];
     if (v.kind === 'multiple-choice') v.choices.forEach(function (c, i) {
@@ -196,9 +231,11 @@ export const PHONE_SCRIPT = `(function () {
       setTimeout(function () { input.focus(); }, 50);
     }
     if (v.kind === 'ordering' || v.kind === 'matching') parts = parts.concat(pickParts(v));
-    if (hint && hint.text) parts.push(el('p', { class: 'hint', text: '💡 ' + (hint.title ? hint.title + ': ' : '') + hint.text.replace(/[*_#>]/g, '') }));
-    var row = [el('button', { class: 'small', text: t('later'), onclick: function () { send({ type: 'dismiss', challengeId: challenge.id }); challenge = null; render(); } })];
-    var hintsLeft = hint ? hint.remaining : (challenge.hints || 0);
+    if (challenge && hint && hint.text) parts.push(el('p', { class: 'hint', text: '💡 ' + (hint.title ? hint.title + ': ' : '') + hint.text.replace(/[*_#>]/g, '') }));
+    var row = [el('button', { class: 'small', text: t('later'), onclick: function () {
+      if (challenge) { send({ type: 'dismiss', challengeId: challenge.id }); challenge = null; } else dailyQ = null;
+      render(); } })];
+    var hintsLeft = !challenge ? 0 : hint ? hint.remaining : (challenge.hints || 0);
     if (hintsLeft > 0) row.push(el('button', { class: 'small', text: t('hint') + ' · ' + hintsLeft, onclick: function () { send({ type: 'hint.request', challengeId: challenge.id }); } }));
     if (audio) row.push(el('button', { class: 'small', text: t('listen'), onclick: function () { audio.currentTime = 0; audio.play().catch(function () {}); } }));
     parts.push(el('div', { class: 'row' }, row));
@@ -229,11 +266,60 @@ export const PHONE_SCRIPT = `(function () {
     return el('button', { class: 'choice', onclick: onclick }, [el('span', { class: 'num', text: String(n) }), el('span', { text: label })]);
   }
 
-  function answer(a) { if (challenge) send({ type: 'answer', challengeId: challenge.id, answer: a }); }
+  function answer(a) {
+    if (challenge) send({ type: 'answer', challengeId: challenge.id, answer: a });
+    else if (dailyQ) send({ type: 'daily.answer', id: dailyQ.id, answer: a });
+  }
+
+  // ── Question of the day ────────────────────────────────────────────────────
+  function dailyCard() {
+    if (!daily) return null;
+    if (dailyLang) setLang(dailyLang);
+    var left = Math.max(0, daily.needed - daily.done);
+    var parts = [el('h2', { text: '📅 ' + d('title') })];
+    if (daily.dayStreak > 0) parts.push(el('p', { class: 'streak', text: '🔥 ' + daily.dayStreak + ' ' + d('streak') }));
+    if (!daily.answered) {
+      parts.push(el('p', { text: d('intro') }));
+      if (daily.xp > 0) parts.push(el('p', { text: d('reward', { xp: daily.xp }) }));
+      parts.push(el('button', { class: 'primary', text: d('start'), onclick: askDaily }));
+    } else {
+      parts.push(dots(daily.done, daily.needed));
+      if (left > 0) {
+        parts.push(el('p', { text: daily.shields ? '🛡 ' + d('more', { left: left }) : d('moreNoShield', { left: left }) }));
+        parts.push(el('button', { class: 'primary', text: '🔁 ' + d('review'), onclick: askDaily }));
+      } else {
+        parts.push(el('p', { text: daily.shields ? '🛡 ' + d('done') : d('doneNoShield') }));
+        parts.push(el('p', { text: d('doneToday') }));
+      }
+    }
+    return el('section', { class: 'daily', 'aria-label': d('title') }, parts);
+  }
+  function dots(done, needed) {
+    var row = el('div', { class: 'dots', role: 'img', 'aria-label': done + '/' + needed });
+    for (var i = 0; i < needed; i++) row.appendChild(el('span', { class: 'dot' + (i < done ? ' on' : '') }));
+    return row;
+  }
+  function askDaily() { send({ type: 'daily.ask' }); }
+  function renderDailyFeedback(f) {
+    var view = dailyQ.view;
+    var parts = [el('div', { class: f.correct ? 'good' : 'bad', text: f.correct ? '✅ ' + d('right') : '💡 ' + d('wrong') })];
+    if (!f.correct) parts.push(el('p', { text: d('answer') + ': ' + answerText(f.correctAnswer, view) }));
+    if (f.explanation) parts.push(el('p', { text: f.explanation }));
+    f.rewards.forEach(function (r) { parts.push(el('p', { class: 'picked', text: '+' + r.amount + ' ' + d('xp') + ' · ' + d('praise') })); });
+    parts.push(dots(f.done, f.needed));
+    var left = Math.max(0, f.needed - f.done);
+    var shields = daily && daily.shields;
+    parts.push(el('p', { text: left > 0 ? (shields ? '🛡 ' + d('more', { left: left }) : d('moreNoShield', { left: left })) : (shields ? '🛡 ' + d('done') : d('doneNoShield')) }));
+    var row = [];
+    if (left > 0) row.push(el('button', { class: 'primary', text: d('next'), onclick: function () { dailyQ = null; askDaily(); } }));
+    row.push(el('button', { class: left > 0 ? 'small' : 'primary', text: left > 0 ? d('later') : t('ok'), onclick: function () { dailyQ = null; render(); } }));
+    parts.push(el('div', { class: 'row' }, row));
+    show(parts);
+  }
 
   function renderFeedback(f) {
     var parts = [el('div', { class: f.correct ? 'good' : 'bad', text: f.correct ? '✅ ' + t('right') : f.timedOut ? '⏱ ' + t('timeup') : '💡 ' + t('wrong') })];
-    if (!f.correct) parts.push(el('p', { text: t('answer') + ': ' + answerText(f.correctAnswer) }));
+    if (!f.correct) parts.push(el('p', { text: t('answer') + ': ' + answerText(f.correctAnswer, challenge.view) }));
     if (f.explanation) parts.push(el('p', { text: f.explanation }));
     if (f.tip) parts.push(el('p', { class: 'tip', text: t('tip') + ': ' + f.tip }));
     f.rewards.forEach(function (r) { parts.push(el('p', { class: 'picked', text: '+' + r.amount + ' ' + (r.name === 'xp' ? t('xp') : r.name === 'currency.grant' ? 'Geo' : r.name) })); });
@@ -241,8 +327,7 @@ export const PHONE_SCRIPT = `(function () {
     show(parts);
   }
 
-  function answerText(a) {
-    var v = challenge.view;
+  function answerText(a, v) {
     if (a.kind === 'choice') return v.choices[a.index];
     if (a.kind === 'boolean') return a.value ? t('yes') : t('no');
     if (a.kind === 'text') return a.value;

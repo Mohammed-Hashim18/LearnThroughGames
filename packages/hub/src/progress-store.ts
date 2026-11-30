@@ -8,6 +8,7 @@ import {
   type DayStats,
   dayKey,
   type ProgressStore,
+  updateDay,
 } from '@game-learning/core';
 import type { Card, CardInput } from 'ts-fsrs';
 import { profileDir } from './profiles.ts';
@@ -92,6 +93,13 @@ export class FileProgressStore implements ProgressStore {
       if (at > last) last = at;
     }
     return last > 0 ? new Date(last) : undefined;
+  }
+  days() {
+    return this.#data.days ?? {};
+  }
+  updateDay(at: Date, change: (today: DayStats) => DayStats) {
+    this.#data.days = updateDay(this.#data.days, at, change);
+    this.#save();
   }
   answeredOn(at: Date) {
     return this.#data.days?.[dayKey(at)]?.asked ?? 0;

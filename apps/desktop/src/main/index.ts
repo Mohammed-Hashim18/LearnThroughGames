@@ -70,6 +70,7 @@ import {
   globalShortcut,
   ipcMain,
   Menu,
+  Notification,
   nativeImage,
   safeStorage,
   screen,
@@ -101,6 +102,7 @@ import { KeyStore } from './make-pack/key-store.ts';
 import { createAsk } from './ask.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
+import { reminderDue } from './reminder.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 
@@ -429,8 +431,10 @@ let reportWindow: BrowserWindow | undefined;
 /** "My progress": the report of the pack being studied, in a normal window (no scripts). */
 async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   running.flushProgress();
+  const settings = currentSettings();
   const report = await packReport(running.packDir, undefined, {
-    dailyGoal: currentSettings().dailyGoal,
+    dailyGoal: settings.dailyGoal,
+    reviewSize: settings.streakShields ? settings.reviewQuestions : 0,
   });
   const html = reportHtml(report, {
     title: running.manifest.title,
@@ -599,6 +603,7 @@ function homeStatus(): HomeStatus {
     xp: latestState?.xp ?? 0,
     streak: latestState?.streak ?? 0,
     ...(latestState?.today ? { today: latestState.today } : {}),
+    ...(latestState?.daily ? { daily: latestState.daily } : {}),
     locked: hasPin(),
     templates: templateList(language),
     lessons: homeInfo?.lessons ?? [],
@@ -709,6 +714,13 @@ function openHome() {
   }
 }
 
+/** The app's own connection to the hub (the overlay's); the main window's daily review uses it. */
+let hubSocket: WebSocket | undefined;
+
+function sendToHub(message: Record<string, unknown>) {
+  if (hubSocket?.readyState === WebSocket.OPEN) hubSocket.send(JSON.stringify(message));
+}
+
 function registerHomeHandlers() {
   ipcMain.handle(HOME_IPC.status, () => homeStatus());
   // The learning check (packages/hub/src/check.ts): results stay in this player's folder.
@@ -719,6 +731,10 @@ function registerHomeHandlers() {
     log(`learning check: ${done.result.right}/${done.result.total}`);
     return done;
   });
+  ipcMain.handle(HOME_IPC.dailyAsk, () => sendToHub({ type: 'daily.ask' }));
+  ipcMain.handle(HOME_IPC.dailyAnswer, (_e, id: string, answer: Answer) =>
+    sendToHub({ type: 'daily.answer', id: String(id), answer }),
+  );
   ipcMain.handle(HOME_IPC.act, (_e, action: HomeAction, value?: string) => {
     const language = homeInfo?.language ?? 'en';
     const lockedOut =
@@ -1182,9 +1198,17 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
       }),
     ),
   );
+  hubSocket = socket;
   socket.on('message', (raw) => {
     const message = HubToClient.safeParse(JSON.parse(String(raw)));
     if (!message.success) return;
+    // The daily review is for the main window (it asked), not the overlay.
+    if (message.data.type === 'daily.question' || message.data.type === 'daily.feedback') {
+      if (homeWindow && !homeWindow.isDestroyed()) {
+        homeWindow.webContents.send(HOME_IPC.daily, message.data);
+      }
+      return;
+    }
     overlay.webContents.send(IPC.message, message.data);
     if (message.data.type === 'state') {
       latestState = message.data;
@@ -1630,6 +1654,7 @@ app.whenReady().then(async () => {
     pushHome();
     log(`${reason}; applied without a restart`);
   };
+  startDailyReminder(() => uiLanguage);
   log('overlay ready. Ctrl+Shift+Q quits, Ctrl+Shift+H hides or shows the XP badge.');
 
   app.on('will-quit', () => {
@@ -1671,6 +1696,13 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     quietHours: { from: settings.quietFrom % 24, to: settings.quietUntil % 24 },
     focusLesson: settings.focusLesson,
     examDate: settings.examDate,
+    daily: settings.questionOfTheDay
+      ? {
+          xp: settings.questionOfTheDayXp,
+          reviewSize: settings.reviewQuestions,
+          shields: settings.streakShields,
+        }
+      : false,
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     memoryTips: settings.memoryTips,
@@ -1718,5 +1750,49 @@ async function startHub(options: StartOptions) {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
     log(`port ${DEFAULT_PORT} is busy; using a free port`);
     return createHub({ token: hubToken(), ...options, port: 0 });
+  }
+}
+
+// ─── Daily reminder ──────────────────────────────────────────────────────────────
+// Off by default (setting dailyReminder, e.g. "18:30"): one Windows notification a day when the
+// question of the day is still waiting. Nothing is sent anywhere; it is a local notification.
+
+const reminderFile = () => join(profileDir(), 'reminder.json');
+
+function startDailyReminder(language: () => string) {
+  const check = () => {
+    const settings = currentSettings();
+    const daily = latestState?.daily;
+    if (!settings.dailyReminder || !settings.questionOfTheDay || !daily || daily.answered) return;
+    if (!reminderDue(settings.dailyReminder, new Date(), lastReminderDay())) return;
+    if (!Notification.isSupported()) return;
+    const text = messages(language()).daily;
+    const note = new Notification({
+      title: text.notifyTitle,
+      body: text.notifyBody,
+      icon: join(resourcesDir, 'tray.png'),
+    });
+    note.on('click', () => openHome());
+    note.show();
+    try {
+      writeFileSync(
+        reminderFile(),
+        `${JSON.stringify({ day: daily.day })}
+`,
+      );
+    } catch (error) {
+      log(`reminder: could not save (${String(error)})`);
+    }
+    log('reminder: question of the day');
+  };
+  setInterval(check, 30_000).unref();
+  check();
+}
+
+function lastReminderDay(): string | undefined {
+  try {
+    return (JSON.parse(readFileSync(reminderFile(), 'utf8')) as { day?: string }).day;
+  } catch {
+    return undefined;
   }
 }

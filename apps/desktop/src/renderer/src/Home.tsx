@@ -30,6 +30,7 @@ import type {
   HomeStatus,
 } from '../../shared/home-bridge.ts';
 import { AskPanel } from './AskPanel.tsx';
+import { DailyCard } from './DailyCard.tsx';
 
 declare global {
   interface Window {
@@ -105,6 +106,7 @@ export function HomeApp() {
         hotkey={status.ask.hotkey}
         reduceMotion={status.ask.reduceMotion}
       />
+      {status.daily && <DailyCard api={api} daily={status.daily} lang={lang} />}
 
       <div className="field">
         <span className="label">

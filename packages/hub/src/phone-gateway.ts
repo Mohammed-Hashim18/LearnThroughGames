@@ -214,7 +214,9 @@ export class PhoneGateway {
 
   /** Phones get audio links on this gateway, with their own token (never the hub's). */
   #forPhone(message: HubToClient, token: string): HubToClient {
-    if (message.type !== 'challenge' || !message.audioUrl) return message;
+    if ((message.type !== 'challenge' && message.type !== 'daily.question') || !message.audioUrl) {
+      return message;
+    }
     const id = /\/audio\/([a-z0-9-]+)\.wav/.exec(message.audioUrl)?.[1];
     const { audioUrl: _hubLink, ...rest } = message;
     return id ? { ...rest, audioUrl: `/audio/${id}.wav?token=${token}` } : rest;

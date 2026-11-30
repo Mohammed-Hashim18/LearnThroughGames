@@ -247,7 +247,12 @@
       "streamerTopChatters": "Show the top 3 chatters",
       "streamerVoteSeconds": "Seconds chat has to vote (chat decides, no time limit)",
       "askHotkey": "Hotkey for “Ask the companion” (e.g. CommandOrControl+Shift+A; empty = none)",
-      "askOwnAi": "Offer “Ask your own AI” (copies a prompt; no key, nothing sent by the app)"
+      "askOwnAi": "Offer “Ask your own AI” (copies a prompt; no key, nothing sent by the app)",
+      "questionOfTheDay": "Question of the day (phone and main window)",
+      "questionOfTheDayXp": "XP for a right question of the day",
+      "streakShields": "Streak shields: a short review keeps the streak on a day without play",
+      "reviewQuestions": "Questions in the short review (question of the day included)",
+      "dailyReminder": "Daily reminder at this time, e.g. 18:30 (empty = off)"
     },
     "groups": {
       "play": "How to play",
@@ -261,7 +266,8 @@
       "live": "Live voice: talk with the companion (online, experimental)",
       "streamer": "Streamer mode (Twitch chat)",
       "voice": "Experimental: voice answers (not ready yet)",
-      "ask": "Ask the companion"
+      "ask": "Ask the companion",
+      "daily": "Question of the day and streak"
     },
     "options": {
       "gentle": "Gentle (default)",
@@ -360,7 +366,9 @@
       "learning": "Learning",
       "weak": "Weak",
       "not-seen": "Not seen yet"
-    }
+    },
+    "shield": "kept by a short review (streak shield)",
+    "shieldNote": "A shield: no play that day, but the short review kept the streak."
   },
   "map": {
     "title": "Knowledge map",
@@ -624,5 +632,37 @@
   "why": {
     "prompt": "{question} {answer}. Why is that?",
     "promptNoAnswer": "{question} Why is that?"
+  },
+  "daily": {
+    "title": "Question of the day",
+    "intro": "One question a day, picked from what you are most likely to forget.",
+    "start": "Answer it",
+    "doneToday": "Done for today. A new question comes tomorrow.",
+    "right": "Well done!",
+    "wrong": "Not quite",
+    "answer": "Answer",
+    "review": "Quick review",
+    "step": "Question {step} of {steps}",
+    "more": "{left} more for a streak shield",
+    "moreNoShield": "{left} more to finish the review",
+    "next": "Next question",
+    "later": "Later",
+    "done": "Review done! Today keeps your streak, even without play.",
+    "doneNoShield": "Review done for today.",
+    "streak": "days in a row",
+    "shield": "Streak shield",
+    "reward": "+{xp} XP for a right answer",
+    "praise": "Your companion is proud of you!",
+    "yes": "True",
+    "no": "False",
+    "type": "Type the answer",
+    "send": "Answer",
+    "undo": "Undo",
+    "order": "Tap the items in the right order",
+    "match": "Choose its partner",
+    "xp": "XP",
+    "notifyTitle": "Game Learning",
+    "notifyBody": "Your question of the day is ready.",
+    "close": "Close"
   }
 }

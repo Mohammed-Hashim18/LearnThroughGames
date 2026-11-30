@@ -544,6 +544,23 @@
       },
       "required": ["type", "values", "locked"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "companion.voice"
+        },
+        "speaking": {
+          "type": "boolean"
+        },
+        "listening": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "speaking"],
+      "additionalProperties": false
     }
   ]
 }

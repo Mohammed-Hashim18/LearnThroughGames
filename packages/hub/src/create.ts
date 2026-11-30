@@ -56,6 +56,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   whyChance?: number;
   /** Extra reward for a right "why", in percent of the reward (default 50). */
   whyBonus?: number;
+  /** Question of the day and streak shields (off when absent or false). */
+  daily?: { xp: number; reviewSize: number; shields: boolean } | false;
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -168,6 +170,7 @@ function liveOptions(
       chance: (options.whyChance ?? WHY_DEFAULTS.chance * 100) / 100,
       bonusPercent: options.whyBonus ?? WHY_DEFAULTS.bonusPercent,
     },
+    daily: options.daily ? { ...options.daily } : undefined,
     studyBreak:
       options.studyBreak && options.studyBreak.everyMinutes > 0
         ? {

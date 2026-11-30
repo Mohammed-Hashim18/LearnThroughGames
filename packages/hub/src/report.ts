@@ -19,16 +19,17 @@ import { type ProgressFile, progressFile, readProgressFile } from './progress-st
 export interface DailyReport {
   goal: number;
   answeredToday: number;
-  /** Days in a row with the goal met. */
+  /** Days in a row with the goal met (or kept by a streak shield). */
   streak: number;
-  /** The last 4 weeks, oldest first. */
-  calendar: { day: string; asked: number; met: boolean }[];
+  /** The last 4 weeks, oldest first (`shield`: kept by a short review). */
+  calendar: { day: string; asked: number; met: boolean; shield: boolean }[];
 }
 
 export async function packReport(
   packDir: string,
   progress?: ProgressFile,
-  options: { dailyGoal?: number; now?: Date } = {},
+  /** `reviewSize`: questions in a review day when streak shields are on (0 = off). */
+  options: { dailyGoal?: number; now?: Date; reviewSize?: number } = {},
 ): Promise<
   ProgressReport & {
     daily?: DailyReport;
@@ -41,14 +42,20 @@ export async function packReport(
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
   const goal = options.dailyGoal ?? 0;
   const now = options.now ?? new Date();
+  const reviewSize = options.reviewSize ?? 0;
   const days = saved.days ?? {};
   const daily: DailyReport | undefined =
     goal > 0
       ? {
           goal,
           answeredToday: days[dayKey(now)]?.asked ?? 0,
-          streak: dayStreak(days, goal, now),
-          calendar: lastDays(days, goal, now, 28),
+          streak: dayStreak(days, goal, now, reviewSize),
+          calendar: lastDays(days, goal, now, 28, reviewSize).map((d) => ({
+            day: d.day,
+            asked: d.asked,
+            met: d.met,
+            shield: d.shield,
+          })),
         }
       : undefined;
   const questions = await pack.readQuestions();
@@ -267,14 +274,19 @@ ${m.explanation ? `<div class="why"><bdi>${escapeHtml(m.explanation)}</bdi></div
 /** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */
 function dailyHtml(daily: DailyReport, text: Record<string, string>): string {
   const cells = daily.calendar
-    .map(
-      (d) =>
-        `<span class="day ${d.met ? 'met' : d.asked > 0 ? 'some' : ''}" title="${d.day}: ${d.asked}"></span>`,
+    .map((d) =>
+      d.shield
+        ? `<span class="day shield" role="img" aria-label="${d.day}: ${text.shield}" title="${d.day}: ${text.shield}">🛡</span>`
+        : `<span class="day ${d.met ? 'met' : d.asked > 0 ? 'some' : ''}" title="${d.day}: ${d.asked}"></span>`,
     )
     .join('');
+  const shields = daily.calendar.some((d) => d.shield)
+    ? `<p class="sub"><span aria-hidden="true">🛡</span> ${text.shieldNote}</p>`
+    : '';
   return `<h2>${text.daily}</h2>
 <p class="sub"><bdi>${Math.min(daily.answeredToday, daily.goal)}/${daily.goal} ${text.today}</bdi> · <bdi>🔥 ${daily.streak} ${text.daysInRow}</bdi></p>
-<div class="calendar">${cells}</div>
-<style>.calendar{display:grid;grid-template-columns:repeat(14,18px);gap:4px;direction:ltr}
-.day{width:18px;height:18px;border-radius:4px;background:#2a2f3a}.day.some{background:#6fb3ff55}.day.met{background:#5fd38d}</style>`;
+<div class="calendar">${cells}</div>${shields}
+<style>.calendar{display:grid;grid-template-columns:repeat(14,18px);gap:4px;direction:ltr;margin-bottom:8px}
+.day{width:18px;height:18px;border-radius:4px;background:#2a2f3a}.day.some{background:#6fb3ff55}.day.met{background:#5fd38d}
+.day.shield{background:#3b3a66;font-size:12px;line-height:18px;text-align:center}</style>`;
 }

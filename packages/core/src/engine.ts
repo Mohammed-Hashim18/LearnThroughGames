@@ -2,6 +2,7 @@ import type { Lesson, Question } from '@game-learning/content';
 import type {
   AnswerMessage,
   ChallengeMessage,
+  DailyAnswerMessage,
   Effect,
   EffectResult,
   GameEvent,
@@ -11,10 +12,19 @@ import type {
 } from '@game-learning/protocol';
 import { StandardEvents } from '@game-learning/protocol';
 import type { CardInput } from 'ts-fsrs';
+import { dailyProgress, pickDailyQuestion, rankForReview } from './daily.ts';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
-import { type AnswerStats, addAnswer, addDay, type DayStats, dayKey } from './report.ts';
+import {
+  type AnswerStats,
+  addAnswer,
+  addDay,
+  type DayStats,
+  dayKey,
+  dayStreak,
+  updateDay,
+} from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 import {
   buildWhy,
@@ -46,6 +56,20 @@ export interface ProgressStore extends CardStore {
   readonly practice?: readonly string[];
   /** Saves the facts still waiting in "practise this area" (empty = not practising). */
   setPractice?(factIds: readonly string[]): void;
+  /** Every recorded day (question of the day and streak). Stores without it: no daily review. */
+  days?(): Record<string, DayStats>;
+  /** Changes the record of the day `at` falls on. */
+  updateDay?(at: Date, change: (today: DayStats) => DayStats): void;
+}
+
+/** The question of the day and the short review that keeps a streak (the streak shield). */
+export interface DailyOptions {
+  /** XP for a right question of the day (follow-up questions earn the usual XP). */
+  xp: number;
+  /** Questions in a review day: the question of the day + follow-ups (at least 1). */
+  reviewSize: number;
+  /** A review day keeps the streak on a day without play. */
+  shields: boolean;
 }
 
 export interface RewardRules {
@@ -117,6 +141,8 @@ export interface EngineOptions {
   facts?: { id: string; statement: string; lessonId: string }[];
   /** After a wrong answer, send the question's memory tip when it has one (default true). */
   memoryTips?: boolean;
+  /** Question of the day and streak shields (off when absent). */
+  daily?: DailyOptions | undefined;
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
@@ -133,6 +159,8 @@ export interface StudyBreakOptions {
 /** What the engine wants the hub to send. The engine itself does no IO. */
 export type Outbound =
   | { to: 'clients'; message: HubToClient }
+  /** Only to the screen whose message this answers (the daily review). */
+  | { to: 'reply'; message: HubToClient }
   | { to: 'game'; integrationId: string; message: Effect };
 
 interface ConnectedGame {
@@ -183,6 +211,7 @@ export type LiveEngineOptions = Pick<
   | 'focusLesson'
   | 'examDate'
   | 'why'
+  | 'daily'
 >;
 
 export class Engine {
@@ -226,6 +255,8 @@ export class Engine {
   /** The last right answer had a "why" (never twice in a row). */
   #lastHadWhy = false;
   readonly #lessonOf: (q: Question) => string;
+  /** Daily review questions sent and not answered yet, by id (a few at most). */
+  readonly #dailyAsked = new Map<string, { question: Question; step: number; day: string }>();
 
   constructor(options: EngineOptions) {
     this.#options = options;
@@ -285,6 +316,7 @@ export class Engine {
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,
       ...this.#today(),
+      ...this.#dailyState(),
       pack: {
         id: this.#options.pack.id,
         title: this.#options.pack.title,
@@ -297,6 +329,153 @@ export class Engine {
     const goal = this.#options.dailyGoal ?? 0;
     const answered = this.#options.store.answeredOn?.(this.#clock());
     return goal > 0 && answered !== undefined ? { today: { answered, goal } } : {};
+  }
+
+  /** The daily review is on and the store can keep it. */
+  #dailyOn(): DailyOptions | undefined {
+    const store = this.#options.store;
+    return this.#options.daily && store.days && store.updateDay ? this.#options.daily : undefined;
+  }
+
+  #dailyState(): { daily: NonNullable<StateMessage['daily']> } | Record<string, never> {
+    const options = this.#dailyOn();
+    if (!options) return {};
+    const now = this.#clock();
+    const day = dayKey(now);
+    const days = this.#options.store.days?.() ?? {};
+    const goal = this.#options.dailyGoal ?? 0;
+    const reviewSize = Math.max(1, options.reviewSize);
+    return {
+      daily: {
+        day,
+        ...dailyProgress(days[day], reviewSize),
+        xp: options.xp,
+        shields: options.shields,
+        dayStreak: dayStreak(days, goal, now, options.shields ? reviewSize : 0),
+      },
+    };
+  }
+
+  /**
+   * A screen asks for the question of the day, then for the next review questions. The
+   * question of the day is picked once per day (most at risk of being forgotten) and kept, so
+   * every screen and every restart shows the same one.
+   */
+  handleDailyAsk(): Outbound[] {
+    const options = this.#dailyOn();
+    const store = this.#options.store;
+    if (!options || !store.days || !store.updateDay) {
+      return [{ to: 'reply', message: this.state() }];
+    }
+    const now = this.#clock();
+    const day = dayKey(now);
+    const today = store.days()[day];
+    const reviewSize = Math.max(1, options.reviewSize);
+    const done = today?.review ?? [];
+    let questionId: string | undefined;
+    let step = 0;
+    if (today?.qotdCorrect === undefined) {
+      const kept = today?.qotd;
+      questionId =
+        kept && this.#options.questions.some((q) => q.id === kept)
+          ? kept
+          : pickDailyQuestion(this.#dailyInput(day, done));
+      if (questionId && questionId !== kept) {
+        const picked = questionId;
+        store.updateDay(now, (d) => ({ ...d, qotd: picked }));
+      }
+    } else if (done.length < reviewSize) {
+      step = done.length;
+      questionId = rankForReview(this.#dailyInput(day, [...done, today.qotd ?? '']))[0];
+    }
+    const question = this.#options.questions.find((q) => q.id === questionId);
+    if (!question) return [{ to: 'reply', message: this.state() }];
+    // Asked again (another screen, a reload): the older copy can no longer be answered.
+    for (const [id, asked] of this.#dailyAsked) {
+      if (asked.question.id === question.id) this.#dailyAsked.delete(id);
+    }
+    const id = this.#newId();
+    this.#dailyAsked.set(id, { question, step, day });
+    if (this.#dailyAsked.size > 20) {
+      const oldest = this.#dailyAsked.keys().next().value;
+      if (oldest) this.#dailyAsked.delete(oldest);
+    }
+    return [
+      {
+        to: 'reply',
+        message: {
+          type: 'daily.question',
+          id,
+          step,
+          steps: reviewSize,
+          language: this.#options.pack.language,
+          view: toView(question, this.#options.random),
+          ...audioField(this.#options.audioUrl?.(question.id)),
+          xp: step === 0 ? options.xp : this.#options.rewards.xpForCorrect,
+        },
+      },
+    ];
+  }
+
+  #dailyInput(day: string, exclude: string[]) {
+    return {
+      questions: this.#options.questions,
+      getCard: (id: string) => this.#options.store.getCard(id),
+      day,
+      seed: this.#options.pack.id,
+      exclude: new Set(exclude),
+    };
+  }
+
+  /**
+   * An answer to a daily review question. It counts like any answer (spaced repetition, the
+   * daily goal) and toward today's review. Rewards are XP only: no game needs to be running,
+   * and the screens never show a game reward that did not happen.
+   */
+  handleDailyAnswer(message: DailyAnswerMessage): Outbound[] {
+    const asked = this.#dailyAsked.get(message.id);
+    const options = this.#dailyOn();
+    const store = this.#options.store;
+    if (!asked || !options || !store.updateDay || !store.days) return [];
+    this.#dailyAsked.delete(message.id);
+    const now = this.#clock();
+    const day = dayKey(now);
+    const today = store.days()[day];
+    // Already counted today (answered on another screen): nothing more to give.
+    if (today?.review?.includes(asked.question.id)) {
+      return [{ to: 'reply', message: this.state() }];
+    }
+    const correct = isCorrect(asked.question, message.answer);
+    this.#scheduler.record(asked.question.id, correct, now);
+    store.recordAnswer?.(asked.question.id, correct, now);
+    // After midnight, an open question of yesterday counts as a review question of today.
+    const isQotd = day === asked.day && asked.step === 0 && today?.qotdCorrect === undefined;
+    store.updateDay(now, (d) => ({
+      ...d,
+      ...(isQotd ? { qotd: asked.question.id, qotdCorrect: correct } : {}),
+      review: [...(d.review ?? []), asked.question.id],
+    }));
+    const xp = correct ? (isQotd ? options.xp : this.#options.rewards.xpForCorrect) : 0;
+    if (xp > 0) store.addXp(xp);
+    const after = dailyProgress(store.days()[day], Math.max(1, options.reviewSize));
+    return [
+      {
+        to: 'reply',
+        message: {
+          type: 'daily.feedback',
+          id: message.id,
+          step: asked.step,
+          correct,
+          correctAnswer: correctAnswer(asked.question),
+          explanation: asked.question.explanation,
+          rewards: xp > 0 ? [{ kind: 'xp', name: 'xp', amount: xp }] : [],
+          done: after.done,
+          needed: after.needed,
+          ...(correct ? {} : learnMoreFor(asked.question, this.#options.lessons ?? [])),
+        },
+      },
+      { to: 'clients', message: this.state() },
+    ];
   }
 
   /** Messages a newly connected client needs to catch up. */
@@ -1052,11 +1231,17 @@ export class MemoryProgressStore implements ProgressStore {
   }
   recordAnswer(id: string, correct: boolean, at: Date) {
     this.answers.set(id, addAnswer(this.answers.get(id), correct, at));
-    this.days = addDay(this.days, correct, at);
+    this.dayRecords = addDay(this.dayRecords, correct, at);
   }
-  days: Record<string, DayStats> = {};
+  dayRecords: Record<string, DayStats> = {};
   answeredOn(at: Date) {
-    return this.days[dayKey(at)]?.asked ?? 0;
+    return this.dayRecords[dayKey(at)]?.asked ?? 0;
+  }
+  days() {
+    return this.dayRecords;
+  }
+  updateDay(at: Date, change: (today: DayStats) => DayStats) {
+    this.dayRecords = updateDay(this.dayRecords, at, change);
   }
   missedLastTime(id: string) {
     return this.answers.get(id)?.lastCorrect === false;

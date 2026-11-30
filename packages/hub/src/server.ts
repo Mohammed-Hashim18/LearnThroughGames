@@ -372,11 +372,15 @@ export class Hub {
     const message = ClientToHub.safeParse(parse(raw));
     if (!message.success) return peer.link.send(badMessage(message.error.message));
     const data = message.data;
+    const { engine } = this.#options;
     // Live voice: games show the companion talking while its voice plays on a screen.
     if (data.type === 'companion.voice') {
       for (const other of this.#peers) if (other.role === 'game') other.link.send(data);
       return;
     }
+    // The daily review is between one screen and the hub: replies go to that screen only.
+    if (data.type === 'daily.ask') return this.#dispatch(engine.handleDailyAsk(), peer);
+    if (data.type === 'daily.answer') return this.#dispatch(engine.handleDailyAnswer(data), peer);
     this.#dispatch(this.#fromScreen(data));
   }
 
@@ -385,7 +389,9 @@ export class Hub {
   }
 
   /** Answers, dismissals and "lesson read" from any screen (a client or a game's own UI). */
-  #fromScreen(data: Exclude<ClientToHub, { type: 'companion.voice' }>): Outbound[] {
+  #fromScreen(
+    data: Exclude<ClientToHub, { type: 'companion.voice' | 'daily.ask' | 'daily.answer' }>,
+  ): Outbound[] {
     const { engine } = this.#options;
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
@@ -425,9 +431,15 @@ export class Hub {
     }
   }
 
-  #dispatch(outbound: Outbound[]) {
+  /** Sends what the engine wants sent; `replyTo` gets the replies (the screen that asked). */
+  #dispatch(outbound: Outbound[], replyTo?: Extract<Peer, { role: 'client' }>) {
     for (const item of outbound) {
       const m = item.message;
+      if (item.to === 'reply') {
+        const reply = item.message;
+        if (replyTo) replyTo.link.send(replyTo.rewrite ? replyTo.rewrite(reply) : reply);
+        continue;
+      }
       if (m.type === 'challenge') this.#log(`hub: question sent: ${m.view.prompt}`);
       if (m.type === 'feedback') {
         this.#log(`hub: answer ${m.correct ? 'right' : 'wrong'}`);

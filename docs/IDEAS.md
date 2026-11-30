@@ -303,6 +303,26 @@ Value 1-5, effort 1-5. ⭐ = being built now (on its own branch, not in the prot
 | **Research mode**                                                    | Anonymous, opt-in export of learning-check results and answer times for teachers or a university study                                 | 4     | 2      | V2    |
 | **Pack quality badge**                                               | A pack shows "checked by AI", "checked by a teacher", or "community rated"                                                             | 3     | 2      | V2    |
 | **Arabic dialect voice**                                             | The question voice in the learner's dialect (Gulf, Egyptian, Levantine) as an option, with Modern Standard Arabic text                 | 3     | 2      | V2    |
+| Idea                                                                 | What it does                                                                                                                       | Value | Effort | When  |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- | ------ | ----- |
+| **The Shade keeps your mistake** ✅ (branch)                         | Built: the question missed at a death comes back when you beat your Shade (`player.recovered`)                                     | 5     | 3      | Built |
+| **Learning check** ✅ (branch)                                       | Built: 5 questions before and after playing, the change, anonymous results to copy                                                 | 5     | 2      | Built |
+| **Mistake notebook** ✅ (branch: in "My progress")                   | Every question you missed, in one page with its explanation; "practise these 5" sends them to the next deaths                      | 4     | 2      | Built |
+| **Streak shield** ✅ (branch)                                        | A day without play does not break the streak if you did a 2-minute review on the phone                                             | 3     | 2      | V2    |
+| **Quiet hours** ✅ (branch)                                          | Parents set hours with no questions (late at night: just play, or no game at all)                                                  | 3     | 1      | Built |
+| **Homework first** ✅ (branch)                                       | Optional: the first 10 minutes of play ask a little more, then it gets lighter                                                     | 3     | 2      | Built |
+| **Sibling duel**                                                     | Two players on one PC: the companion asks each in turn; the winner's companion gets a hat                                          | 3     | 3      | V3    |
+| **Seasonal packs**                                                   | Ramadan, national day, summer: short themed packs that appear at the right time                                                    | 3     | 2      | V2    |
+| **Ask the companion**                                                | Press a key and type "why?" after an explanation; it answers from the lesson text (offline: the lesson section; online: opt-in AI) | 4     | 3      | V3    |
+| **Picture questions**                                                | "Which of these is a mammal?" with four pictures (the pipeline can find or draw them)                                              | 4     | 3      | V2    |
+| **Voice of a parent**                                                | A parent records the praise lines ("Well done, habibi!") the companion uses                                                        | 3     | 2      | V2    |
+| **Progress you can hold** ✅ (branch: certificates in "My progress") | A printable certificate per mastered unit, with the companion and the date                                                         | 3     | 1      | Built |
+| **Exam countdown** ✅ (branch)                                       | "Exam in 5 days": spaced repetition plans the reviews so everything is fresh on the day                                            | 4     | 3      | Built |
+| **Offline classroom**                                                | One teacher PC runs the hub; the class's PCs and phones join over the school network (no internet)                                 | 4     | 4      | V3    |
+| **Accessibility: one-switch play**                                   | Answer with a single button (choices light up in turn) for players with motor difficulties                                         | 3     | 2      | V2    |
+| **Research mode**                                                    | Anonymous, opt-in export of learning-check results and answer times for teachers or a university study                             | 4     | 2      | V2    |
+| **Pack quality badge**                                               | A pack shows "checked by AI", "checked by a teacher", or "community rated"                                                         | 3     | 2      | V2    |
+| **Arabic dialect voice**                                             | The question voice in the learner's dialect (Gulf, Egyptian, Levantine) as an option, with Modern Standard Arabic text             | 3     | 2      | V2    |
 
 ### More ideas (27 Nov, evening)
 
@@ -317,7 +337,7 @@ From building "I'm sure" and from fixing the three Arabic tester packs by hand.
 | **Mistakes at the bench** ✅ (branch)          | Resting at a bench offers the top 3 questions from the mistake notebook as a quiet review, with no penalty                                                                            | 4     | 1      | Built |
 | **Lifeblood for streaks**                      | In Hollow Knight, 5 right in a row gives a blue Lifeblood mask (the game's own extra health)                                                                                          | 4     | 2      | V2    |
 | **Pack from a video lesson**                   | Paste a lesson video's transcript (or its link, when captions exist) and the pipeline makes a pack from it                                                                            | 4     | 2      | V2    |
-| **Question of the day**                        | One question a day on the phone page, so the streak can be kept on days without play                                                                                                  | 3     | 2      | V2    |
+| **Question of the day** ✅ (branch)            | One question a day on the phone page, so the streak can be kept on days without play                                                                                                  | 3     | 2      | V2    |
 
 ### More ideas (27 Nov, "use your own AI")
 
