@@ -53,6 +53,7 @@ internal static class SettingsMenu
         OnOff("askAtBench", "Question at a bench", "When you sit on a bench"),
         OnOff("askOnNewArea", "Question in a new area", "When you enter a new part of the map"),
         OnOff("askBeforeBoss", "Question before a boss", "When a strong enemy appears"),
+        Numbers("bossBreatherDeaths", "Boss breather after", "Deaths to one boss: a short break, then a shield", new[] { 0, 2, 3, 4, 5 }, "Off", " deaths"),
         Numbers("askEveryMinutes", "Question every", "While playing", new[] { 0, 3, 5, 10, 15, 20, 30 }, "Never", " min"),
         Numbers("cooldownSeconds", "Wait between death questions", "Fewer questions when you die often", new[] { 0, 10, 20, 30, 45, 60, 120 }, "No wait", " s"),
         Numbers("warmUpQuestions", "Warm-up questions", "In a row when you load a save", new[] { 0, 1, 2, 3, 5 }, "None"),

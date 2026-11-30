@@ -822,6 +822,7 @@ internal sealed class QuestionCard : MonoBehaviour
         "player.recovered" => "title.shade",
         "area.entered" => "title.area",
         "boss.started" => "title.boss",
+        "boss-breather" => "title.breather",
         _ => "title.question",
     };
 
@@ -858,6 +859,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["sureOn"] = ("أنت متأكد: الصحيحة بالضعف (S للتراجع)", "You're sure: right earns double (S to undo)"),
         ["sureRight"] = ("كنت متأكدًا وأصبت: المكافأة مضاعفة!", "You were sure, and right: double reward!"),
         ["sureWrong"] = ("كنت متأكدًا، فهذه تستحق نظرة ثانية.", "You were sure, so this one is worth a second look."),
+        ["title.breather"] = ("التقط أنفاسك", "Catch your breath"),
         ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 

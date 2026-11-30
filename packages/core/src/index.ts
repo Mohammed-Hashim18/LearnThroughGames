@@ -79,6 +79,8 @@ export {
 export {
   type AskOptions as MomentAskOptions,
   BenchLesson,
+  BossBreather,
+  type BossBreatherOptions,
   DeathRecovery,
   type DeathRecoveryOptions,
   EventQuestions,

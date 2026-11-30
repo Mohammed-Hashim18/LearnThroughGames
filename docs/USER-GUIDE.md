@@ -186,6 +186,11 @@ When you stream, your Twitch chat can vote on each question. In Settings, group 
 - If the panel says **Channel not found**, check the channel name: Twitch sends no error for a name that does not exist, so the app waits about 10 seconds for Twitch to confirm the channel, then says so and tries again once a minute.
 
 The app only **reads** public chat, anonymously; it never posts and needs no Twitch login. Votes and scores are forgotten when the app closes ([PRIVACY.md](PRIVACY.md)).
+## Boss breather
+
+Stuck on a boss? After **3 deaths to the same boss**, the companion says _"Catch your breath"_ and asks **3 quick questions** in a row. Get most of them right and your **next try at that boss starts with a 10-second shield**. Beating the boss resets the count. Press **Later** on a question to end the break early (you keep the shield only if most answers so far were right).
+
+Settings (window → _When to ask_, or Options → Mods → Game Learning in Hollow Knight): `bossBreatherDeaths` (0 turns it off), `bossBreatherQuestions`, `bossBreatherShieldSeconds` (0 = the break without a shield). With _rewards in the game_ off there is no shield. Hollow Knight counts as a boss any enemy with 200+ health, the same rule as _before a boss_.
 
 ## Settings
 

@@ -287,6 +287,15 @@ export const Settings = z.object({
     .default(''),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
   npcFacts: z.enum(['off', 'sometimes', 'often']).default('sometimes'),
+  /**
+   * Boss breather: after this many deaths to the same boss, the companion offers a short break of
+   * quick questions; most of them right = a shield at the start of the next try (0 = off).
+   */
+  bossBreatherDeaths: z.number().int().min(0).max(10).default(3),
+  /** Quick questions in the boss breather. */
+  bossBreatherQuestions: z.number().int().min(1).max(5).default(3),
+  /** Shield seconds for the next try at the boss (0 = no shield, just the break). */
+  bossBreatherShieldSeconds: z.number().int().min(0).max(15).default(10),
   /** Show a fact from your material while the game loads (games that support it). */
   factsOnLoading: z.boolean().default(true),
   /** Open the main window when the app starts (off: it waits next to the clock). */
@@ -427,6 +436,7 @@ export const TEMPLATES = {
       hints: 2,
       maxQuestionsPerHour: 12,
       calmAfterHitSeconds: 6,
+      bossBreatherDeaths: 2,
     },
   },
   challenge: {
@@ -460,6 +470,7 @@ export const TEMPLATES = {
       maxQuestionsPerHour: 0,
       backOffOnSkip: false,
       calmFallback: 'ask',
+      bossBreatherShieldSeconds: 0,
     },
   },
 } satisfies Record<string, Template>;

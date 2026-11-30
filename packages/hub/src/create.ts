@@ -2,6 +2,7 @@ import { Pack } from '@game-learning/content/fs';
 import {
   BenchLesson,
   DEFAULT_PACING,
+  BossBreather,
   DeathRecovery,
   Engine,
   EventQuestions,
@@ -216,7 +217,11 @@ function liveOptions(
         : undefined,
     audioUrl: (id) => (options.voice === false ? undefined : audioUrl(id)),
     pacing: pacingFrom(options.pacing),
-    mechanics: mechanicsFor(triggers, options.cooldownSeconds),
+    mechanics: mechanicsFor(
+      // The breather's shield is an in-game reward: none when rewards stay in the companion.
+      options.rewardsInGame === false ? { ...triggers, bossBreatherShieldSeconds: 0 } : triggers,
+      options.cooldownSeconds,
+    ),
     rewards: rewardRulesFor(options),
   };
 }
@@ -260,6 +265,12 @@ export interface Triggers {
   factsOnLoading: boolean;
   /** How often talking to an NPC brings a fact. */
   npcFacts: 'off' | 'sometimes' | 'often';
+  /** Boss breather: deaths to one boss that bring a short break of quick questions (0 = off). */
+  bossBreatherDeaths: number;
+  /** Quick questions in that break. */
+  bossBreatherQuestions: number;
+  /** Shield seconds at the start of the next try when most break answers are right (0 = none). */
+  bossBreatherShieldSeconds: number;
 }
 
 export const DEFAULT_TRIGGERS: Triggers = {
@@ -272,6 +283,9 @@ export const DEFAULT_TRIGGERS: Triggers = {
   lessonAtBench: false,
   factsOnLoading: true,
   npcFacts: 'sometimes',
+  bossBreatherDeaths: 3,
+  bossBreatherQuestions: 3,
+  bossBreatherShieldSeconds: 10,
 };
 
 /** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
@@ -318,6 +332,15 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
   }
   if (triggers.askEveryMinutes > 0) {
     mechanics.push(new TimedQuestions({ everyMs: triggers.askEveryMinutes * 60_000 }));
+  }
+  if (triggers.bossBreatherDeaths > 0) {
+    mechanics.push(
+      new BossBreather({
+        deaths: triggers.bossBreatherDeaths,
+        questions: triggers.bossBreatherQuestions,
+        shieldSeconds: triggers.bossBreatherShieldSeconds,
+      }),
+    );
   }
   return mechanics;
 }

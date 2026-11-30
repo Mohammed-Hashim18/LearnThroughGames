@@ -1783,6 +1783,9 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
         settings.lessonAtBench || (liveConfigOf(settings).enabled && settings.liveVoiceTeach),
       factsOnLoading: settings.factsOnLoading,
       npcFacts: settings.npcFacts,
+      bossBreatherDeaths: settings.bossBreatherDeaths,
+      bossBreatherQuestions: settings.bossBreatherQuestions,
+      bossBreatherShieldSeconds: settings.bossBreatherShieldSeconds,
     },
     streamer: {
       enabled: settings.streamerMode,

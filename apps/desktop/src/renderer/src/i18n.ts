@@ -19,6 +19,7 @@ export function reasonText(language: string, reason: string): string {
   if (reason === 'homework') return t(language, 'homework');
   if (reason === 'study-break') return t(language, 'study-break');
   if (reason === 'why') return t(language, 'why');
+  if (reason === 'boss-breather') return t(language, 'bossBreather');
   return t(language, 'generic');
 }
 
