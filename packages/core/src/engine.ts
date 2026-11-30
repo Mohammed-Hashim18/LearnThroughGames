@@ -362,6 +362,17 @@ export class Engine {
     return !surface.languages || surface.languages.some((l) => l.toLowerCase() === language);
   }
 
+  /**
+   * Whether this game draws the companion: it says it can, and it gets the questions to react
+   * to. A game whose font cannot draw the pack's language (Terraria and Arabic) still draws it:
+   * it gets the questions only for the companion's moods, and the card stays on the app's screen.
+   */
+  drawsCompanion(hello: GameHello): boolean {
+    if (!hello.capabilities.companion) return false;
+    if (this.showsChallenges(hello)) return true;
+    return (this.#options.inGameQuestions ?? true) && hello.capabilities.surface !== undefined;
+  }
+
   /** The content pack's language (BCP 47), e.g. "ar". */
   get language(): string {
     return this.#options.pack.language;
@@ -381,9 +392,7 @@ export class Engine {
         showsChallenges: this.showsChallenges(g.hello),
         playing: g.playing,
         // It draws the companion only when it also gets the questions and facts to react to.
-        ...(g.hello.capabilities.companion && this.showsChallenges(g.hello)
-          ? { drawsCompanion: true }
-          : {}),
+        ...(this.drawsCompanion(g.hello) ? { drawsCompanion: true } : {}),
       })),
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,

@@ -400,6 +400,32 @@ describe('Hub lessons', () => {
     game.socket.close();
   });
 
+  it('a game whose font cannot draw the pack still draws the companion and gets the questions for it', async () => {
+    // The pack is Arabic; the game draws only English (Terraria).
+    const h = await startHub();
+    const client = await connect(h, clientHello);
+    await client.next('welcome');
+    const game = await connect(h, {
+      ...gameHello,
+      capabilities: {
+        ...gameHello.capabilities,
+        surface: { kind: 'in-game', input: ['keyboard'], languages: ['en'] },
+        companion: true,
+      },
+    });
+    await game.next('welcome');
+    let state = (await client.next('state')) as { games: Record<string, unknown>[] };
+    while (state.games.length === 0) {
+      state = (await client.next('state')) as { games: Record<string, unknown>[] };
+    }
+    expect(state.games[0]).toMatchObject({ showsChallenges: false, drawsCompanion: true });
+    game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+    // The overlay shows the card; the game gets the same question for the companion's mood.
+    const shown = (await client.next('challenge')) as { id: string };
+    expect(await game.next('challenge')).toMatchObject({ id: shown.id });
+    game.socket.close();
+  });
+
   it('rejects start() when the port is busy, so the app can pick a free one', async () => {
     const first = await startHub();
     const engine = new Engine({
