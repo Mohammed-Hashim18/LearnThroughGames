@@ -97,6 +97,21 @@ export interface RewardRules {
    * +100%). Off when absent.
    */
   knowledgeBonus?: boolean;
+  /**
+   * Streak bonus (issue #18): when a right answer makes the streak a multiple of this (3: the 3rd,
+   * 6th, 9th… right answer in a row), its in-game rewards are multiplied by `streakMultiplier`.
+   * The offer already shows the bigger amount. Off when absent or 0.
+   */
+  streakBonusEvery?: number;
+  /** How much the streak bonus multiplies (default 2). */
+  streakMultiplier?: number;
+}
+
+/** The streak bonus multiplier for an answer that would make the streak `streakAfter`. */
+export function streakMultiplier(streakAfter: number, rules: RewardRules): number {
+  const every = rules.streakBonusEvery ?? 0;
+  if (every <= 0 || streakAfter <= 0 || streakAfter % every !== 0) return 1;
+  return rules.streakMultiplier ?? 2;
 }
 
 /** The knowledge bonus multiplier (1 = no bonus, at most 3). */
@@ -230,7 +245,6 @@ interface WhyFollowUp {
   /** When to ask it (after the answer's feedback had time to be read). */
   readyAt: number;
 }
-
 
 /** A question asked on request (not by a game moment), e.g. a Study race defend question. */
 export interface AskNowOptions {
@@ -1393,8 +1407,12 @@ export class Engine {
       .filter((e) => !xpOnly && game?.effects.has(e.name))
       .map((e) => ({
         ...e,
-        amount:
-          rewards.knowledgeBonus && !e.fixed ? Math.round(e.amount * this.#bonus()) : e.amount,
+        amount: e.fixed
+          ? e.amount
+          : Math.round(
+              (rewards.knowledgeBonus ? e.amount * this.#bonus() : e.amount) *
+                streakMultiplier(this.#options.store.streak + 1, rewards),
+            ),
       }));
     const message: ChallengeMessage = {
       type: 'challenge',

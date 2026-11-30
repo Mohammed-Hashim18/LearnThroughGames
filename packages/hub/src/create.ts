@@ -51,6 +51,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
       'onDeath' | 'beforeBoss' | 'atBench' | 'streakLifeblood' | 'lifebloodMasks'
     >
   >;
+  /** Every 3rd right answer in a row doubles its in-game reward (default true). */
+  streakBonus?: boolean;
   /** Read questions aloud when the pack has audio (default true). */
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
@@ -197,6 +199,8 @@ export function rewardRulesFor(options: Omit<CreateHubOptions, 'port' | 'packDir
       ]),
     ),
     knowledgeBonus: options.knowledgeBonus ?? false,
+    // Every 3rd right answer in a row doubles that answer's in-game reward.
+    ...(options.streakBonus === false ? {} : { streakBonusEvery: 3, streakMultiplier: 2 }),
   };
 }
 

@@ -48,6 +48,8 @@ async function startHub(settings: Partial<Settings> = {}) {
       }),
     ],
     rewards: rewardRulesFor({
+      // The streak bonus would double every 3rd answer; these tests look at the moments alone.
+      streakBonus: false,
       currencyReward: s.currencyReward,
       rewardsInGame: s.rewardsInGame,
       companionPowers: s.companionPowers,

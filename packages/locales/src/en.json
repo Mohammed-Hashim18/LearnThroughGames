@@ -214,6 +214,7 @@
       "currencyReward": "Geo per right answer",
       "rewardsInGame": "Rewards inside the game",
       "knowledgeBonus": "Knowledge bonus: more Geo with streaks and mastery",
+      "streakBonus": "Streak bonus: every 3rd right answer in a row gives double Geo",
       "questionScreen": "Where questions appear",
       "voice": "Read questions aloud",
       "xpBadge": "XP badge",

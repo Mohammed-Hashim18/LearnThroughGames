@@ -68,6 +68,7 @@ const FIELD_GROUP: Record<string, string> = {
   rewardAtBench: 'rewards',
   rewardStreakLifeblood: 'rewards',
   lifebloodMasks: 'rewards',
+  streakBonus: 'rewards',
   studyBreakEveryMinutes: 'break',
   studyBreakUnlock: 'break',
   studyBreakAmount: 'break',

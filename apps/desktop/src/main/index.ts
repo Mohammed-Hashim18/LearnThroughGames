@@ -1791,6 +1791,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     companionPowers: settings.companionPowers,
     knowledgeBonus: settings.knowledgeBonus,
     momentRewards: momentRewardsOf(settings),
+    streakBonus: settings.streakBonus,
     voice: settings.voice,
     inGameQuestions: questionsInGame(settings),
     dailyGoal: settings.dailyGoal,
