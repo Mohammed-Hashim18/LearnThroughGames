@@ -112,6 +112,7 @@ test('make a pack from notes, see it in My packs, and study it', async () => {
   expect(existsSync(join(packDir, 'questions.json'))).toBe(true);
 
   // It appears in My packs in the main window.
+  await main.locator('.side-item').first().click(); // back to the main page
   const myPacks = main.locator('.my-packs');
   await expect(myPacks.getByText('The water cycle')).toBeVisible();
   await main.screenshot({ path: join(shots, 'main-my-packs.png'), fullPage: true });
@@ -152,6 +153,7 @@ test('the dialog in Arabic is right to left, and makes an Arabic pack', async ()
     timeout: 30_000,
   });
   await dialog.screenshot({ path: join(shots, 'result-ar.png') });
+  await main.locator('.side-item').first().click(); // back to the main page
   await expect(main.locator('.my-packs li')).toHaveCount(1);
   await main.screenshot({ path: join(shots, 'main-my-packs-ar.png'), fullPage: true });
 });
@@ -244,6 +246,7 @@ test('"use your own AI": copy the prompt, paste the answer, make the pack (no ke
     dialog.getByText(/1 question\(s\) were taken out after the second opinion/),
   ).toBeVisible();
   await dialog.screenshot({ path: join(shots, 'own-ai-result-en.png') });
+  await main.locator('.side-item').first().click(); // back to the main page
   await expect(main.locator('.my-packs').getByText('The water cycle')).toBeVisible();
 });
 
@@ -335,6 +338,7 @@ test('"use your own AI": a loosely written answer still makes a pack; a cut-off 
   await expect(dialog.getByRole('heading', { name: 'Your pack is ready' })).toBeVisible({
     timeout: 30_000,
   });
+  await main.locator('.side-item').first().click(); // back to the main page
   await expect(main.locator('.my-packs').getByText('Rain')).toBeVisible();
 });
 

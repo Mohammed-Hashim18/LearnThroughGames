@@ -30,12 +30,13 @@ import {
   Target,
   TriangleAlert,
 } from 'lucide-react';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import type {
   CheckAnswer,
   CheckStatus,
   HomeAction,
   HomeBridge,
+  HomePage,
   HomeStatus,
 } from '../../shared/home-bridge.ts';
 import { AskPanel } from './AskPanel.tsx';
@@ -112,6 +113,28 @@ export function HomeApp() {
     void api.status().then(setStatus);
     return api.onChanged(setStatus);
   }, []);
+  // Pages (settings, progress…) show next to the side menu: tell the app where the menu is.
+  const side = useRef<HTMLElement>(null);
+  const ready = status !== undefined;
+  const rtl = status?.language.startsWith('ar') ?? false;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the menu moves to the other side with the language
+  useEffect(() => {
+    const element = side.current;
+    if (!ready || !element) return;
+    const report = () => {
+      const box = element.getBoundingClientRect();
+      api.side({ x: box.x, y: box.y, width: box.width, height: box.height });
+    };
+    report();
+    const observer = new ResizeObserver(report);
+    observer.observe(element);
+    observer.observe(document.documentElement);
+    window.addEventListener('resize', report);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', report);
+    };
+  }, [ready, rtl]);
   if (!status) return null;
 
   const lang = status.language.startsWith('ar') ? 'ar' : 'en';
@@ -122,13 +145,33 @@ export function HomeApp() {
   const { level, into, need } = levelOf(status.xp);
   const theme = gameTheme(status.game);
   const goalMet = !!status.today && status.today.answered >= status.today.goal;
+  const page = status.page;
+  /** A side menu entry: opens its page, and shows which one is open. */
+  const item = (
+    target: HomePage | null,
+    action: HomeAction,
+    icon: ReactNode,
+    label: string,
+    locked = false,
+  ) => (
+    <button
+      type="button"
+      className={`side-item${page === target ? ' active' : ''}`}
+      aria-current={page === target ? 'page' : undefined}
+      disabled={locked && status.locked}
+      onClick={() => act(action)}
+    >
+      {icon} {label}
+      {locked ? lock : null}
+    </button>
+  );
   const goalShare = status.today
     ? Math.min(1, status.today.answered / Math.max(1, status.today.goal))
     : 0;
 
   return (
     <div className="shell" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
-      <aside className="side">
+      <aside className="side" ref={side}>
         <div className="brand">
           <span className="orb" aria-hidden="true" />
           <div>
@@ -153,32 +196,48 @@ export function HomeApp() {
         </div>
 
         <nav className="side-nav" aria-label={t.navMain}>
-          <span className="side-item active" aria-current="page">
-            <House size="1.1em" aria-hidden className="icon" /> {t.navHome}
-          </span>
-          <button type="button" className="side-item" onClick={() => act('progress')}>
-            <ChartColumn size="1.1em" aria-hidden className="icon" /> {t.progress}
-          </button>
-          <button type="button" className="side-item" onClick={() => act('map')}>
-            <MapIcon size="1.1em" aria-hidden className="icon" /> {t.map}
-          </button>
-          <button type="button" className="side-item" onClick={() => act('weekly')}>
-            <CalendarDays size="1.1em" aria-hidden className="icon" /> {t.weekly}
-          </button>
-          <button
-            type="button"
-            className="side-item"
-            disabled={status.locked}
-            onClick={() => act('phone')}
-          >
-            <Smartphone size="1.1em" aria-hidden className="icon" /> {t.phone}
-            {lock}
-          </button>
+          {item(null, 'home', <House size="1.1em" aria-hidden className="icon" />, t.navHome)}
+          {item(
+            'progress',
+            'progress',
+            <ChartColumn size="1.1em" aria-hidden className="icon" />,
+            t.progress,
+          )}
+          {item('map', 'map', <MapIcon size="1.1em" aria-hidden className="icon" />, t.map)}
+          {item(
+            'weekly',
+            'weekly',
+            <CalendarDays size="1.1em" aria-hidden className="icon" />,
+            t.weekly,
+          )}
+          <span className="side-label">{t.navPacks}</span>
+          {item(
+            'makePack',
+            'makePack',
+            <Sparkles size="1.1em" aria-hidden className="icon" />,
+            t.navMakePack,
+            true,
+          )}
+          {item(
+            'review',
+            'review',
+            <ClipboardCheck size="1.1em" aria-hidden className="icon" />,
+            t.navReview,
+          )}
           <span className="side-label">{t.navMore}</span>
-          <button type="button" className="side-item" onClick={() => act('settings')}>
-            <SettingsIcon size="1.1em" aria-hidden className="icon" /> {t.settings}
-            {lock}
-          </button>
+          {item(
+            'phone',
+            'phone',
+            <Smartphone size="1.1em" aria-hidden className="icon" />,
+            t.phone,
+            true,
+          )}
+          {item(
+            'settings',
+            'settings',
+            <SettingsIcon size="1.1em" aria-hidden className="icon" />,
+            t.settings,
+          )}
           <button type="button" className="side-item" onClick={() => act('openLog')}>
             <FileText size="1.1em" aria-hidden className="icon" /> {t.log}
           </button>
@@ -211,7 +270,7 @@ export function HomeApp() {
         </div>
       </aside>
 
-      <main className="home" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
+      <main className="home" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} hidden={page !== null}>
         {status.updateReady && (
           <section className="status ok update">
             <span>

@@ -179,7 +179,10 @@
     "questGoal": "أجب عن {goal} أسئلة",
     "questDaily": "أجب عن سؤال اليوم",
     "nowPlaying": "تلعب الآن",
-    "notPlaying": "بانتظار لعبة"
+    "notPlaying": "بانتظار لعبة",
+    "navPacks": "الحزم",
+    "navMakePack": "حزمة جديدة",
+    "navReview": "مراجعة المعلّم"
   },
   "settings": {
     "title": "الإعدادات",

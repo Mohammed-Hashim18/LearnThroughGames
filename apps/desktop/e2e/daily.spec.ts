@@ -134,6 +134,7 @@ test('question of the day on the phone page', async () => {
   await expect(app$.getByText('4 more for a streak shield')).toBeVisible();
   if (shots) await phone.screenshot({ path: join(shots, 'phone-feedback.png') });
   // The main window hears it too: the question of the day is answered.
+  await main.locator('.side-item').first().click(); // back to the main page
   await expect(main.locator('section.daily').getByText('4 more for a streak shield')).toBeVisible();
 });
 

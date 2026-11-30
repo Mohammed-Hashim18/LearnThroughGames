@@ -125,6 +125,7 @@ test('translate the studied pack into Arabic with your own AI, and find it in My
   expect(translated[0].answerIndex).toBe(original[0].answerIndex);
 
   // And it is listed in My packs in the main window.
+  await main.locator('.side-item').first().click(); // back to the main page
   await expect(
     main.locator('.my-packs').getByText('ترجمة Example: The Solar System'),
   ).toBeVisible();

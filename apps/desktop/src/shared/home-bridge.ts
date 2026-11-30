@@ -77,9 +77,16 @@ export interface HomeStatus {
   /** "Ask the companion": the overlay hotkey as shown ("" = none), and reduce motion. */
   ask: { hotkey: string; reduceMotion: boolean };
   race: RaceHome;
+  /** The page shown next to the side menu (settings, progress…), or null for the main page. */
+  page: HomePage | null;
 }
 
+/** The pages that open inside the main window, next to its side menu. */
+export type HomePage = 'settings' | 'progress' | 'map' | 'weekly' | 'phone' | 'makePack' | 'review';
+
 export type HomeAction =
+  /** Back to the main page (from a page shown next to the side menu). */
+  | 'home'
   | 'settings'
   | 'progress'
   /** The knowledge map (the pack as a game map). */
@@ -116,6 +123,7 @@ export const HOME_IPC = {
   dailyAsk: 'gl-home:daily-ask',
   dailyAnswer: 'gl-home:daily-answer',
   daily: 'gl-home:daily',
+  side: 'gl-home:side',
 } as const;
 
 export type { CheckQuestions, CheckStatus };
@@ -143,4 +151,6 @@ export interface HomeBridge {
   dailyAsk(): Promise<void>;
   dailyAnswer(id: string, answer: Answer): Promise<void>;
   onDaily(listener: (message: DailyMessage) => void): () => void;
+  /** Where the side menu is (CSS pixels): pages are shown in the rest of the window. */
+  side(box: { x: number; y: number; width: number; height: number }): void;
 }

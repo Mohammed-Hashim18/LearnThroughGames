@@ -17,8 +17,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 14px 16px;
+  gap: 10px;
+  padding: 16px 14px 12px;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--surface);
   border-inline-end: 1px solid var(--line);
   overflow-y: auto;
@@ -125,7 +125,7 @@
   gap: 2px;
 }
 .side-label {
-  margin: 14px 12px 4px;
+  margin: 10px 12px 2px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -137,7 +137,7 @@
   align-items: center;
   gap: 11px;
   width: 100%;
-  padding: 9px 12px;
+  padding: 7px 12px;
   border: 0;
   border-radius: 10px;
   background: transparent;

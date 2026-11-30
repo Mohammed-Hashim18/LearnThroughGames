@@ -105,6 +105,8 @@ import {
 import { KeyStore } from './make-pack/key-store.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
+import { STATIC_PAGE_CSS } from './page-style.ts';
+import { createPageHost, type Page } from './pages.ts';
 import { setUpRace } from './race.ts';
 import { reminderDue } from './reminder.ts';
 import { setUpReview } from './review/window.ts';
@@ -421,7 +423,7 @@ async function openPackFile(path?: string) {
 const packFileArg = (argv: readonly string[]) =>
   argv.find((a) => a.toLowerCase().endsWith(BUNDLE_EXTENSION) && existsSync(a));
 
-let weeklyWindow: BrowserWindow | undefined;
+let weeklyWindow: Page | undefined;
 
 /** The weekly summary (tray, or once a week by itself). Stays on this PC. */
 async function showWeekly(running: Awaited<ReturnType<typeof createHub>>, onlyIfActive = false) {
@@ -429,16 +431,11 @@ async function showWeekly(running: Awaited<ReturnType<typeof createHub>>, onlyIf
   const summary = await weeklySummary(running.packDir, { dailyGoal: currentSettings().dailyGoal });
   if (onlyIfActive && summary.asked === 0 && summary.playMinutes === 0) return;
   const html = weeklyHtml(summary, running.manifest.language);
-  if (!weeklyWindow || weeklyWindow.isDestroyed()) {
-    weeklyWindow = new BrowserWindow({
-      width: 760,
-      height: 720,
-      autoHideMenuBar: true,
-      backgroundColor: '#0f1220',
-      webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
-    });
-  }
-  await weeklyWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  weeklyWindow = pageHost.open('weekly', STATIC_PAGE);
+  await weeklyWindow.webContents.loadURL(
+    `data:text/html;charset=utf-8,${encodeURIComponent(html)}`,
+  );
+  await weeklyWindow.webContents.insertCSS(STATIC_PAGE_CSS);
   weeklyWindow.show();
 }
 
@@ -447,7 +444,7 @@ let openWeekly = () => {};
 let tray: Tray | undefined;
 let toggleXp = () => {};
 let openReport = () => {};
-let reportWindow: BrowserWindow | undefined;
+let reportWindow: Page | undefined;
 
 /** "My progress": the report of the pack being studied, in a normal window (no scripts). */
 async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
@@ -462,18 +459,12 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
     language: running.manifest.language,
     player: activeProfile().name,
   });
-  if (!reportWindow || reportWindow.isDestroyed()) {
-    reportWindow = new BrowserWindow({
-      width: 900,
-      height: 720,
-      autoHideMenuBar: true,
-      backgroundColor: '#0f1220',
-      webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
-    });
-  }
-  await reportWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  reportWindow = pageHost.open('progress', STATIC_PAGE);
+  await reportWindow.webContents.loadURL(
+    `data:text/html;charset=utf-8,${encodeURIComponent(html)}`,
+  );
+  await reportWindow.webContents.insertCSS(STATIC_PAGE_CSS);
   reportWindow.show();
-  reportWindow.focus();
 }
 
 // ─── Knowledge map ──────────────────────────────────────────────────────────────
@@ -481,7 +472,7 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
 // prefer that lesson's facts at the next questions.
 
 let openMap = () => {};
-let mapWindow: BrowserWindow | undefined;
+let mapWindow: Page | undefined;
 let mapRunning: Awaited<ReturnType<typeof createHub>> | undefined;
 let practiseArea: { areaId: string; title: string } | undefined;
 
@@ -566,30 +557,23 @@ function registerMapHandlers() {
 
 function showMap() {
   if (mapWindow && !mapWindow.isDestroyed()) {
-    if (mapWindow.isMinimized()) mapWindow.restore();
     mapWindow.show();
-    mapWindow.focus();
     return;
   }
-  mapWindow = new BrowserWindow({
-    width: 1120,
-    height: 780,
-    autoHideMenuBar: true,
-    backgroundColor: '#0f1220',
-    title: 'Game Learning: Knowledge map',
-    icon: join(resourcesDir, 'tray.png'),
-    webPreferences: {
-      preload: join(import.meta.dirname, '../preload/map.cjs'),
-      contextIsolation: true,
-      sandbox: true,
-    },
+  mapWindow = pageHost.open('map', {
+    preload: join(import.meta.dirname, '../preload/map.cjs'),
+    contextIsolation: true,
+    sandbox: true,
   });
   scaleText(mapWindow);
   if (process.env.ELECTRON_RENDERER_URL) {
-    void mapWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/knowledge-map.html`);
+    void mapWindow.webContents.loadURL(`${process.env.ELECTRON_RENDERER_URL}/knowledge-map.html`);
   } else {
-    void mapWindow.loadFile(join(import.meta.dirname, '../renderer/knowledge-map.html'));
+    void mapWindow.webContents.loadFile(
+      join(import.meta.dirname, '../renderer/knowledge-map.html'),
+    );
   }
+  mapWindow.show();
 }
 
 // ─── Main window ────────────────────────────────────────────────────────────────
@@ -645,6 +629,7 @@ function homeStatus(): HomeStatus {
       reduceMotion: currentSettings().reduceMotion,
     },
     race: raceApp?.status() ?? idleRace(),
+    page: pageHost.current(),
   };
 }
 
@@ -701,7 +686,7 @@ function hubToken(): string {
 const READABLE_FONT_CSS =
   'body, button, input, select, .stage { font-family: "Atkinson Hyperlegible", "Noto Sans Arabic", sans-serif; }';
 
-function scaleText(win: BrowserWindow) {
+function scaleText(win: { webContents: Electron.WebContents }) {
   win.webContents.on('did-finish-load', () => {
     const settings = currentSettings();
     win.webContents.setZoomFactor(settings.textScale);
@@ -723,9 +708,26 @@ function openHome() {
     homeWindow.focus();
     return;
   }
+  ensureHome();
+}
+
+/** Pages without scripts (progress, weekly summary, phone): HTML made here, shown as is. */
+const STATIC_PAGE = { sandbox: true, contextIsolation: true, javascript: false } as const;
+
+/** Every page opens inside the main window, next to its side menu (pages.ts). */
+const pageHost = createPageHost({
+  window: () => ensureHome(),
+  changed: () => pushHome(),
+  background: '#0a0c16',
+  rtl: () => isRtl(homeInfo?.language ?? 'en'),
+});
+
+/** The main window, made if needed (it comes to the front by itself once loaded). */
+function ensureHome(): BrowserWindow {
+  if (homeWindow && !homeWindow.isDestroyed()) return homeWindow;
   homeWindow = new BrowserWindow({
-    width: 1120,
-    minWidth: 560,
+    width: 1180,
+    minWidth: 720,
     height: 880,
     show: false,
     autoHideMenuBar: true,
@@ -750,6 +752,7 @@ function openHome() {
   } else {
     void homeWindow.loadFile(join(import.meta.dirname, '../renderer/home.html'));
   }
+  return homeWindow;
 }
 
 /** The app's own connection to the hub (the overlay's); the main window's daily review uses it. */
@@ -761,6 +764,12 @@ function sendToHub(message: Record<string, unknown>) {
 
 function registerHomeHandlers() {
   ipcMain.handle(HOME_IPC.status, () => homeStatus());
+  ipcMain.on(HOME_IPC.side, (event, box: unknown) => {
+    if (!homeWindow || homeWindow.isDestroyed() || event.sender !== homeWindow.webContents) return;
+    const b = box as Record<string, unknown> | null;
+    const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    pageHost.setSide({ x: n(b?.x), y: n(b?.y), width: n(b?.width), height: n(b?.height) });
+  });
   // The learning check (packages/hub/src/check.ts): results stay in this player's folder.
   ipcMain.handle(HOME_IPC.checkStatus, () => checkStatus(homeInfo?.packDir ?? ''));
   ipcMain.handle(HOME_IPC.checkQuestions, () => checkQuestions(homeInfo?.packDir ?? ''));
@@ -792,6 +801,8 @@ function registerHomeHandlers() {
     if (action.startsWith('race'))
       return raceApp?.act(action as Parameters<typeof raceApp.act>[0], value);
     switch (action) {
+      case 'home':
+        return pageHost.home();
       case 'settings':
         return openSettings(language);
       case 'progress':
@@ -901,9 +912,9 @@ function restart(reason: string, quiet = false) {
   app.exit(0);
 }
 
-let settingsWindow: BrowserWindow | undefined;
+let settingsWindow: Page | undefined;
 let phones: PhoneGateway | undefined;
-let phoneWindow: BrowserWindow | undefined;
+let phoneWindow: Page | undefined;
 
 /** "Connect a phone": starts the phone gateway if needed and shows a one-time QR code. */
 async function connectPhone(language: string) {
@@ -923,18 +934,11 @@ async function connectPhone(language: string) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <title>${esc(text.title)}</title><style>body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#14161c;color:#eef0f4;margin:20px;text-align:center}
 img{background:#fff;padding:10px;border-radius:12px}ol{text-align:start;line-height:1.7}small{color:#a7adbb;display:block;margin-top:6px;word-break:break-all}</style></head>
-<body><h2>${esc(text.title)}</h2><img src="${qr}" alt="QR"><small>${esc(url)}</small>
-<ol>${text.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><small>${esc(text.valid)}</small><small>${esc(text.firewall)}</small></body></html>`;
-  if (!phoneWindow || phoneWindow.isDestroyed()) {
-    phoneWindow = new BrowserWindow({
-      width: 460,
-      height: 720,
-      autoHideMenuBar: true,
-      backgroundColor: '#0f1220',
-      webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
-    });
-  }
-  await phoneWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+<body><div class="phone"><h1>${esc(text.title)}</h1><div class="qr"><img src="${qr}" alt="QR"></div><small>${esc(url)}</small>
+<ol>${text.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><small>${esc(text.valid)}</small><small>${esc(text.firewall)}</small></div></body></html>`;
+  phoneWindow = pageHost.open('phone', STATIC_PAGE);
+  await phoneWindow.webContents.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  await phoneWindow.webContents.insertCSS(STATIC_PAGE_CSS);
   phoneWindow.show();
 }
 
@@ -942,21 +946,12 @@ img{background:#fff;padding:10px;border-radius:12px}ol{text-align:start;line-hei
 function openSettings(language: string) {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.show();
-    settingsWindow.focus();
     return;
   }
-  settingsWindow = new BrowserWindow({
-    width: 1040,
-    minWidth: 600,
-    height: 860,
-    autoHideMenuBar: true,
-    backgroundColor: '#0f1220',
-    title: 'Game Learning: Settings',
-    webPreferences: {
-      preload: join(import.meta.dirname, '../preload/settings.cjs'),
-      contextIsolation: true,
-      sandbox: true,
-    },
+  settingsWindow = pageHost.open('settings', {
+    preload: join(import.meta.dirname, '../preload/settings.cjs'),
+    contextIsolation: true,
+    sandbox: true,
   });
   settingsLanguage = language;
   scaleText(settingsWindow);
@@ -964,10 +959,13 @@ function openSettings(language: string) {
     unlocked = false;
   });
   if (process.env.ELECTRON_RENDERER_URL) {
-    void settingsWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/settings.html`);
+    void settingsWindow.webContents.loadURL(`${process.env.ELECTRON_RENDERER_URL}/settings.html`);
   } else {
-    void settingsWindow.loadFile(join(import.meta.dirname, '../renderer/settings.html'));
+    void settingsWindow.webContents.loadFile(
+      join(import.meta.dirname, '../renderer/settings.html'),
+    );
   }
+  settingsWindow.show();
 }
 
 let settingsLanguage = 'en';
@@ -1626,6 +1624,7 @@ app.whenReady().then(async () => {
     study: studyPack,
     onMade: () => pushHome(),
     prepare: scaleText,
+    page: (prefs) => pageHost.open('makePack', prefs),
     icon: join(resourcesDir, 'tray.png'),
   });
   openMakePack = makePack.open;
@@ -1640,6 +1639,7 @@ app.whenReady().then(async () => {
     onChanged: reviewChanged,
     log,
     prepare: scaleText,
+    page: (prefs) => pageHost.open('review', prefs),
     icon: join(resourcesDir, 'tray.png'),
   }).open;
   if (settings.autoUpdate) {

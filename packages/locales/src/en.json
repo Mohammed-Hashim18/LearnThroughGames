@@ -179,7 +179,10 @@
     "questGoal": "Answer {goal} questions",
     "questDaily": "Answer the question of the day",
     "nowPlaying": "Now playing",
-    "notPlaying": "Waiting for a game"
+    "notPlaying": "Waiting for a game",
+    "navPacks": "Packs",
+    "navMakePack": "New pack",
+    "navReview": "Teacher review"
   },
   "settings": {
     "title": "Settings",
