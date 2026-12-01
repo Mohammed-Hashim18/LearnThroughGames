@@ -6,8 +6,12 @@ namespace GameLearning.HollowKnight;
 /// <summary>The companion's faces (the same moods as the overlay's Companion.tsx).</summary>
 internal enum CompanionMood { Idle, Happy, Sad, Thinking, Talking, Cheering }
 
-/// <summary>The entrance when a save loads: drop in, fall into darkness, come back in costume.</summary>
-internal enum CompanionPhase { Drop, Dark, Reveal, Shown }
+/// <summary>
+/// The entrance when a save loads: it arrives in its own look from the edge of the screen
+/// (Approach), changes into the game's style with a soul burst once it reaches the Knight
+/// (Change), then follows him (Shown).
+/// </summary>
+internal enum CompanionPhase { Approach, Change, Shown }
 
 /// <summary>
 /// What the in-game companion does and says (issue #93), without any Unity or game code so it can
@@ -23,9 +27,11 @@ internal sealed class CompanionBrain
     public const float ThinkSeconds = 120f;
     public const float FactIntroSeconds = 3f;
     public const float RewardSeconds = 3f;
-    public const float DropSeconds = 1.3f;
-    public const float DarkSeconds = 1.1f;
-    public const float RevealSeconds = 0.9f;
+    /// <summary>The longest the flight to the Knight may take (then it changes anyway).</summary>
+    public const float MaxApproachSeconds = 4f;
+    /// <summary>It flies at least this long, so the player sees it arrive.</summary>
+    public const float MinApproachSeconds = 0.6f;
+    public const float ChangeSeconds = 0.8f;
     /// <summary>A reward this soon after a line keeps that line ("Great job!" then the rewards).</summary>
     private const float KeepLineSeconds = 2f;
     /// <summary>A question card takes a frame to open; until then "no card" does not end the thinking.</summary>
@@ -37,6 +43,8 @@ internal sealed class CompanionBrain
     private float _lineAt = float.NegativeInfinity;
     private float _enteredAt = float.NegativeInfinity;
     private bool _animatedEntrance;
+    /// <summary>When it reached the Knight (the change starts), or +infinity while still flying.</summary>
+    private float _arrivedAt = float.PositiveInfinity;
     private bool _greetPending;
     /// <summary>Until then it reacts to an answer or a reward (facts wait).</summary>
     private float _reactingUntil = float.NegativeInfinity;
@@ -64,6 +72,7 @@ internal sealed class CompanionBrain
     public void Enter(float now, bool animate)
     {
         _enteredAt = now;
+        _arrivedAt = float.PositiveInfinity;
         _animatedEntrance = animate;
         _greetPending = true;
         Line = null;
@@ -71,28 +80,36 @@ internal sealed class CompanionBrain
         if (!animate) Tick(now, false);
     }
 
+    /// <summary>
+    /// It is close to the Knight (the game checks every frame while it flies): the change starts,
+    /// but never before it has flown for MinApproachSeconds.
+    /// </summary>
+    public void Reached(float now)
+    {
+        if (!_animatedEntrance || !float.IsPositiveInfinity(_arrivedAt)) return;
+        if (now - _enteredAt < MinApproachSeconds) return;
+        _arrivedAt = now;
+    }
+
+    /// <summary>When the change starts: when it reached the Knight, or after the longest flight.</summary>
+    private float ChangeStart => Math.Min(_arrivedAt, _enteredAt + MaxApproachSeconds);
+
     public CompanionPhase Phase(float now)
     {
         if (!_animatedEntrance) return CompanionPhase.Shown;
-        var t = now - _enteredAt;
-        if (t < DropSeconds) return CompanionPhase.Drop;
-        if (t < DropSeconds + DarkSeconds) return CompanionPhase.Dark;
-        if (t < DropSeconds + DarkSeconds + RevealSeconds) return CompanionPhase.Reveal;
+        var change = ChangeStart;
+        if (now < change) return CompanionPhase.Approach;
+        if (now < change + ChangeSeconds) return CompanionPhase.Change;
         return CompanionPhase.Shown;
     }
 
     /// <summary>How far into the current entrance phase, 0 to 1 (1 when shown).</summary>
-    public float PhaseProgress(float now)
+    public float PhaseProgress(float now) => Phase(now) switch
     {
-        var t = now - _enteredAt;
-        return Phase(now) switch
-        {
-            CompanionPhase.Drop => t / DropSeconds,
-            CompanionPhase.Dark => (t - DropSeconds) / DarkSeconds,
-            CompanionPhase.Reveal => (t - DropSeconds - DarkSeconds) / RevealSeconds,
-            _ => 1f,
-        };
-    }
+        CompanionPhase.Approach => Math.Min(1f, (now - _enteredAt) / MaxApproachSeconds),
+        CompanionPhase.Change => (now - ChangeStart) / ChangeSeconds,
+        _ => 1f,
+    };
 
     public void QuestionAsked(float now)
     {
@@ -158,7 +175,7 @@ internal sealed class CompanionBrain
         if (_greetPending && Phase(now) == CompanionPhase.Shown)
         {
             _greetPending = false;
-            // A question or a fact that came while it dropped in wins over the greeting.
+            // A question or a fact that came while it arrived wins over the greeting.
             if (Mood == CompanionMood.Idle) Say(CompanionMood.Happy, CompanionLines.Pick("greet", Language, _random), now, LineSeconds);
         }
         // The player put the question off ("later"): stop thinking.

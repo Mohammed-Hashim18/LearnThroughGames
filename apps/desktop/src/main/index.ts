@@ -7,6 +7,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import type { ReviewBadge } from '@game-learning/content';
+import {
+  BUNDLE_EXTENSION,
+  BundleError,
+  bundlePack,
+  installBundle,
+} from '@game-learning/content/bundle';
 import {
   activeProfile,
   checkPin,
@@ -26,6 +33,7 @@ import {
   profileDir,
   readOwnTemplate,
   readProfiles,
+  readReviewedPack,
   readSettingsFile,
   renameProfile,
   reportHtml,
@@ -81,6 +89,7 @@ import {
 import { KeyStore } from './make-pack/key-store.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
+import { setUpReview } from './review/window.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
 
@@ -141,7 +150,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
 // The overlay loads speech models from glvoice:// (see voice-models.ts); registered before ready.
 registerVoiceScheme();
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
-app.on('second-instance', () => openHome());
+app.on('second-instance', (_event, argv) => {
+  const file = packFileArg(argv);
+  if (file) void openPackFile(file);
+  else openHome();
+});
 
 /**
  * Which content pack to study: --pack=<dir>, then GL_PACK, then settings.json, then a default
@@ -289,6 +302,89 @@ async function choosePack() {
   app.exit(0);
 }
 
+// ── One-file packs (.glpack): share a pack as one file, open one with a double click ──
+
+const packsRoot = () => join(configDir(), 'packs');
+const isArabic = () =>
+  (homeInfo?.language ?? currentSettings().uiLanguage ?? 'en').startsWith('ar');
+const say = (ar: string, en: string) => (isArabic() ? ar : en);
+
+/** "Share this pack": saves the pack being studied as one .glpack file. */
+async function sharePack() {
+  const dir = homeInfo?.packDir;
+  if (!dir) return;
+  let id = 'pack';
+  try {
+    id = (JSON.parse(readFileSync(join(dir, 'pack.json'), 'utf8')) as { id?: string }).id ?? id;
+  } catch {
+    // Keep the default name.
+  }
+  const result = await dialog.showSaveDialog({
+    title: say('احفظ الحزمة في ملف واحد', 'Save the pack as one file'),
+    defaultPath: join(app.getPath('documents'), `${id}${BUNDLE_EXTENSION}`),
+    filters: [{ name: say('حزمة Game Learning', 'Game Learning pack'), extensions: ['glpack'] }],
+  });
+  if (result.canceled || !result.filePath) return;
+  writeFileSync(result.filePath, bundlePack(dir));
+  log(`pack shared as ${result.filePath}`);
+  shell.showItemInFolder(result.filePath);
+}
+
+/**
+ * "Open a pack file" (or a double click on a .glpack): checks it, installs it in
+ * <config>/packs/<id> and studies it. Refused while a PIN locks the settings.
+ */
+async function openPackFile(path?: string) {
+  if (hasPin()) {
+    dialog.showErrorBox(
+      say('الإعدادات مقفلة', 'Settings are locked'),
+      say(
+        'اطلب من وليّ الأمر فتح القفل لتغيير الحزمة.',
+        'Ask a parent to unlock to change the pack.',
+      ),
+    );
+    return;
+  }
+  let file = path;
+  if (!file) {
+    const result = await dialog.showOpenDialog({
+      title: say('افتح ملف حزمة', 'Open a pack file'),
+      properties: ['openFile'],
+      filters: [{ name: say('حزمة Game Learning', 'Game Learning pack'), extensions: ['glpack'] }],
+    });
+    file = result.filePaths[0];
+    if (result.canceled || !file) return;
+  }
+  try {
+    const installed = installBundle(readFileSync(file), packsRoot());
+    const answer = await dialog.showMessageBox({
+      type: 'question',
+      buttons: [say('ادرسها الآن', 'Study it now'), say('لاحقًا', 'Later')],
+      defaultId: 0,
+      cancelId: 1,
+      title: 'Game Learning',
+      message: say(
+        `تمت إضافة الحزمة «${installed.manifest.title}».`,
+        `The pack "${installed.manifest.title}" was added.`,
+      ),
+      detail: say('يُعاد تشغيل التطبيق لتبديل الحزمة.', 'The app restarts to switch packs.'),
+    });
+    log(`pack file opened: ${installed.manifest.id} → ${installed.dir}`);
+    if (answer.response === 0) {
+      saveSetting('packDir', installed.dir);
+      restart(`pack file ${installed.manifest.id} chosen`);
+    }
+  } catch (error) {
+    const reason = error instanceof BundleError ? error.message : String(error);
+    log(`pack file refused: ${reason}`);
+    dialog.showErrorBox(say('تعذّر فتح ملف الحزمة', 'Could not open the pack file'), reason);
+  }
+}
+
+/** A .glpack in the command line (a double click on the file, or "Open with"). */
+const packFileArg = (argv: readonly string[]) =>
+  argv.find((a) => a.toLowerCase().endsWith(BUNDLE_EXTENSION) && existsSync(a));
+
 let weeklyWindow: BrowserWindow | undefined;
 
 /** The weekly summary (tray, or once a week by itself). Stays on this PC. */
@@ -326,6 +422,7 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   const html = reportHtml(report, {
     title: running.manifest.title,
     language: running.manifest.language,
+    player: activeProfile().name,
   });
   if (!reportWindow || reportWindow.isDestroyed()) {
     reportWindow = new BrowserWindow({
@@ -352,7 +449,8 @@ let latestState: StateMessage | undefined;
 let homeInfo:
   | {
       language: string;
-      pack: { title: string; questions: number };
+      pack: { title: string; questions: number; review?: ReviewBadge };
+      lessons: { id: string; title: string }[];
       preset: string;
       /** Folder of the pack being studied. */
       packDir: string;
@@ -374,6 +472,8 @@ function homeStatus(): HomeStatus {
     ...(latestState?.today ? { today: latestState.today } : {}),
     locked: hasPin(),
     templates: templateList(language),
+    lessons: homeInfo?.lessons ?? [],
+    focusLesson: currentSettings().focusLesson,
     preset: homeInfo?.preset ?? 'gentle',
     phones: phones?.pairedPhones ?? 0,
     ...(updateState.ready ? { updateReady: updateState.ready } : {}),
@@ -382,6 +482,7 @@ function homeStatus(): HomeStatus {
       title: p.title,
       questions: p.questions,
       current: resolve(p.dir) === resolve(homeInfo?.packDir ?? ''),
+      ...(p.review ? { review: p.review } : {}),
     })),
   };
 }
@@ -392,6 +493,19 @@ function homeStatus(): HomeStatus {
 
 const myPacksDir = () => join(configDir(), 'packs');
 let openMakePack = () => {};
+let openReview = () => {};
+
+/** The review of the studied pack changed: show its new badge in the main window. */
+function reviewChanged() {
+  const dir = homeInfo?.packDir;
+  if (!dir) return;
+  void readReviewedPack(dir)
+    .then((pack) => {
+      if (homeInfo) homeInfo = { ...homeInfo, pack: { ...homeInfo.pack, review: pack.badge } };
+      pushHome();
+    })
+    .catch((error) => log(`review: ${String(error)}`));
+}
 
 /** Studies a pack: the pack folder is a restart setting. */
 function studyPack(dir: string) {
@@ -459,7 +573,16 @@ function registerHomeHandlers() {
     const language = homeInfo?.language ?? 'en';
     const lockedOut =
       hasPin() &&
-      ['player', 'template', 'choosePack', 'makePack', 'usePack', 'phone'].includes(action);
+      [
+        'player',
+        'template',
+        'focus',
+        'choosePack',
+        'openPackFile',
+        'makePack',
+        'usePack',
+        'phone',
+      ].includes(action);
     if (lockedOut) return;
     switch (action) {
       case 'settings':
@@ -474,12 +597,19 @@ function registerHomeHandlers() {
         return void choosePack();
       case 'makePack':
         return openMakePack();
+      case 'review':
+        // The review window asks for the PIN itself when one is set.
+        return openReview();
       case 'usePack':
         // Only packs made on this PC, from the list the main window shows.
         if (value && isInside(myPacksDir(), value) && isPack(value)) {
           if (resolve(value) !== resolve(homeInfo?.packDir ?? '')) studyPack(value);
         }
         return;
+      case 'sharePack':
+        return void sharePack();
+      case 'openPackFile':
+        return void openPackFile();
       case 'openLog':
         return void shell.openPath(logFile);
       case 'quit':
@@ -497,6 +627,10 @@ function registerHomeHandlers() {
         return;
       case 'installUpdate':
         return installUpdate();
+      case 'focus':
+        saveSetting('focusLesson', value ?? '');
+        applySettings(`focus: ${value || 'all lessons'}`);
+        return;
       case 'template':
         if (value && value !== homeInfo?.preset) choosePreset(value);
         return;
@@ -827,6 +961,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       },
       { label: 'Choose content pack…', enabled: !locked, click: () => void choosePack() },
       { label: 'Make a pack from my notes…', enabled: !locked, click: () => openMakePack() },
+      { label: locked ? 'Review this pack… 🔒' : 'Review this pack…', click: () => openReview() },
       {
         label: 'Template',
         enabled: !locked,
@@ -1177,7 +1312,14 @@ app.whenReady().then(async () => {
   createTray(running.manifest.title, settings.preset, uiLanguage);
   homeInfo = {
     language: uiLanguage,
-    pack: { title: running.manifest.title, questions: running.questions },
+    pack: {
+      title: running.manifest.title,
+      questions: running.questions,
+      review: running.review,
+    },
+    lessons: running.manifest.units.flatMap((u) =>
+      u.lessons.map((l) => ({ id: l.id, title: l.title })),
+    ),
     preset: settings.preset,
     packDir: running.packDir,
   };
@@ -1198,6 +1340,18 @@ app.whenReady().then(async () => {
     prepare: scaleText,
     icon: join(resourcesDir, 'tray.png'),
   }).open;
+  openReview = setUpReview({
+    packDir: () => homeInfo?.packDir ?? running.packDir,
+    builtIn: (dir) => isInside(examplesDir, dir) || resolve(dir) === resolve(examplesDir),
+    language: () => ((homeInfo?.language ?? 'en').startsWith('ar') ? 'ar' : 'en'),
+    locked: () => hasPin(),
+    checkPin: (pin) => checkPin(pin),
+    restart: (reason) => restart(reason),
+    onChanged: reviewChanged,
+    log,
+    prepare: scaleText,
+    icon: join(resourcesDir, 'tray.png'),
+  }).open;
   if (settings.autoUpdate) {
     installUpdate = startUpdates({
       log,
@@ -1208,6 +1362,8 @@ app.whenReady().then(async () => {
     }).install;
   }
   if (settings.showWindowOnStart && !process.argv.includes('--background')) openHome();
+  const packFile = packFileArg(process.argv);
+  if (packFile) void openPackFile(packFile);
 
   voiceSettings = settings;
   const overlay = createOverlay();
@@ -1307,6 +1463,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     voice: settings.voice,
     inGameQuestions: questionsInGame(settings),
     dailyGoal: settings.dailyGoal,
+    focusLesson: settings.focusLesson,
     answerSeconds: settings.answerSeconds,
     hints: settings.hints,
     studyBreak: {

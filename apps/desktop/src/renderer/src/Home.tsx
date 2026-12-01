@@ -1,18 +1,24 @@
-import { LOCALES } from '@game-learning/locales';
+import type { ReviewBadge } from '@game-learning/content';
+import { format, LOCALES } from '@game-learning/locales';
 import {
+  BadgeCheck,
   BookOpen,
   CalendarDays,
   ChartColumn,
   CircleArrowUp,
+  ClipboardCheck,
   FileText,
+  FolderOpen,
   Gamepad2,
   Languages,
   Lightbulb,
   Lock,
   Settings as SettingsIcon,
+  Share2,
   Smartphone,
   Sparkles,
   Star,
+  TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
@@ -27,6 +33,29 @@ const api = window.gameLearningHome;
 
 /** Player-facing text, from @game-learning/locales. */
 const TEXT = { ar: LOCALES.ar.home, en: LOCALES.en.home };
+
+/** "Checked by a teacher" (who, when), or how many new questions are not reviewed. */
+function Badge({ badge, lang }: { badge: ReviewBadge | undefined; lang: 'ar' | 'en' }) {
+  const t = LOCALES[lang].review.badge;
+  if (badge?.state === 'checked') {
+    const by = badge.reviewer ? ` · ${format(t.by, { name: badge.reviewer })}` : '';
+    return (
+      <span className="review-badge checked">
+        <BadgeCheck size="1em" aria-hidden className="icon" /> {t.checked}
+        <bdi>{by}</bdi> · <bdi>{badge.date.slice(0, 10)}</bdi>
+      </span>
+    );
+  }
+  if (badge?.state === 'outdated') {
+    return (
+      <span className="review-badge outdated">
+        <TriangleAlert size="1em" aria-hidden className="icon" />{' '}
+        {format(t.outdated, { count: badge.notReviewed })}
+      </span>
+    );
+  }
+  return null;
+}
 
 export function HomeApp() {
   const [status, setStatus] = useState<HomeStatus>();
@@ -131,8 +160,27 @@ export function HomeApp() {
           <small>
             · {status.pack.questions} {t.questions}
           </small>
+          <Badge badge={status.pack.review} lang={lang} />
         </span>
       </div>
+      {status.lessons.length > 1 && (
+        <div className="field">
+          <span className="label">{t.focus}</span>
+          <select
+            value={status.focusLesson}
+            disabled={status.locked}
+            onChange={(e) => act('focus', e.target.value)}
+            data-testid="focus"
+          >
+            <option value="">{t.focusAll}</option>
+            {status.lessons.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="field">
         <span className="label">{t.template}</span>
         <select
@@ -176,6 +224,17 @@ export function HomeApp() {
           <Sparkles size="1em" aria-hidden className="icon" /> {t.makePack}
           {lock}
         </button>
+        <button type="button" onClick={() => act('review')}>
+          <ClipboardCheck size="1em" aria-hidden className="icon" /> {t.review}
+          {lock}
+        </button>
+        <button type="button" disabled={status.locked} onClick={() => act('openPackFile')}>
+          <FolderOpen size="1em" aria-hidden className="icon" /> {t.openPackFile}
+          {lock}
+        </button>
+        <button type="button" onClick={() => act('sharePack')}>
+          <Share2 size="1em" aria-hidden className="icon" /> {t.sharePack}
+        </button>
         <button type="button" onClick={() => act('openLog')}>
           <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
@@ -192,7 +251,7 @@ export function HomeApp() {
                   {p.title}
                 </span>
                 <small>
-                  {p.questions} {t.questions}
+                  {p.questions} {t.questions} <Badge badge={p.review} lang={lang} />
                 </small>
                 {p.current ? (
                   <span className="current">{t.studyingNow}</span>

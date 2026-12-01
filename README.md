@@ -1,5 +1,7 @@
 # Game Learning
 
+**English** · [العربية](README.ar.md)
+
 [![CI](https://github.com/Mohammed-Hashim18/LearnThroughGames/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohammed-Hashim18/LearnThroughGames/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Mohammed-Hashim18/LearnThroughGames?include_prereleases)](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -37,6 +39,7 @@
 | **Content**   | AI pipeline: book or notes → lessons, facts, questions, voice                        | ✅     |
 |               | Import Anki, Quizlet, CSV (no AI needed)                                             | 🧪     |
 |               | Example packs: Arabic (amazing animals), English (solar system, water cycle)         | ✅     |
+|               | Teacher review page (keep / edit / remove) and "Checked by a teacher" badge          | 🧪     |
 | **App**       | Windows installer, auto-update, Arabic / English switch                              | ✅     |
 |               | Questions drawn inside the game (full screen, controller, Arabic text)               | 🧪     |
 |               | Players, templates, parent PIN, progress report, weekly summary, phone as answer pad | 🧪     |
