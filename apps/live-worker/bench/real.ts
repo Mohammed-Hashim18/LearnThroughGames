@@ -1,7 +1,7 @@
 /** Runs the Worker's logic in Node against the real Gemini API: token → one Live session opens. */
 import { readFileSync } from 'node:fs';
 import { GeminiLiveLink } from '@game-learning/live';
-import { handle, type KvLike } from '../src/index.ts';
+import { DailyLimits, handle, type LimitsNamespace } from '../src/index.ts';
 
 const env = Object.fromEntries(
   readFileSync(new URL('../../../.env', import.meta.url), 'utf8')
@@ -10,17 +10,24 @@ const env = Object.fromEntries(
     .filter((m): m is RegExpExecArray => m !== null)
     .map((m) => [m[1], m[2]]),
 );
-const store = new Map<string, string>();
-const kv: KvLike = {
-  get: async (k) => store.get(k) ?? null,
-  put: async (k, v) => void store.set(k, v),
-};
+const store = new Map<string, unknown>();
+const day = new DailyLimits({
+  storage: {
+    get: async <T>(k: string) => store.get(k) as T | undefined,
+    put: async (k, v) => void store.set(k, v),
+    deleteAll: async () => store.clear(),
+    setAlarm: async () => {},
+    getAlarm: async () => null,
+  },
+});
+const limits: LimitsNamespace = { idFromName: (n) => n, get: () => day };
 const res = await handle(
   new Request('https://w/token', {
     method: 'POST',
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ install: 'bench-install-1', model: 'gemini-3.1-flash-live-preview' }),
   }),
-  { GEMINI_API_KEY: env.GEMINI_API_KEY1 ?? '', LIMITS: kv },
+  { GEMINI_API_KEY: env.GEMINI_API_KEY1 ?? '', DAY_LIMITS: limits },
 );
 const body = (await res.json()) as { token?: string; model?: string };
 console.log('worker:', res.status, { ...body, token: body.token?.slice(0, 16) });

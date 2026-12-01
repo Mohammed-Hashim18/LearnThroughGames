@@ -1,7 +1,6 @@
 /**
- * A live conversation with a voice model. Two kinds exist: Gemini Live (one audio stream both
- * ways, see gemini-live.ts) and a chain (speech-to-text, a text model, local voices, see
- * chain.ts). The conductor talks to either through this interface.
+ * A live conversation with a voice model (Gemini Live: one audio stream both ways, see
+ * gemini-live.ts). The conductor talks to it through this interface.
  */
 
 /** The model asks the app to do something (answer, hint, lesson done…). */
@@ -24,8 +23,6 @@ export interface LinkEvents {
   onReady?(): void;
   /** Reply audio: 16-bit little-endian mono PCM, base64. */
   onAudio?(pcm16Base64: string, sampleRate: number): void;
-  /** A chain link has no voice of its own: it asks the app to speak this text. */
-  onSpeak?(text: string): void;
   /** Words the player said (pieces arrive while they talk). */
   onInputText?(text: string): void;
   /** Words the companion says (pieces). */

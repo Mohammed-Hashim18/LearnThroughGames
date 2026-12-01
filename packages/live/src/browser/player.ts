@@ -2,8 +2,7 @@ import { base64ToPcm16, pcm16ToFloat } from '../audio.ts';
 
 /**
  * Plays the companion's voice as it arrives (Gemini Live sends small PCM chunks), back to back
- * without gaps, and stops at once when the player talks over it. The chain engine has no voice
- * of its own: it speaks with the system voices (Windows) instead.
+ * without gaps, and stops at once when the player talks over it.
  */
 export class VoicePlayer {
   #context: AudioContext | undefined;
@@ -28,16 +27,6 @@ export class VoicePlayer {
     source.onended = () => this.#sources.delete(source);
   }
 
-  speak(text: string, language: string): void {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    const voice = speechSynthesis
-      .getVoices()
-      .find((v) => v.lang.toLowerCase().startsWith(language.toLowerCase().split('-')[0] ?? ''));
-    if (voice) utterance.voice = voice;
-    speechSynthesis.speak(utterance);
-  }
-
   /** The player talked over the companion: silence now. */
   stop(): void {
     for (const source of this.#sources) {
@@ -49,12 +38,11 @@ export class VoicePlayer {
     }
     this.#sources.clear();
     this.#nextAt = 0;
-    speechSynthesis.cancel();
   }
 
+  /** Voice is still playing (replies arrive faster than they play). */
   get speaking(): boolean {
-    const playing = this.#context !== undefined && this.#context.currentTime < this.#nextAt;
-    return playing || speechSynthesis.speaking;
+    return this.#context !== undefined && this.#context.currentTime < this.#nextAt;
   }
 
   close(): void {

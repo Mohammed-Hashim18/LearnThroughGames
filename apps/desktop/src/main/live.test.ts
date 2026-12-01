@@ -25,12 +25,10 @@ const GEMINI = 'AIzaFAKEFAKEFAKEFAKEFAKEFAKE12345';
 function service(values: Record<string, unknown>, fetchImpl?: typeof fetch) {
   const dir = mkdtempSync(join(tmpdir(), 'gl-live-'));
   const geminiKeys = new KeyStore(join(dir, 'g.bin'), safe, {});
-  const groqKeys = new KeyStore(join(dir, 'q.bin'), safe, {}, () => []);
   const calls: { url: string; body: unknown }[] = [];
   const live = new LiveService({
     settings: () => Settings.parse(values),
     geminiKeys,
-    groqKeys,
     installId: () => 'install-1234',
     log: () => {},
     fetch:
@@ -40,7 +38,7 @@ function service(values: Record<string, unknown>, fetchImpl?: typeof fetch) {
         return new Response(JSON.stringify({ name: 'auth_tokens/abc', token: 'auth_tokens/srv' }));
       }) as unknown as typeof fetch),
   });
-  return { live, geminiKeys, groqKeys, calls };
+  return { live, geminiKeys, calls };
 }
 
 describe('live voice settings', () => {
@@ -51,13 +49,13 @@ describe('live voice settings', () => {
     ).toBe(true);
   });
 
-  it('uses Gemini for the free minutes even when Groq is chosen', () => {
+  it('still reads settings saved with the old Groq engine', () => {
     const s = Settings.parse({
-      liveVoice: 'hosted',
+      liveVoice: 'own-key',
       liveVoiceAgreed: true,
       liveVoiceEngine: 'groq',
     });
-    expect(liveConfigOf(s).engine).toBe('gemini');
+    expect(liveConfigOf(s).enabled).toBe(true);
   });
 
   it('moves questions out of the game in "keep playing" mode', () => {
@@ -182,23 +180,6 @@ describe('LiveService', () => {
       service({ liveVoice: 'hosted', liveVoiceAgreed: true, liveVoiceServer: '' }).live.token(),
     ).rejects.toThrow('No free-minutes server');
   });
-
-  it('runs a Groq chain with the Groq key', async () => {
-    const replies = [{ choices: [{ message: { content: 'Hi!' } }] }];
-    const { live, groqKeys } = service(
-      { liveVoice: 'own-key', liveVoiceAgreed: true, liveVoiceEngine: 'groq' },
-      (async (url: string) => {
-        expect(url).toBe('https://api.groq.com/openai/v1/chat/completions');
-        return new Response(JSON.stringify(replies.shift()));
-      }) as unknown as typeof fetch,
-    );
-    expect(() => live.chainStart('sys', 'en')).toThrow('No Groq key');
-    groqKeys.save('gsk_FAKEFAKEFAKEFAKEFAKEFAKE');
-    const id = live.chainStart('sys', 'en');
-    expect(await live.chainStep(id, { kind: 'note', text: '[GAME] hi' })).toEqual({ say: 'Hi!' });
-    live.chainEnd(id);
-    await expect(live.chainStep(id, { kind: 'note', text: 'x' })).rejects.toThrow('ended');
-  });
 });
 
 describe('look_up', () => {
@@ -214,7 +195,6 @@ describe('look_up', () => {
     const live = new LiveService({
       settings: () => Settings.parse({ liveVoice: 'own-key', liveVoiceAgreed: true }),
       geminiKeys: new KeyStore(join(dir, 'g.bin'), safe, {}),
-      groqKeys: new KeyStore(join(dir, 'q.bin'), safe, {}, () => []),
       installId: () => 'install-1234',
       packDir: () => notesPack,
       log: () => {},

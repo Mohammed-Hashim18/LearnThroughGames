@@ -23,6 +23,29 @@ public class CompanionBrainTests
     }
 
     [Fact]
+    public void ShowsItsReactionBeforeTalkingWithTheVoice()
+    {
+        var brain = Brain();
+        brain.Answered(correct: true, timedOut: false, 10f);
+        brain.VoiceSpeaking(true, 10.1f);
+        brain.Tick(10.5f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Happy, brain.Mood);
+        brain.Tick(30f, questionOnScreen: false);
+        brain.Tick(30.1f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+    }
+
+    [Fact]
+    public void TheVoiceStoppingDoesNotCutAHintLine()
+    {
+        var brain = Brain();
+        brain.Hint(10f);
+        brain.VoiceSpeaking(false, 10.5f);
+        brain.Tick(11f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+    }
+
+    [Fact]
     public void StopsTalkingByItselfWhenTheStopNeverComes()
     {
         var brain = Brain();

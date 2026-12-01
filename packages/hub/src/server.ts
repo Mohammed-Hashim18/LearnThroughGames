@@ -223,6 +223,8 @@ export class Hub {
         );
         this.#dispatch(engine.gameConnected(hello.data));
         if (peer.settingsMenu) this.#sendSettings(socket);
+        // A game that (re)connects while the companion talks or listens shows it at once.
+        if (this.#voice) send(socket, this.#voice);
         socket.on('message', (data) => this.#onGameMessage(peer, data));
         socket.on('close', () => {
           this.#peers.delete(peer);
@@ -314,12 +316,16 @@ export class Hub {
     }
   }
 
+  /** The live voice talks or listens right now (the last companion.voice), for games that connect. */
+  #voice: Extract<ClientToHub, { type: 'companion.voice' }> | undefined;
+
   #onClientMessage(peer: Extract<Peer, { role: 'client' }>, raw: unknown) {
     const message = ClientToHub.safeParse(parse(raw));
     if (!message.success) return send(peer.socket, badMessage(message.error.message));
     const data = message.data;
     // Live voice: games show the companion talking while its voice plays on a screen.
     if (data.type === 'companion.voice') {
+      this.#voice = data.speaking || data.listening ? data : undefined;
       for (const other of this.#peers) if (other.role === 'game') send(other.socket, data);
       return;
     }

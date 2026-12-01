@@ -1,10 +1,4 @@
-import type {
-  ArabicDialect,
-  ChainInput,
-  ChainOutput,
-  MemoryData,
-  Snippet,
-} from '@game-learning/live';
+import type { ArabicDialect, MemoryData, Snippet } from '@game-learning/live';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -38,10 +32,6 @@ export interface OverlayBridge {
   request(what: 'question' | 'lesson', prompt?: string): void;
   /** Live voice: the companion talks, or the microphone is open for it (games show it). */
   companionVoice(voice: { speaking: boolean; listening: boolean }): void;
-  /** Live voice (chain engine): starts a conversation with this system prompt; returns its id. */
-  chainStart(systemInstruction: string, language: string): Promise<string>;
-  chainStep(id: string, input: ChainInput): Promise<ChainOutput>;
-  chainEnd(id: string): void;
 }
 
 /** Live voice settings for the overlay (liveVoice*, voiceHotkey). */
@@ -49,7 +39,6 @@ export interface LiveConfig {
   enabled: boolean;
   /** The pack's language (the wake word is heard in it). */
   language: string;
-  engine: 'gemini' | 'groq';
   /** "paused": the game pauses for questions; "keep-playing": it keeps running. */
   mode: 'paused' | 'keep-playing';
   /** Besides questions: right after it speaks / hotkey, also a wake word, or always. */
@@ -135,7 +124,4 @@ export const IPC = {
   saveLiveMemory: 'gl:live-memory:save',
   request: 'gl:request',
   companionVoice: 'gl:companion-voice',
-  chainStart: 'gl:live-chain-start',
-  chainStep: 'gl:live-chain-step',
-  chainEnd: 'gl:live-chain-end',
 } as const;

@@ -1,22 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import { type Env, handle, type KvLike } from './index.ts';
+import {
+  DailyLimits,
+  type Env,
+  handle,
+  type LimitsNamespace,
+  networkOf,
+  type StorageLike,
+} from './index.ts';
 
-class MemoryKv implements KvLike {
-  data = new Map<string, string>();
-  async get(key: string) {
-    return this.data.get(key) ?? null;
+class MemoryStorage implements StorageLike {
+  data = new Map<string, unknown>();
+  alarm: number | null = null;
+  async get<T>(key: string) {
+    return this.data.get(key) as T | undefined;
   }
-  async put(key: string, value: string) {
+  async put(key: string, value: unknown) {
     this.data.set(key, value);
+  }
+  async deleteAll() {
+    this.data.clear();
+  }
+  async setAlarm(at: number) {
+    this.alarm = at;
+  }
+  async getAlarm() {
+    return this.alarm;
+  }
+}
+
+/** Durable Objects as Cloudflare runs them: one object per name, one request at a time. */
+class MemoryNamespace implements LimitsNamespace {
+  readonly objects = new Map<string, { storage: MemoryStorage; object: DailyLimits }>();
+  #queue: Promise<unknown> = Promise.resolve();
+  idFromName(name: string) {
+    return name;
+  }
+  get(id: unknown) {
+    const name = String(id);
+    let entry = this.objects.get(name);
+    if (!entry) {
+      const storage = new MemoryStorage();
+      entry = { storage, object: new DailyLimits({ storage }) };
+      this.objects.set(name, entry);
+    }
+    const { object } = entry;
+    return {
+      fetch: (request: Request) => {
+        const run = this.#queue.then(() => object.fetch(request));
+        this.#queue = run.catch(() => undefined);
+        return run;
+      },
+    };
+  }
+  /** All counters of all days. */
+  get size() {
+    let n = 0;
+    for (const { storage } of this.objects.values()) n += storage.data.size;
+    return n;
   }
 }
 
 const NOW = Date.UTC(2026, 10, 28, 12);
 
 function setup(vars: Partial<Env> = {}, status = 200) {
-  const kv = new MemoryKv();
+  const kv = new MemoryNamespace();
   const minted: unknown[] = [];
-  const env: Env = { GEMINI_API_KEY: 'AIzaSECRETSECRETSECRET', LIMITS: kv, ...vars };
+  const env: Env = { GEMINI_API_KEY: 'AIzaSECRETSECRETSECRET', DAY_LIMITS: kv, ...vars };
   const fetch = (async (_url: string, init: RequestInit) => {
     minted.push(JSON.parse(String(init.body)));
     return status === 200
@@ -81,7 +130,7 @@ describe('live worker', () => {
     const { ask, kv } = setup({ SESSIONS_PER_INSTALL: '1' });
     await ask({ install: 'install-aaaa' });
     await ask({ install: 'install-aaaa' });
-    expect(kv.data.get('total:2026-11-28')).toBe('1');
+    expect(kv.objects.get('2026-11-28')?.storage.data.get('total')).toBe(1);
   });
 
   it('refuses bad requests', async () => {
@@ -146,8 +195,57 @@ describe('live worker', () => {
       );
     expect(await (await left()).json()).toEqual({ sessionsLeftToday: 20, perDay: 20 });
     await ask({ install: 'install-1234' });
-    const writes = kv.data.size;
+    const writes = kv.size;
     expect(await (await left()).json()).toEqual({ sessionsLeftToday: 19, perDay: 20 });
-    expect(kv.data.size).toBe(writes);
+    expect(kv.size).toBe(writes);
+  });
+
+  it('counts an IPv6 home network as one (its /64)', async () => {
+    expect(networkOf('1.2.3.4')).toBe('1.2.3.4');
+    expect(networkOf('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(networkOf('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    const { ask } = setup({ SESSIONS_PER_IP: '1' });
+    expect((await ask({ install: 'install-aaaa' }, '2001:db8:1:2::1')).status).toBe(200);
+    expect((await ask({ install: 'install-bbbb' }, '2001:db8:1:2::2')).status).toBe(429);
+  });
+
+  it('refuses other sites and requests that are not JSON, and counts only given tokens', async () => {
+    const { env, kv } = setup();
+    const post = (headers: Record<string, string>) =>
+      handle(
+        new Request('https://live.example/token', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ install: 'install-1234' }),
+        }),
+        env,
+        { now: () => NOW },
+      );
+    expect(
+      (await post({ origin: 'https://evil.example', 'content-type': 'application/json' })).status,
+    ).toBe(403);
+    expect((await post({ 'content-type': 'text/plain' })).status).toBe(415);
+    expect(kv.size).toBe(0);
+    const failing = setup({}, 500);
+    expect((await failing.ask({ install: 'install-1234' })).status).toBe(502);
+    // Taken, then given back when Google failed.
+    expect(failing.kv.objects.get('2026-11-28')?.storage.data.get('total')).toBe(0);
+  });
+
+  it('keeps the limits when many ask at the same moment', async () => {
+    const { ask } = setup({ SESSIONS_PER_INSTALL: '3' });
+    const replies = await Promise.all(
+      Array.from({ length: 30 }, () => ask({ install: 'install-burst' })),
+    );
+    expect(replies.filter((r) => r.status === 200)).toHaveLength(3);
+  });
+
+  it('forgets a day two days later', async () => {
+    const { ask, kv } = setup();
+    await ask({ install: 'install-1234' });
+    const day = kv.objects.get('2026-11-28');
+    expect(day?.storage.alarm).not.toBeNull();
+    await day?.object.alarm();
+    expect(day?.storage.data.size).toBe(0);
   });
 });

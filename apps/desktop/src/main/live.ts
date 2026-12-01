@@ -4,14 +4,11 @@ import { dirname } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import type { Settings } from '@game-learning/hub';
 import {
-  ChainBrain,
-  type ChainInput,
   type MemoryData,
   packSnippetsOf,
   parseMemory,
   type Snippet,
   searchSnippets,
-  toolDeclarations,
   wakePhrases,
 } from '@game-learning/live';
 import { mintLiveToken } from '@game-learning/live/token';
@@ -21,14 +18,13 @@ import { type KeyStore, redact } from './make-pack/key-store.ts';
 /**
  * Live voice in the main process: the keys live here and never reach the overlay. For Gemini
  * Live it mints a short-lived token per session (own key) or asks our server for one (hosted
- * free minutes). For the chain engine it runs the Groq calls (docs/VOICE-LIVE.md).
+ * free minutes) (docs/VOICE-LIVE.md).
  */
 
 export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfig {
   return {
     language: packLanguage,
     enabled: settings.liveVoice !== 'off' && settings.liveVoiceAgreed,
-    engine: settings.liveVoice === 'hosted' ? 'gemini' : settings.liveVoiceEngine,
     mode: settings.liveVoiceMode,
     listen: settings.liveVoiceListen,
     wakeWords: wakePhrases(settings.liveVoiceWakeWords),
@@ -95,7 +91,6 @@ export async function packSnippets(packDir: string): Promise<Snippet[]> {
 export interface LiveDeps {
   settings(): Settings;
   geminiKeys: KeyStore;
-  groqKeys: KeyStore;
   installId(): string;
   /** The pack being studied (for look_up). */
   packDir?(): string | undefined;
@@ -105,10 +100,11 @@ export interface LiveDeps {
 
 /** A spare token may wait this long before its session starts. */
 const SPARE_SECONDS = 5 * 60;
+/** Requests to the free-minutes server give up after this long (no endless "Connecting…"). */
+const SERVER_TIMEOUT_MS = 10_000;
 
 export class LiveService {
   readonly #d: LiveDeps;
-  readonly #chains = new Map<string, ChainBrain>();
   /** One token minted ahead (own key only), so a session opens about a second sooner. */
   #spare: { token: LiveTokenReply; startBy: number; key: string } | undefined;
   #filling: Promise<void> | undefined;
@@ -136,7 +132,7 @@ export class LiveService {
     if (
       spare &&
       spare.key === key &&
-      spare.token.model === model &&
+      spare.token.model === model.replace(/^models\//, '') &&
       spare.startBy - Date.now() > 15_000
     ) {
       this.prewarm();
@@ -159,7 +155,7 @@ export class LiveService {
     } catch {
       return;
     }
-    if (settings.liveVoice !== 'own-key' || settings.liveVoiceEngine !== 'gemini') return;
+    if (settings.liveVoice !== 'own-key') return;
     const { key } = this.#d.geminiKeys.get();
     if (!key) return;
     this.#filling = this.#mint(key, settings.liveVoiceModel, SPARE_SECONDS)
@@ -177,7 +173,10 @@ export class LiveService {
       const token = await mintLiveToken({
         apiKey: key,
         model,
-        ...(startWithinSeconds ? { startWithinSeconds } : {}),
+        // A spare may wait before its session starts: the session still gets its full length.
+        ...(startWithinSeconds
+          ? { startWithinSeconds, sessionMinutes: 15 + startWithinSeconds / 60 }
+          : {}),
         ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
       });
       return {
@@ -200,6 +199,7 @@ export class LiveService {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ install: this.#d.installId(), model }),
+      signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
     });
     const data = (await response.json().catch(() => ({}))) as {
       token?: string;
@@ -230,6 +230,7 @@ export class LiveService {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ install: this.#d.installId() }),
+        signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
       });
       const data = (await response.json()) as { sessionsLeftToday?: unknown; perDay?: unknown };
       if (!response.ok || typeof data.sessionsLeftToday !== 'number') return undefined;
@@ -240,49 +241,6 @@ export class LiveService {
     } catch {
       return undefined;
     }
-  }
-
-  /** Starts a chain (Groq) conversation. */
-  chainStart(systemInstruction: string, language: string): string {
-    const settings = this.#check();
-    const { key } = this.#d.groqKeys.get();
-    if (!key) throw new Error('No Groq key yet: add one in Settings → Live voice.');
-    const id = randomUUID();
-    // One conversation at a time is plenty; drop old ones.
-    if (this.#chains.size > 2) this.#chains.clear();
-    this.#chains.set(
-      id,
-      new ChainBrain({
-        apiKey: key,
-        model: settings.liveVoiceGroqModel,
-        systemInstruction,
-        tools: toolDeclarations({ memory: settings.liveVoiceMemory }),
-        language,
-        ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
-      }),
-    );
-    return id;
-  }
-
-  async chainStep(id: string, input: ChainInput) {
-    const brain = this.#chains.get(id);
-    if (!brain) throw new Error('This conversation has ended.');
-    try {
-      return await brain.step(input);
-    } catch (error) {
-      const { key } = this.#d.groqKeys.get();
-      let message = redact(error instanceof Error ? error.message : String(error), key);
-      // Groq retires models from time to time: say where to change it.
-      if (/Groq 40[04]/.test(message) && /model/i.test(message)) {
-        message +=
-          ' (change "Groq text model" in Settings → Live voice; see console.groq.com/docs/models)';
-      }
-      throw new Error(message);
-    }
-  }
-
-  chainEnd(id: string): void {
-    this.#chains.delete(id);
   }
 
   #snippets: { dir: string; list: Promise<Snippet[]> } | undefined;

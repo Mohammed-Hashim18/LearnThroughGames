@@ -1,5 +1,4 @@
 import {
-  ChainLink,
   CompanionMemory,
   GeminiLiveLink,
   LiveConductor,
@@ -42,6 +41,8 @@ const ANSWER_WINDOW_MS = 6_000;
 const MIC_IDLE_MS = 4_000;
 /** Loudness that counts as the player starting to talk ("always" mode, no session yet). */
 const SPEECH_LEVEL = 0.04;
+/** After the microphone failed to open (no device, permission), try again after this long. */
+const MIC_RETRY_MS = 10_000;
 /** Wake word: short bits of speech, cut at a short pause (a call is a few words). */
 const WAKE_VAD = { silenceMs: 700, minSpeechMs: 250, maxMs: 6_000 };
 
@@ -64,9 +65,6 @@ export function useLiveVoice(
     | 'saveLiveMemory'
     | 'request'
     | 'companionVoice'
-    | 'chainStart'
-    | 'chainStep'
-    | 'chainEnd'
   >,
   /** A game is connected and in play ("always" and wake-word modes listen only then). */
   playing: boolean,
@@ -91,17 +89,24 @@ export function useLiveVoice(
       return;
     }
     const player = new VoicePlayer();
-    let language = 'en';
     let lastPhase: LiveState['phase'] = 'off';
     let spokeAt = 0;
+    // Replies arrive faster than they play: the companion talks until its voice has played.
+    let wasTalking = false;
+    const talkingNow = () => lastPhase === 'talking' || player.speaking;
     // What the game was last told (talking, microphone open), sent only when it changes.
     let toldGame = '';
     let micOpenForLive = false;
+    let toldGameAt = 0;
     const tellGame = () => {
-      const voice = { speaking: lastPhase === 'talking', listening: micOpenForLive };
+      const voice = { speaking: talkingNow(), listening: micOpenForLive };
       const key = `${voice.speaking}/${voice.listening}`;
-      if (key === toldGame) return;
+      // Sent when it changes, and again every 20 s while it talks or listens: games treat a
+      // minute without news as quiet (a reconnected game hears it again too).
+      const now = Date.now();
+      if (key === toldGame && (key === 'false/false' || now - toldGameAt < 20_000)) return;
       toldGame = key;
+      toldGameAt = now;
       bridge.companionVoice(voice);
     };
     const keepPlaying = config.mode === 'keep-playing';
@@ -117,15 +122,7 @@ export function useLiveVoice(
     }
     const live = new LiveConductor({
       connect: async (prompt, events, resume): Promise<LiveLink> => {
-        language = prompt.language;
         const instruction = systemPrompt({ ...prompt, keepPlaying, dialect: config.dialect });
-        if (config.engine === 'groq') {
-          const id = await bridge.chainStart(instruction, prompt.language);
-          return new ChainLink(
-            { step: (input) => bridge.chainStep(id, input), end: () => bridge.chainEnd(id) },
-            events,
-          );
-        }
         const token = await bridge.liveToken();
         const left = token.sessionsLeftToday;
         if (left !== undefined) setView((v) => ({ ...v, left }));
@@ -154,12 +151,9 @@ export function useLiveVoice(
       language: config.language,
       media: {
         onAudio: (data, rate) => player.play(data, rate),
-        onSpeak: (text) => player.speak(text, language),
         onInterrupted: () => player.stop(),
       },
       onState: (state) => {
-        // The companion just finished talking: the player may answer now.
-        if (lastPhase === 'talking' && state.phase !== 'talking') spokeAt = Date.now();
         lastPhase = state.phase;
         // Games draw the companion talking while its voice plays.
         tellGame();
@@ -218,22 +212,19 @@ export function useLiveVoice(
         return;
       }
       hearing = true;
+      let matched = false;
       isCall(pcm)
-        .then((matched) => {
-          const full = pendingFull;
-          pendingFull = undefined;
-          if (matched) {
-            // Everything heard so far (the sentence may still be going on).
-            answerCall(full ?? wake.takeAll());
-          } else if (full) {
-            hearing = false;
-            check(full, false);
-            return;
-          }
+        .then((m) => {
+          matched = m;
         })
         .catch((error: unknown) => console.warn('live voice: wake word', error))
         .finally(() => {
-          if (!pendingFull) hearing = false;
+          hearing = false;
+          const full = pendingFull;
+          pendingFull = undefined;
+          // Everything heard so far (the sentence may still be going on).
+          if (matched) answerCall(full ?? wake.takeAll());
+          else if (full) check(full, false);
         });
     };
     const wake = new UtteranceDetector(
@@ -247,8 +238,11 @@ export function useLiveVoice(
     // closed after a quiet while. Each chunk goes to one place.
     let mic: Microphone | undefined;
     let opening = false;
+    // Turned off while the microphone was still opening: close it when it opens.
+    let disposed = false;
     let unwantedSince = 0;
     let micProblem = false;
+    let micProblemAt = 0;
     let route: 'live' | 'wake' | 'none' = 'none';
     const onChunk = (pcm: Int16Array) => {
       if (route === 'live') live.sendAudio(pcm16ToBase64(pcm));
@@ -256,6 +250,15 @@ export function useLiveVoice(
     };
     const tick = () => {
       const now = Date.now();
+      // The companion just finished talking (its voice played out): the player may answer now.
+      const talking = talkingNow();
+      if (wasTalking && !talking) spokeAt = now;
+      wasTalking = talking;
+      // A headset may have been plugged in (or permission given) since: try the microphone again.
+      if (micProblem && now - micProblemAt > MIC_RETRY_MS) {
+        micProblem = false;
+        setView((v) => ({ ...v, micProblem: false }));
+      }
       const sessionUp = live.state.phase === 'ready' || live.state.phase === 'talking';
       const tapped = now < tapUntil.current;
       // Paused: while a question or lesson is open, and just after the companion speaks.
@@ -266,32 +269,34 @@ export function useLiveVoice(
         : tapped || live.wantsMic();
       if (config.listen === 'always' && playingRef.current) wantLive = true;
       const wantWake = wakeMode && !wantLive && playingRef.current && !micProblem;
-      // The chain engine speaks with system voices, which echo cancelling cannot remove.
-      const muted = config.engine === 'groq' && player.speaking;
-      route = wantLive && !muted ? 'live' : wantWake ? 'wake' : 'none';
+      route = wantLive ? 'live' : wantWake ? 'wake' : 'none';
       const want = wantLive || wantWake;
       if (want && !mic && !opening && !micProblem) {
         opening = true;
         Microphone.open(onChunk).then(
           (opened) => {
             opening = false;
-            mic = opened;
+            if (disposed) opened.close();
+            else mic = opened;
           },
           (error: unknown) => {
             opening = false;
             micProblem = true;
+            micProblemAt = Date.now();
             console.warn('live voice: microphone', error);
             setView((v) => ({ ...v, micProblem: true }));
           },
         );
       }
       if (mic) {
-        // "Always": the player starts talking with no session open: open one.
+        // "Always": the player starts talking with no session open: open one. Not after a
+        // failure (no internet, free minutes used up): the next question tries again.
         if (
           config.listen === 'always' &&
           route === 'live' &&
           !sessionUp &&
           live.state.phase !== 'connecting' &&
+          live.state.phase !== 'error' &&
           mic.level > SPEECH_LEVEL
         ) {
           live.talk();
@@ -315,6 +320,7 @@ export function useLiveVoice(
     const timer = setInterval(tick, 100);
 
     return () => {
+      disposed = true;
       clearInterval(timer);
       if (toldGame !== 'false/false') bridge.companionVoice({ speaking: false, listening: false });
       unsubscribe();
@@ -329,7 +335,7 @@ export function useLiveVoice(
   // A game is being played (or live voice was just turned on): get a token ready.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when play starts
   useEffect(() => {
-    if (config.enabled && config.engine === 'gemini') bridge.livePrewarm();
+    if (config.enabled) bridge.livePrewarm();
   }, [config, bridge, playing]);
 
   /** The voice hotkey: talk now. */

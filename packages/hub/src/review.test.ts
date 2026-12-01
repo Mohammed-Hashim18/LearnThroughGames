@@ -56,6 +56,12 @@ describe('review files', () => {
     expect(findReviewFile(packDir, 'p')).toBeUndefined();
     writeReview(userReviewFile('p'), emptyReview('p'));
     expect(findReviewFile(packDir, 'p')).toBe(userReviewFile('p'));
+    // The app's own copy wins: a review.json inside a built-in pack must not hide it.
+    writeReview(join(packDir, 'review.json'), emptyReview('p'));
+    expect(findReviewFile(packDir, 'p')).toBe(userReviewFile('p'));
+  });
+
+  it('uses the review.json in the pack folder when the app has none', () => {
     writeReview(join(packDir, 'review.json'), emptyReview('p'));
     expect(findReviewFile(packDir, 'p')).toBe(join(packDir, 'review.json'));
   });
@@ -82,6 +88,24 @@ describe('a pack with a review', () => {
     expect(reviewed.questions[0]?.prompt).toBe('Edited by the teacher?');
     expect(reviewed.badge).toMatchObject({ state: 'checked', reviewer: 'Ms Huda' });
     expect(readFileSync(join(packDir, 'questions.json'), 'utf8')).toBe(before);
+    // The edited question's recording reads the old text.
+    expect([...reviewed.edited]).toEqual([reviewed.original[1]?.id]);
+  });
+
+  it('ignores a review that removes every question (the pack must still run)', async () => {
+    const pack = new Pack(packDir);
+    const manifest = await pack.manifest();
+    const questions = await pack.readQuestions();
+    let review = emptyReview(manifest.id);
+    for (const q of questions) {
+      review = recordDecision(review, questions, q.id, 'remove', new Date('2026-11-28T09:00:00Z'));
+    }
+    writeReview(join(packDir, 'review.json'), review);
+    const logs: string[] = [];
+    const reviewed = await readReviewedPack(packDir, (m) => logs.push(m));
+    expect(reviewed.questions).toHaveLength(questions.length);
+    expect(reviewed.edited.size).toBe(0);
+    expect(logs.some((m) => m.includes('removes every question'))).toBe(true);
   });
 
   it('the hub never has the removed question', async () => {

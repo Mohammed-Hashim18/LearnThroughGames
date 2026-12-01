@@ -68,7 +68,6 @@ const FIELD_GROUP: Record<string, string> = {
   voiceModel: 'voice',
   voiceHotkey: 'voice',
   liveVoice: 'live',
-  liveVoiceEngine: 'live',
   liveVoiceMode: 'live',
   liveVoiceListen: 'live',
   liveVoiceWakeWords: 'live',
@@ -80,7 +79,6 @@ const FIELD_GROUP: Record<string, string> = {
   liveVoiceDialect: 'live',
   liveVoiceDuck: 'live',
   liveVoiceModel: 'live',
-  liveVoiceGroqModel: 'live',
   liveVoiceServer: 'live',
 };
 
@@ -456,7 +454,7 @@ export function SettingsApp() {
 function LiveKeys(props: { lang: Lang }) {
   const text = TEXT[props.lang].live;
   const [sources, setSources] = useState<Record<LiveKeyKind, LiveKeySource>>();
-  const [typed, setTyped] = useState<Record<LiveKeyKind, string>>({ gemini: '', groq: '' });
+  const [typed, setTyped] = useState<Record<LiveKeyKind, string>>({ gemini: '' });
   const [problem, setProblem] = useState<LiveKeyKind | undefined>();
   useEffect(() => {
     void api.liveKeys().then(setSources);
@@ -474,7 +472,7 @@ function LiveKeys(props: { lang: Lang }) {
     <div className="live-keys">
       <h3>{text.keys}</h3>
       <p className="note">{text.keysNote}</p>
-      {(['gemini', 'groq'] as const).map((kind) => (
+      {(['gemini'] as const).map((kind) => (
         <div className="field" key={kind}>
           <label className="label" htmlFor={`key-${kind}`}>
             {text[kind]} <small>· {sourceText(sources?.[kind])}</small>

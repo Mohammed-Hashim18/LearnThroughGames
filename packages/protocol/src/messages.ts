@@ -409,6 +409,13 @@ export const StateMessage = z.object({
   /** Today's answers toward the daily goal, when there is one. */
   today: z.object({ answered: z.number(), goal: z.number() }).optional(),
   pack: z.object({ id: z.string(), title: z.string(), questions: z.number() }).optional(),
+  /**
+   * The question and lesson open right now (none: both fields left out). A screen that keeps
+   * one open (a voice companion) closes it when it is no longer here (dismissed, timed out).
+   */
+  open: z
+    .object({ challengeId: z.string().optional(), lessonId: z.string().optional() })
+    .optional(),
 });
 
 // ─── Unions per direction ─────────────────────────────────────────────────────

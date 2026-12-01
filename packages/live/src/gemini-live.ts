@@ -109,6 +109,7 @@ export class GeminiLiveLink implements LiveLink {
   readonly #events: LinkEvents;
   #ready = false;
   #closed = false;
+  #inbox: Promise<void> = Promise.resolve();
   readonly #queue: string[] = [];
   readonly #audioQueue: string[] = [];
   #setupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -133,7 +134,11 @@ export class GeminiLiveLink implements LiveLink {
       options.openSocket ?? ((url: string) => new WebSocket(url) as unknown as SocketLike);
     this.#socket = open(liveUrl(options.auth, options.host));
     this.#socket.onopen = () => this.#socket.send(JSON.stringify(setupMessage(options)));
-    this.#socket.onmessage = (event) => void this.#onMessage(event.data);
+    // Binary frames are decoded asynchronously: handle messages one after another, in order
+    // (a small "turn complete" must not overtake a big audio chunk).
+    this.#socket.onmessage = (event) => {
+      this.#inbox = this.#inbox.then(() => this.#onMessage(event.data)).catch(() => {});
+    };
     this.#socket.onerror = () => this.#finish('connection error', true);
     this.#socket.onclose = (event) =>
       this.#finish(event.reason || `closed (${event.code})`, event.code !== 1000);

@@ -29,6 +29,8 @@ const MIC_IDLE_MS = 4_000;
 export interface DemoLiveView extends LiveState {
   micOn: boolean;
   micProblem: boolean;
+  /** The companion's voice is still playing (replies arrive faster than they play). */
+  speaking: boolean;
   /** Free sessions left today for this browser, once the server said. */
   left?: number;
 }
@@ -103,6 +105,7 @@ export function useDemoLive(
     said: '',
     micOn: false,
     micProblem: false,
+    speaking: false,
   });
   const conductor = useRef<LiveConductor | undefined>(undefined);
   const tapUntil = useRef(0);
@@ -151,7 +154,6 @@ export function useDemoLive(
       language: pack.language,
       media: {
         onAudio: (data, rate) => player.play(data, rate),
-        onSpeak: (text) => player.speak(text, pack.language),
         onInterrupted: () => player.stop(),
       },
       onState: (state) => {
@@ -171,6 +173,8 @@ export function useDemoLive(
 
     let mic: Microphone | undefined;
     let opening = false;
+    // Turned off while the microphone was still opening (permission prompt): close it then.
+    let disposed = false;
     let micProblem = false;
     let unwantedSince = 0;
     let route = false;
@@ -186,7 +190,8 @@ export function useDemoLive(
         Microphone.open(onChunk).then(
           (opened) => {
             opening = false;
-            mic = opened;
+            if (disposed) opened.close();
+            else mic = opened;
           },
           (error: unknown) => {
             opening = false;
@@ -205,11 +210,15 @@ export function useDemoLive(
         }
       }
       const micOn = Boolean(mic) && want;
-      setView((v) => (v.micOn === micOn ? v : { ...v, micOn }));
+      const speaking = player.speaking;
+      setView((v) =>
+        v.micOn === micOn && v.speaking === speaking ? v : { ...v, micOn, speaking },
+      );
     };
     const timer = setInterval(tick, 100);
 
     return () => {
+      disposed = true;
       clearInterval(timer);
       unsubscribe();
       live.dispose();

@@ -110,7 +110,8 @@ export class CompanionMemory {
 
   /** Answered right: no longer a mistake to bring up. */
   right(question: string): void {
-    const mistakes = this.#data.mistakes.filter((m) => !sameText(m.question, question));
+    const q = clean(question, 300);
+    const mistakes = this.#data.mistakes.filter((m) => !sameText(m.question, q));
     if (mistakes.length !== this.#data.mistakes.length) this.#save({ ...this.#data, mistakes });
   }
 

@@ -16,6 +16,7 @@ import {
 } from '@game-learning/content/bundle';
 import {
   activeProfile,
+  CONSENT_KEYS,
   checkPin,
   clearPin,
   createHub,
@@ -50,7 +51,6 @@ import {
   weeklyHtml,
   weeklySummary,
 } from '@game-learning/hub';
-import type { ChainInput } from '@game-learning/live';
 import { messages } from '@game-learning/locales';
 import {
   type Answer,
@@ -75,7 +75,7 @@ import {
 } from 'electron';
 import QRCode from 'qrcode';
 import WebSocket from 'ws';
-import { IPC, type VoiceConfig } from '../shared/bridge.ts';
+import { IPC, type LiveConfig, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 import {
@@ -89,6 +89,7 @@ import {
 import { KeyStore } from './make-pack/key-store.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
+import { relaunchArgs } from './relaunch.ts';
 import { setUpReview } from './review/window.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
@@ -660,6 +661,8 @@ const gameSettingsMenu: SettingsMenu = {
         SettingsSchema.shape as Record<string, { safeParse(v: unknown): { success: boolean } }>
       )[key];
       if (!field?.safeParse(value).success || key === 'games') return false;
+      // Live voice is turned on only in the settings window, after its agreement screen.
+      if ((CONSENT_KEYS as readonly string[]).includes(key)) return false;
       saveSetting(key, value, [], hasOwnSettings(currentGame) ? currentGame : undefined);
     }
     log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
@@ -682,10 +685,14 @@ let applySettings = (reason: string, quiet = false) => restart(reason, quiet);
 /** Restarts the app; `quiet`: come back without opening the main window (e.g. mid-game). */
 function restart(reason: string, quiet = false) {
   log(`${reason}; restarting`);
-  const args = process.argv.slice(1).filter((a) => a !== '--background');
-  app.relaunch({ args: quiet ? [...args, '--background'] : args });
+  // app.exit skips will-quit: save the progress first (the last answers, the play time).
+  flushBeforeRestart();
+  app.relaunch({ args: relaunchArgs(process.argv, quiet) });
   app.exit(0);
 }
+
+/** Saves the running hub's progress (set once the hub runs). */
+let flushBeforeRestart = () => {};
 
 let settingsWindow: BrowserWindow | undefined;
 let phones: PhoneGateway | undefined;
@@ -779,15 +786,11 @@ function registerSettingsHandlers() {
     hasPin: hasPin(),
     language: settingsLanguage,
   }));
-  const liveKeyStore = (kind: unknown) => (kind === 'groq' ? groqKeys : geminiKeys);
-  ipcMain.handle(SETTINGS_IPC.liveKeys, () => ({
-    gemini: geminiKeys.source(),
-    groq: groqKeys.source(),
-  }));
-  handleGuarded(SETTINGS_IPC.saveLiveKey, (_e, kind: unknown, key: unknown) =>
-    liveKeyStore(kind).save(String(key)),
+  ipcMain.handle(SETTINGS_IPC.liveKeys, () => ({ gemini: geminiKeys.source() }));
+  handleGuarded(SETTINGS_IPC.saveLiveKey, (_e, _kind: unknown, key: unknown) =>
+    geminiKeys.save(String(key)),
   );
-  handleGuarded(SETTINGS_IPC.clearLiveKey, (_e, kind: unknown) => liveKeyStore(kind).clear());
+  handleGuarded(SETTINGS_IPC.clearLiveKey, () => geminiKeys.clear());
   ipcMain.handle(SETTINGS_IPC.liveSessionsLeft, () => live.sessionsLeft());
   handleGuarded(SETTINGS_IPC.forgetLiveMemory, () => {
     writeMemory(memoryFile(), undefined);
@@ -1202,17 +1205,21 @@ function limitMicrophone(overlay: BrowserWindow) {
 /** The pack in use (the companion looks things up in it). */
 let studiedPackDir: string | undefined;
 const geminiKeys = new KeyStore(join(configDir(), 'gemini-key.bin'), safeStorage);
-const groqKeys = new KeyStore(join(configDir(), 'groq-key.bin'), safeStorage, process.env, (env) =>
-  env.GROQ_API_KEY ? [env.GROQ_API_KEY] : [],
-);
 /** What the companion remembers about the player, per profile. */
 const memoryFile = () => join(profileDir(), 'companion-memory.json');
 /** Sends the live settings to the overlay again (it starts live voice over). */
 let reloadLive = () => {};
+/** The live settings the overlay has (any new ones start live voice over, so only real changes). */
+let sentLiveConfig = '';
+function sendLiveConfig(overlay: BrowserWindow, config: LiveConfig, force = false) {
+  const text = JSON.stringify(config);
+  if (!force && text === sentLiveConfig) return;
+  sentLiveConfig = text;
+  overlay.webContents.send(IPC.liveConfig, config);
+}
 const live = new LiveService({
   settings: () => currentSettings(),
   geminiKeys,
-  groqKeys,
   installId: () => installId(join(configDir(), 'install-id.txt')),
   packDir: () => studiedPackDir,
   log,
@@ -1241,25 +1248,23 @@ function setUpLiveIpc(overlay: BrowserWindow) {
     fromOverlay(event);
     return currentSettings().liveVoiceMemory ? readMemory(memoryFile()) : readMemory('');
   });
+  // ipcMain.on has no reply to carry an error: log it instead of crashing the main process
+  // (a locked memory file, a message from another window).
   ipcMain.on(IPC.saveLiveMemory, (event, data: unknown) => {
-    fromOverlay(event);
-    if (currentSettings().liveVoiceMemory) writeMemory(memoryFile(), data);
+    try {
+      fromOverlay(event);
+      if (currentSettings().liveVoiceMemory) writeMemory(memoryFile(), data);
+    } catch (error) {
+      log(`live voice: memory not saved: ${String(error)}`);
+    }
   });
   ipcMain.on(IPC.livePrewarm, (event) => {
-    fromOverlay(event);
-    live.prewarm();
-  });
-  ipcMain.handle(IPC.chainStart, (event, systemInstruction: string, language: string) => {
-    fromOverlay(event);
-    return live.chainStart(String(systemInstruction).slice(0, 20_000), String(language));
-  });
-  ipcMain.handle(IPC.chainStep, (event, id: string, input: ChainInput) => {
-    fromOverlay(event);
-    return live.chainStep(String(id), input);
-  });
-  ipcMain.on(IPC.chainEnd, (event, id: string) => {
-    fromOverlay(event);
-    live.chainEnd(String(id));
+    try {
+      fromOverlay(event);
+      live.prewarm();
+    } catch (error) {
+      log(`live voice: ${String(error)}`);
+    }
   });
 }
 
@@ -1291,6 +1296,13 @@ app.whenReady().then(async () => {
     running = await startHub({ ...hubOptions, packDir: bundledPack() });
   }
   studiedPackDir = running.packDir;
+  flushBeforeRestart = () => {
+    try {
+      running.flushProgress();
+    } catch (error) {
+      log(`progress not saved before the restart: ${String(error)}`);
+    }
+  };
   openReport = () =>
     void showReport(running).catch((error) => {
       log(`report failed: ${String(error)}`);
@@ -1384,13 +1396,10 @@ app.whenReady().then(async () => {
   });
   overlay.webContents.once('did-finish-load', () => {
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(settings));
-    overlay.webContents.send(IPC.liveConfig, liveConfigOf(settings, running.manifest.language));
+    sendLiveConfig(overlay, liveConfigOf(settings, running.manifest.language), true);
     reloadLive = () => {
       if (overlay.isDestroyed()) return;
-      overlay.webContents.send(
-        IPC.liveConfig,
-        liveConfigOf(currentSettings(), running.manifest.language),
-      );
+      sendLiveConfig(overlay, liveConfigOf(currentSettings(), running.manifest.language), true);
     };
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
@@ -1420,7 +1429,8 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.display, displayOf(next));
     voiceSettings = next;
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(next));
-    overlay.webContents.send(IPC.liveConfig, liveConfigOf(next, running.manifest.language));
+    // Only a change to live voice itself restarts it (not the focus lesson or the game's sound).
+    sendLiveConfig(overlay, liveConfigOf(next, running.manifest.language));
     updateVoiceHotkey(overlay);
     createTray(running.manifest.title, next.preset, uiLanguage);
     if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };

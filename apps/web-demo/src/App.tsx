@@ -233,12 +233,14 @@ export function App() {
   }, [card, game]);
 
   const live = useDemoLive(session, pack, liveOn && playing);
-  // Hands-free with live voice: the answer card closes by itself once the companion has said it.
+  // Hands-free with live voice: the answer card closes by itself once the companion has said it
+  // (its voice played out). With no session (off, an error) the player closes it.
   useEffect(() => {
-    if (!liveOn || card?.kind !== 'feedback' || live.view.phase === 'talking') return;
+    if (!liveOn || card?.kind !== 'feedback') return;
+    if (live.view.phase !== 'ready' || live.view.speaking) return;
     const timer = setTimeout(closeCard, 4_000);
     return () => clearTimeout(timer);
-  }, [liveOn, card, live.view.phase, closeCard]);
+  }, [liveOn, card, live.view.phase, live.view.speaking, closeCard]);
   const agreeLive = () => {
     try {
       localStorage.setItem(LIVE_AGREED_KEY, '1');

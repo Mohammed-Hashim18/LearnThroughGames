@@ -48,6 +48,8 @@ internal sealed class CompanionBrain
     private bool _greetPending;
     /// <summary>Until then it reacts to an answer or a reward (facts wait).</summary>
     private float _reactingUntil = float.NegativeInfinity;
+    /// <summary>The Talking mood now showing was started by the live voice.</summary>
+    private bool _voiceTalking;
     /// <summary>Live voice: its voice is playing (since when).</summary>
     private bool _voice;
     private float _voiceSince;
@@ -143,8 +145,25 @@ internal sealed class CompanionBrain
     {
         _voice = speaking;
         _voiceSince = now;
-        if (speaking) SetMood(CompanionMood.Talking, now, now + 1f);
-        else if (Mood == CompanionMood.Talking) _moodUntil = now;
+        if (speaking) TalkWithVoice(now);
+        // Only the talking the voice started stops with it (not a hint or lesson line).
+        else if (_voiceTalking && Mood == CompanionMood.Talking) _moodUntil = now;
+        if (!speaking) _voiceTalking = false;
+    }
+
+    /// <summary>
+    /// The mouth moves with the voice, but a reaction (happy, sad, thinking, cheering) shows first.
+    /// </summary>
+    private void TalkWithVoice(float now)
+    {
+        if (Mood == CompanionMood.Talking)
+        {
+            _moodUntil = Math.Max(_moodUntil, now + 1f);
+            return;
+        }
+        if (Mood != CompanionMood.Idle || now < _reactingUntil) return;
+        SetMood(CompanionMood.Talking, now, now + 1f);
+        _voiceTalking = true;
     }
 
     public void BreakStarted(float now) => Say(CompanionMood.Talking, CompanionLines.Pick("breakStart", Language, _random), now, LineSeconds);
@@ -182,11 +201,7 @@ internal sealed class CompanionBrain
         if (Mood == CompanionMood.Thinking && !questionOnScreen && now - MoodSince > CardGraceSeconds) _moodUntil = now;
         if (Line != null && now >= _lineUntil) Line = null;
         if (_voice && now - _voiceSince > VoiceMaxSeconds) _voice = false;
-        if (_voice)
-        {
-            if (Mood != CompanionMood.Talking) SetMood(CompanionMood.Talking, now, now + 1f);
-            else _moodUntil = Math.Max(_moodUntil, now + 1f);
-        }
+        if (_voice) TalkWithVoice(now);
         if (Mood != CompanionMood.Idle && now >= _moodUntil) SetMood(CompanionMood.Idle, now, now);
     }
 

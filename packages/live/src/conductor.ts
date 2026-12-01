@@ -59,7 +59,7 @@ export interface ConductorOptions {
   /** The pack's language, until a question or lesson says otherwise (default English). */
   language?: string;
   /** Audio, voice and captions for the screen. */
-  media?: Pick<LinkEvents, 'onAudio' | 'onSpeak' | 'onInterrupted'>;
+  media?: Pick<LinkEvents, 'onAudio' | 'onInterrupted'>;
   onState?(state: LiveState): void;
   log?(message: string): void;
   timers?: Timers;
@@ -162,6 +162,16 @@ export class LiveConductor {
   #lastLesson: LessonMessage | undefined;
   /** The player asked for a lesson (teach_me): teach it even when bench lessons are off. */
   #lessonAsked = false;
+  /** When "teach me" asked the hub for a lesson (it may say no: a question is open). */
+  #lessonAskedAt = 0;
+  /** The note that opened the question or lesson now open (sent again to a fresh session). */
+  #openNote: string | undefined;
+  /** Waiting for the game to ask an old mistake again (retry_mistake). */
+  #retryTimer: unknown;
+  /** When the player's words last came in. */
+  #heardAt = Number.NEGATIVE_INFINITY;
+  /** A question that opened while the player was talking, not asked out loud yet. */
+  #notAskedYet: string | undefined;
   /** Questions the model was already reminded to submit (once each). */
   readonly #reminded = new Set<string>();
   #idleTimer: unknown;
@@ -268,6 +278,20 @@ export class LiveConductor {
         };
         // Takes effect with the next session (prompts cannot change mid-session).
         this.#prompt = next;
+        // The question or lesson was closed without an answer ("Later", or nobody answered):
+        // stop waiting for it (the microphone, the quiet-close and quiz requests depend on it).
+        if (message.open) {
+          const open = message.open;
+          if (
+            this.#question &&
+            !this.#grading &&
+            open.challengeId !== this.#question.challenge.id
+          ) {
+            this.#o.log?.('live: the question was closed');
+            this.#question = undefined;
+          }
+          if (this.#lesson && open.lessonId !== this.#lesson.id) this.#lesson = undefined;
+        }
         return;
       }
       case 'challenge':
@@ -317,6 +341,7 @@ export class LiveConductor {
     this.#clearHinting();
     if (this.#idleTimer !== undefined) this.#t.clearTimeout(this.#idleTimer);
     if (this.#reactTimer !== undefined) this.#t.clearTimeout(this.#reactTimer);
+    if (this.#retryTimer !== undefined) this.#t.clearTimeout(this.#retryTimer);
     this.#link?.close();
     this.#link = undefined;
   }
@@ -324,6 +349,10 @@ export class LiveConductor {
   // ─── Game events ────────────────────────────────────────────────────────────
 
   #onChallenge(challenge: ChallengeMessage) {
+    // The player was talking when it opened: those words were for what came before.
+    this.#notAskedYet = this.#t.now() - this.#heardAt < 3_000 ? challenge.id : undefined;
+    if (this.#retryTimer !== undefined) this.#t.clearTimeout(this.#retryTimer);
+    this.#retryTimer = undefined;
     this.#lesson = undefined;
     this.#question = { challenge, removed: [] };
     this.#prompt = { ...this.#prompt, language: challenge.language };
@@ -355,7 +384,8 @@ export class LiveConductor {
     if (challenge.hints) lines.push(`Hints left: ${challenge.hints}.`);
     if (challenge.timeLimitSeconds)
       lines.push(`Time limit: ${challenge.timeLimitSeconds} seconds, so be quick.`);
-    this.#say(lines.join('\n'), true);
+    this.#openNote = lines.join('\n');
+    this.#say(this.#openNote, true);
   }
 
   #onFeedback(feedback: FeedbackMessage) {
@@ -428,19 +458,18 @@ export class LiveConductor {
   #onLesson(lesson: LessonMessage) {
     this.#prompt = { ...this.#prompt, language: lesson.language };
     this.#lastLesson = lesson;
-    const asked = this.#lessonAsked;
+    // "Teach me" counts for the lesson that comes soon after it, not one hours later.
+    const asked = this.#lessonAsked && this.#t.now() - this.#lessonAskedAt < 60_000;
     this.#lessonAsked = false;
     if (!this.#o.teachLessons && !asked) return;
     this.#question = undefined;
     this.#lesson = lesson;
-    this.#say(
-      [
-        `[GAME] The player is resting${reasonNote(lesson.reason)}. Teach this short lesson out loud in your own words, like a friend: about three or four short spoken sentences (around 20 seconds), only the key ideas. Then ask if they have a question. Answer their questions briefly. When they say they are ready or have no questions, call lesson_done.`,
-        `Lesson: ${lesson.title}`,
-        lesson.body.slice(0, 4000),
-      ].join('\n'),
-      true,
-    );
+    this.#openNote = [
+      `[GAME] The player is resting${reasonNote(lesson.reason)}. Teach this short lesson out loud in your own words, like a friend: about three or four short spoken sentences (around 20 seconds), only the key ideas. Then ask if they have a question. Answer their questions briefly. When they say they are ready or have no questions, call lesson_done.`,
+      `Lesson: ${lesson.title}`,
+      lesson.body.slice(0, 4000),
+    ].join('\n');
+    this.#say(this.#openNote, true);
   }
 
   // ─── Model events ───────────────────────────────────────────────────────────
@@ -516,6 +545,7 @@ ${lesson.body.slice(0, 4000)}`,
         return;
       }
       this.#lessonAsked = true;
+      this.#lessonAskedAt = this.#t.now();
       this.#o.request('lesson');
       this.#reply({
         id: call.id,
@@ -626,6 +656,15 @@ ${lesson.body.slice(0, 4000)}`,
       this.#reply(fail(call, 'No question is open right now.'));
       return;
     }
+    if (this.#notAskedYet === question.challenge.id) {
+      this.#reply(
+        fail(
+          call,
+          'A new question just opened; the player was answering the last one. Ask the new question first.',
+        ),
+      );
+      return;
+    }
     const parsed = toolAnswer(call.args, question.challenge.view, question.removed);
     if (!parsed.ok) {
       this.#reply(fail(call, parsed.problem));
@@ -639,6 +678,8 @@ ${lesson.body.slice(0, 4000)}`,
     const timer = this.#t.setTimeout(() => {
       if (this.#grading?.callId !== call.id) return;
       this.#grading = undefined;
+      // If the player then uses the buttons, the companion reacts to that answer.
+      this.#answeredByVoice.delete(challengeId);
       this.#reply(fail(call, 'The game did not answer. Ask the player to use the buttons.'));
     }, this.#o.feedbackTimeoutMs ?? 5000);
     this.#grading = { callId: call.id, challengeId, timer };
@@ -723,6 +764,17 @@ ${lesson.body.slice(0, 4000)}`,
     const chosen = matching ?? mistakes[0];
     if (!chosen) return;
     this.#o.request('question', chosen.question);
+    // The game asks nothing when the question is not in this pack (another pack, or edited):
+    // then forget that mistake and say so, instead of waiting for nothing.
+    if (this.#retryTimer !== undefined) this.#t.clearTimeout(this.#retryTimer);
+    this.#retryTimer = this.#t.setTimeout(() => {
+      this.#retryTimer = undefined;
+      if (this.#question) return;
+      this.#o.memory?.right(chosen.question);
+      this.#say(
+        '[GAME] That old question is not in the pack being studied now, so it cannot be asked again. Say so in one short sentence and offer a new question (quiz_me).',
+      );
+    }, 4_000);
     this.#reply({
       id: call.id,
       name: call.name,
@@ -766,12 +818,8 @@ ${lesson.body.slice(0, 4000)}`,
         if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking' });
         this.#o.media?.onAudio?.(data, rate);
       },
-      onSpeak: (text) => {
-        this.#replied();
-        this.#setState({ phase: 'talking', said: text });
-        this.#o.media?.onSpeak?.(text);
-      },
       onInputText: (text) => {
+        this.#heardAt = this.#t.now();
         this.#touch();
         this.#heardSinceTurn += text;
         this.#watchForStall();
@@ -794,6 +842,7 @@ ${lesson.body.slice(0, 4000)}`,
         this.#setState({ phase: 'ready' });
       },
       onTurnComplete: () => {
+        this.#notAskedYet = undefined;
         this.#lastTurnAt = this.#t.now();
         this.#freshTurn = true;
         this.#touch();
@@ -829,15 +878,26 @@ ${lesson.body.slice(0, 4000)}`,
           this.#o.log?.(`live: session ended: ${reason}`);
         }
         this.#setState(error ? { phase: 'error', error: reason } : { phase: 'off' });
+        // Ended on its own (the service's time limit) while a question or lesson is open: go on
+        // at once, so the player's answer is still heard (the resume handle keeps the talk).
+        if (!error && !neverReady && !this.#disposed && this.busy) {
+          this.#o.log?.(`live: session ended (${reason}) with a question open, reconnecting`);
+          this.#ensureLink(true);
+        }
       },
     };
     let link: LiveLink | undefined;
+    const resume = this.#freshResume();
+    // A fresh session knows nothing: tell it again about the question or lesson still open.
+    if (!resume && this.busy && this.#openNote && !this.#pending.includes(this.#openNote)) {
+      this.#pending.unshift(this.#openNote);
+    }
     Promise.resolve()
       .then(() =>
         this.#o.connect(
           { ...this.#prompt, memory: this.#o.memory?.promptLines() ?? [] },
           events,
-          this.#freshResume(),
+          resume,
         ),
       )
       .then(
@@ -927,7 +987,11 @@ ${lesson.body.slice(0, 4000)}`,
   }
 
   #clearGrading() {
-    if (this.#grading) this.#t.clearTimeout(this.#grading.timer);
+    if (this.#grading) {
+      this.#t.clearTimeout(this.#grading.timer);
+      // The session ended before the grade came: react to it like a button answer.
+      this.#answeredByVoice.delete(this.#grading.challengeId);
+    }
     this.#grading = undefined;
   }
 

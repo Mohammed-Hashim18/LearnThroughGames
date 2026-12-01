@@ -697,6 +697,20 @@ describe('LiveConductor retry mistakes', () => {
     expect(link.results.at(-1)).toMatchObject({ id: 'b', response: { ok: true } });
   });
 
+  it('forgets a mistake the game cannot ask again (not in this pack) and says so', async () => {
+    const memory = new CompanionMemory();
+    memory.mistake('A question from another pack?', 'Yes');
+    const { conductor, links, timers } = setup({ memory, request: () => {} });
+    conductor.hub(challenge());
+    await flush();
+    conductor.hub(feedback(true));
+    const link = links[0] as FakeLink;
+    link.events.onToolCall?.({ id: 'a', name: 'retry_mistake', args: {} });
+    timers.advance(4_000);
+    expect(memory.data.mistakes).toHaveLength(0);
+    expect(link.texts.at(-1)).toContain('not in the pack');
+  });
+
   it('says so when there is nothing to retry', async () => {
     const { conductor, links } = setup({ memory: new CompanionMemory(), request: () => {} });
     conductor.hub(challenge());
@@ -832,5 +846,78 @@ describe('LiveConductor resumption', () => {
     (links[1] as FakeLink).events.onClose?.('bad handle', true);
     await flush();
     expect(resumes.at(-1)).toBeUndefined();
+  });
+});
+
+describe('LiveConductor: closed questions and dropped sessions', () => {
+  const state = (open?: { challengeId?: string; lessonId?: string }): HubToClient => ({
+    type: 'state',
+    games: [],
+    xp: 0,
+    streak: 0,
+    ...(open ? { open } : {}),
+  });
+
+  it('stops waiting for a question the hub closed ("Later", or nobody answered)', async () => {
+    const { conductor } = setup();
+    conductor.hub(challenge());
+    await flush();
+    expect(conductor.busy).toBe(true);
+    conductor.hub(state({ challengeId: 'q1' }));
+    expect(conductor.busy).toBe(true);
+    // An older hub sends no "open": nothing changes.
+    conductor.hub(state());
+    expect(conductor.busy).toBe(true);
+    conductor.hub(state({}));
+    expect(conductor.busy).toBe(false);
+  });
+
+  it('reconnects at once when the session ends on its own with a question open', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    links[0]?.events.onReady?.();
+    links[0]?.close(); // the service's time limit (a clean close)
+    await flush();
+    expect(links).toHaveLength(2);
+  });
+
+  it('tells a fresh session about the question still open', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    links[0]?.events.onReady?.();
+    links[0]?.close();
+    await flush();
+    expect(links[1]?.texts.some((t) => t.includes('Which organ pumps blood?'))).toBe(true);
+  });
+
+  it('does not reconnect after a quiet close with nothing open', async () => {
+    const { conductor, links } = setup();
+    conductor.hub(challenge());
+    await flush();
+    links[0]?.events.onReady?.();
+    conductor.hub(feedback(true));
+    links[0]?.close();
+    await flush();
+    expect(links).toHaveLength(1);
+  });
+
+  it('does not grade words said for the last question against a new one', async () => {
+    const { conductor, links, answers, timers } = setup();
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0] as FakeLink;
+    link.events.onReady?.();
+    link.events.onInputText?.('the second');
+    timers.advance(1_000);
+    conductor.hub(feedback(false));
+    conductor.hub(challenge({ id: 'q2' }));
+    link.events.onToolCall?.({ id: 'a', name: 'submit_answer', args: { choice: 2 } });
+    expect(answers).toHaveLength(0);
+    // Once it has asked the new question, answers count.
+    link.events.onTurnComplete?.();
+    link.events.onToolCall?.({ id: 'b', name: 'submit_answer', args: { choice: 2 } });
+    expect(answers.map(([id]) => id)).toEqual(['q2']);
   });
 });

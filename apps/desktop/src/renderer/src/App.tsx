@@ -207,7 +207,14 @@ export function App() {
   const live = useLiveVoice(liveConfig, bridge, playing);
   // Live voice cannot be reached (no internet, the service is down, the free minutes are used
   // up): answers by voice still work, heard on this PC, until a session works again.
-  const liveDown = liveConfig.enabled && live.view.phase === 'error';
+  // Stays on while it tries again ("Connecting…"), so an answer being spoken is not cut off.
+  const [liveDown, setLiveDown] = useState(false);
+  const livePhase = live.view.phase;
+  useEffect(() => {
+    if (!liveConfig.enabled) setLiveDown(false);
+    else if (livePhase === 'error') setLiveDown(true);
+    else if (livePhase === 'ready' || livePhase === 'talking') setLiveDown(false);
+  }, [liveConfig.enabled, livePhase]);
   const answerVoice = useMemo(
     () => (liveDown && !voiceConfig.enabled ? { ...voiceConfig, enabled: true } : voiceConfig),
     [liveDown, voiceConfig],
@@ -486,7 +493,6 @@ function VoiceBadge(props: { state: VoiceState }) {
 
 const LIVE_OFF: LiveConfig = {
   enabled: false,
-  engine: 'gemini',
   mode: 'paused',
   language: 'en',
   listen: 'when-asked',

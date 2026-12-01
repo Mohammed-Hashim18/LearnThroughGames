@@ -78,12 +78,12 @@ Answer by speaking, in Arabic or English. Turn on **Answer by voice** in Setting
 
 What you can say:
 
-| Question           | English                                                                                    | Arabic                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Question           | English                                                                                    | Arabic                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | Multiple choice    | The choice itself ("Jupiter", "I think it's Jupiter"), or "two", "number 2", "second", "B" | الاختيار نفسه ("المشتري")، أو "الثاني"، "الخيار الثاني"، "رقم اثنين"، "اثنين"، "ب" |
 | True or false      | true, yes, right, correct / false, no, wrong, not true                                     | صح، صحيح، نعم، أجل / خطأ، غلط، لا، غير صحيح                                        |
 | Typed answer       | The answer ("The answer is Mars" sends "Mars"); it is graded like typed text               | الإجابة ("الجواب هو المريخ" تُرسل "المريخ")                                         |
-| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                     |
+| Ordering, matching | Not by voice yet: use the number keys or click                                             | ليس بالصوت بعد                                                                    |
 
 With number choices ("4", "8"), a bare number means the value ("eight" picks "8"); "number two" or "the second one" means the position.
 
@@ -105,7 +105,6 @@ Turn it on in **Settings → Live voice**:
    - **When it asks, or with the hotkey** (the default).
    - **Also when I call it:** say **"hey buddy"** or **«يا رفيق»** any time during play, like "hey Siri", for example "hey buddy, why do planets go round the Sun?". The wake word is heard **on this PC only** by a small speech model (about 40 MB, downloaded once). Nothing goes online until it hears the wake word. You can set your own wake words.
    - **Always:** everything you say during play goes to the companion. This is online the whole time and uses more of the free minutes. Use it with headphones, or the game's sound will reach the microphone.
-4. **Service:** **Gemini Live** is the fastest. **Groq** uses open models and the Windows voices; it is slower and needs a free Groq key.
 
 **Things to say** (start with "hey buddy" / «يا رفيق» when no question is open):
 

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Live voice companion: talks with the player in real time (Gemini Live, or a Groq chain), grounded in the pack; no Node APIs, runs in the overlay, the main process and a Cloudflare Worker",
+  "description": "Live voice companion: talks with the player in real time (Gemini Live), grounded in the pack; no Node APIs, runs in the overlay, the main process and a Cloudflare Worker",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

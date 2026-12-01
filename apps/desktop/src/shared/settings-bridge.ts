@@ -66,7 +66,7 @@ export interface SettingsBridge {
   liveSessionsLeft(): Promise<{ left: number; perDay: number } | undefined>;
 }
 
-export type LiveKeyKind = 'gemini' | 'groq';
+export type LiveKeyKind = 'gemini';
 export type LiveKeySource = 'saved' | 'session' | 'env' | 'none';
 
 export const SETTINGS_IPC = {

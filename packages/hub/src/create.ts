@@ -60,7 +60,8 @@ export async function createHub(options: CreateHubOptions) {
   const lessons = await pack.readLessons();
   const store = new FileProgressStore(progressFile(manifest.id));
   // `hub` is created below; questions are only asked after it has started.
-  const audioUrl = (id: string) => hub.audioUrl(id);
+  // An edited question's recording reads the old text: none for it.
+  const audioUrl = (id: string) => (reviewed.edited.has(id) ? undefined : hub.audioUrl(id));
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
     questions,

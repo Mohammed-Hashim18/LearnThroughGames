@@ -72,10 +72,6 @@ const bridge: OverlayBridge & {
   saveLiveMemory: (data) => ipcRenderer.send(IPC.saveLiveMemory, data),
   request: (what, prompt) => ipcRenderer.send(IPC.request, what, prompt),
   companionVoice: (voice) => ipcRenderer.send(IPC.companionVoice, voice),
-  chainStart: (systemInstruction, language) =>
-    ipcRenderer.invoke(IPC.chainStart, systemInstruction, language),
-  chainStep: (id, input) => ipcRenderer.invoke(IPC.chainStep, id, input),
-  chainEnd: (id) => ipcRenderer.send(IPC.chainEnd, id),
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),

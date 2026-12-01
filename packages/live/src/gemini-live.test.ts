@@ -12,6 +12,9 @@ import { systemPrompt } from './prompt.ts';
 import { mintLiveToken } from './token.ts';
 import { answerText, toolAnswer } from './tools.ts';
 
+// biome-ignore lint/suspicious/noExplicitAny: the tests read deep into the sent JSON
+type Loose = any;
+
 class FakeSocket implements SocketLike {
   readyState = 0;
   sent: unknown[] = [];
@@ -68,7 +71,7 @@ describe('GeminiLiveLink', () => {
       model: 'gemini-x-live',
       systemInstruction: 'hi',
       tools: [{ name: 't', description: 'd' }],
-    }).setup as Record<string, any>;
+    }).setup as Record<string, Loose>;
     expect(setup.model).toBe('models/gemini-x-live');
     expect(setup.generationConfig.responseModalities).toEqual(['AUDIO']);
     expect(setup.tools[0].functionDeclarations[0].name).toBe('t');
@@ -249,7 +252,7 @@ describe('audio', () => {
 
 describe('mintLiveToken', () => {
   it('asks for a one-use token locked to the model', async () => {
-    let body: any;
+    let body: Loose;
     let key = '';
     const token = await mintLiveToken({
       apiKey: 'KEY',

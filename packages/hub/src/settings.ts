@@ -85,18 +85,12 @@ export const Settings = z.object({
   /**
    * Live voice: talk with the companion like a voice chat. It asks the question out loud, you
    * answer in your own words, it replies in about a second and can teach lessons. Needs the
-   * internet: your voice and the question go to Google (Gemini Live) or Groq
-   * (docs/VOICE-LIVE.md). "own-key": your own free key; "hosted": our server's free minutes.
+   * internet: your voice and the question go to Google (Gemini Live) (docs/VOICE-LIVE.md). "own-key": your own free key; "hosted": our server's free minutes.
    * Off by default; turning it on asks for agreement first (a parent's, for a child).
    */
   liveVoice: z.enum(['off', 'own-key', 'hosted']).default('off'),
   /** Set when the player (or a parent) agreed to what live voice sends; asked again when off. */
   liveVoiceAgreed: z.boolean().default(false),
-  /**
-   * Which service: "gemini" (Gemini Live, one voice stream both ways, fastest) or "groq" (fast
-   * speech-to-text and a fast open model on Groq, with the Windows voices; own key only).
-   */
-  liveVoiceEngine: z.enum(['gemini', 'groq']).default('gemini'),
   /**
    * "paused": the game shows the question and pauses; the microphone is open until it is
    * answered. "keep-playing": the game keeps running; the companion asks out loud and you press
@@ -141,8 +135,6 @@ export const Settings = z.object({
   liveVoiceDuck: z.number().int().min(0).max(100).default(30),
   /** Gemini Live model (docs/VOICE-LIVE.md has the speed test). */
   liveVoiceModel: z.string().min(1).max(80).default('gemini-3.8-live'),
-  /** Groq text model for the "groq" engine. */
-  liveVoiceGroqModel: z.string().min(1).max(80).default('llama-3.3-70b-versatile'),
   /** The free-minutes server for "hosted" (a Cloudflare Worker, see apps/live-worker). */
   liveVoiceServer: z
     .string()
@@ -446,13 +438,22 @@ export function gameSettings(
 }
 
 /** The values of a template: built-in, or the player's own (see templates.ts). */
+/**
+ * Settings only the player (or a parent) may change in the settings window, after the live
+ * voice agreement screen: never from a shared template or a game's menu.
+ */
+export const CONSENT_KEYS = ['liveVoice', 'liveVoiceAgreed', 'liveVoiceServer'] as const;
+
 function templateSettings(
   name: string,
   log: (message: string) => void,
 ): Partial<Settings> | undefined {
   if (name in PRESETS) return PRESETS[name as PresetName];
   const own = readOwnTemplate(name);
-  return own ? validSettings(own.settings, log, `template ${name}`) : undefined;
+  if (!own) return undefined;
+  const values: Record<string, unknown> = { ...own.settings };
+  for (const key of CONSENT_KEYS) delete values[key];
+  return validSettings(values, log, `template ${name}`);
 }
 
 /** JSON Schema of the settings, for generated forms (the app's settings window). */

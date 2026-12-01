@@ -39,6 +39,7 @@ export {
 } from './review.ts';
 export { Hub, type HubOptions, type SettingsMenu } from './server.ts';
 export {
+  CONSENT_KEYS,
   DEFAULT_SETTINGS,
   loadSettings,
   PRESET_NAMES,
