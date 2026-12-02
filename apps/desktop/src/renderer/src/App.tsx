@@ -536,8 +536,9 @@ function LiveCaption(props: {
     tone = ' problem';
   } else if (live.phase === 'connecting') {
     text = t(language, 'liveConnecting');
-  } else if (live.phase === 'talking' && live.said) {
-    text = live.said.length > 140 ? `…${live.said.slice(-140)}` : live.said;
+  } else if (live.phase === 'talking') {
+    // What the companion says is heard, not written out (the caption covered the game).
+    text = '';
   } else if (live.micOn) {
     text = live.heard ? `“${live.heard.slice(-100)}”` : t(language, 'liveListening');
     tone = ' listening';

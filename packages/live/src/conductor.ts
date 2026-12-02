@@ -179,6 +179,11 @@ export class LiveConductor {
   #linkReady = false;
   /** Notes sent to a link that is not set up yet (sent again if it fails before that). */
   #unconfirmed: string[] = [];
+  /**
+   * The player closed the question ("Later"): the companion's voice is cut and whatever it was
+   * still saying is dropped, until the game or the player starts something new.
+   */
+  #hushed = false;
   /** A failed setup was already tried again once (until a session works). */
   #retried = false;
   /** The last conversation's resume handle (the next session goes on with it). */
@@ -289,6 +294,9 @@ export class LiveConductor {
           ) {
             this.#o.log?.('live: the question was closed');
             this.#question = undefined;
+            this.#hush(
+              '[GAME] The player chose "Later" and closed the question. Stop talking about it and stay quiet until the next game note or until the player talks to you.',
+            );
           }
           if (this.#lesson && open.lessonId !== this.#lesson.id) this.#lesson = undefined;
         }
@@ -789,6 +797,8 @@ ${lesson.body.slice(0, 4000)}`,
 
   #say(raw: string, open = false) {
     this.#touch();
+    // Something new from the game: the companion may speak again.
+    this.#hushed = false;
     // Every game note repeats the language: one misheard word once made the companion carry on
     // in Spanish.
     const text = this.#inLanguage(raw);
@@ -800,6 +810,15 @@ ${lesson.body.slice(0, 4000)}`,
     if (!open && !this.#connecting) return;
     this.#pending.push(text);
     this.#ensureLink(open);
+  }
+
+  /** Cuts the companion's voice now and keeps it quiet (see #hushed); the model is told why. */
+  #hush(note: string) {
+    this.#o.media?.onInterrupted?.();
+    this.#freshTurn = true;
+    this.#setState({ phase: 'ready', said: '' });
+    if (this.#link) this.#link.sendText(this.#inLanguage(note));
+    this.#hushed = true;
   }
 
   /** A game note with the language repeated at its end. */
@@ -827,10 +846,13 @@ ${lesson.body.slice(0, 4000)}`,
       },
       onAudio: (data, rate) => {
         this.#replied();
+        if (this.#hushed) return;
         if (this.#state.phase !== 'talking') this.#setState({ phase: 'talking' });
         this.#o.media?.onAudio?.(data, rate);
       },
       onInputText: (text) => {
+        // The player talks to it again: it may answer out loud.
+        this.#hushed = false;
         this.#heardAt = this.#t.now();
         this.#touch();
         this.#heardSinceTurn += text;
@@ -839,6 +861,7 @@ ${lesson.body.slice(0, 4000)}`,
         this.#setState({ heard: heard.slice(-200) });
       },
       onOutputText: (text) => {
+        if (this.#hushed) return;
         // The words can arrive before the first audio: a new turn starts a new caption.
         const said = this.#freshTurn ? text : this.#state.said + text;
         this.#freshTurn = false;
