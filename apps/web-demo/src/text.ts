@@ -9,6 +9,8 @@ const DEMO = {
   en: {
     title: 'Learn Through Games',
     subtitle: 'Web demo',
+    judgeBadge: 'Judge access',
+    judgeBad: 'That judge code was not recognised.',
     tagline:
       'Play a little platformer. At natural moments a short question from study material appears, and right answers help you play.',
     moments: [
@@ -56,6 +58,9 @@ const DEMO = {
       modeOwnSub: 'Copy a prompt into the AI chat you already use, then paste its answer here.',
       modeKey: 'A Gemini key',
       modeKeySub: 'This page asks Gemini for you, with your free key.',
+      modeJudge: 'Judge access',
+      modeJudgeSub: 'The real AI makes your pack. No key needed.',
+      judgeOn: 'Judge access is on: the pack is made with the project’s AI.',
       copyPrompt: 'Copy the prompt',
       copied: 'Copied! Paste it into ChatGPT, Gemini, Claude… and wait for the whole answer.',
       copyFailed: 'Copying did not work here: select the prompt below and copy it.',
@@ -137,6 +142,8 @@ const DEMO = {
   ar: {
     title: 'تعلّم وأنت تلعب',
     subtitle: 'نسخة تجريبية على الويب',
+    judgeBadge: 'وصول التحكيم',
+    judgeBad: 'لم نتعرّف على رمز التحكيم هذا.',
     tagline:
       'العب لعبة منصّات صغيرة. في لحظات طبيعية يظهر سؤال قصير من مادة دراسية، والإجابة الصحيحة تساعدك في اللعب.',
     moments: [
@@ -184,6 +191,9 @@ const DEMO = {
       modeOwnSub: 'انسخ طلبًا جاهزًا إلى المحادثة التي تستخدمها، ثم الصق جوابها هنا.',
       modeKey: 'مفتاح Gemini',
       modeKeySub: 'تسأل هذه الصفحة Gemini عنك بمفتاحك المجاني.',
+      modeJudge: 'وصول لجنة التحكيم',
+      modeJudgeSub: 'الذكاء الاصطناعي الحقيقي يصنع حزمتك. بلا مفتاح.',
+      judgeOn: 'وصول لجنة التحكيم مفعّل: تُصنع الحزمة بذكاء المشروع الاصطناعي.',
       copyPrompt: 'انسخ الطلب',
       copied: 'تم النسخ! الصقه في ChatGPT أو Gemini أو Claude… وانتظر الجواب كاملًا.',
       copyFailed: 'لم ينجح النسخ هنا: حدّد الطلب في الأسفل وانسخه.',

@@ -23,7 +23,13 @@ SESSIONS_PER_IP = "60"
 SESSIONS_TOTAL = "300"
 # Longest session in minutes (each token opens one session).
 SESSION_MINUTES = "10"
+JUDGE_SESSIONS = "200"
+JUDGE_GENERATE = "300"
 # Web pages that may ask from the browser (the web demo on GitHub Pages; localhost always may).
 ALLOWED_ORIGINS = "https://mohammed-hashim18.github.io"
 
 # The Gemini key is a secret, never in this file:  npx wrangler@4 secret put GEMINI_API_KEY
+
+# Judge access (hackathon): comma list of codes, a secret too:  npx wrangler@4 secret put JUDGE_CODES
+# A code gets JUDGE_SESSIONS voice sessions a day and JUDGE_GENERATE pack-making calls a day.
+# Judges open the web demo as  https://mohammed-hashim18.github.io/LearnThroughGames/play/?judge=CODE

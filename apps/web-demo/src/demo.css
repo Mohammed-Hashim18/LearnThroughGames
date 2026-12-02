@@ -1111,3 +1111,23 @@ kbd {
 .live-consent li + li {
   margin-top: 0.4em;
 }
+
+/* Judge access (a code from the judge's link) */
+.judge-badge {
+  margin-inline-start: 0.5em;
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  font-size: 0.75em;
+  font-weight: 700;
+  background: #f5c542;
+  color: #1b1b1b;
+}
+.judge-bad {
+  margin: 0.5em auto;
+  padding: 0.4em 0.8em;
+  max-width: 40em;
+  border-radius: 8px;
+  background: #5a1f1f;
+  color: #fff;
+  text-align: center;
+}

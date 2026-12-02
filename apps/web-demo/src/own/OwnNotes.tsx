@@ -16,6 +16,8 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { judgeCode } from '../judge.ts';
+import { LIVE_SERVER } from '../live/server.ts';
 import type { RawPack } from '../packs.ts';
 import { demoText, isRtl } from '../text.ts';
 import { packFromOwnAnswer } from './from-answer.ts';
@@ -61,7 +63,9 @@ export function OwnNotesPanel(props: {
   const [result, setResult] = useState<GenerateResult | undefined>();
   const abort = useRef<AbortController | undefined>(undefined);
   // "Your own AI" (the default): no key, the visitor's own AI chat writes the pack.
-  const [mode, setMode] = useState<'own-ai' | 'key'>('own-ai');
+  // Judges (a code from their link) get the real AI straight away.
+  const judge = judgeCode();
+  const [mode, setMode] = useState<'own-ai' | 'key'>(judge ? 'key' : 'own-ai');
   const [copied, setCopied] = useState<'yes' | 'failed' | undefined>();
   const [answer, setAnswer] = useState('');
   const read = useMemo(
@@ -101,6 +105,7 @@ export function OwnNotesPanel(props: {
         notes,
         lang: notesLang,
         apiKey,
+        ...(judge ? { judge, proxy: LIVE_SERVER } : {}),
         signal: controller.signal,
         onProgress: ({ step, state, count }: Progress) =>
           setSteps((s) => ({ ...s, [step]: { state, ...(count === undefined ? {} : { count }) } })),
@@ -222,9 +227,11 @@ export function OwnNotesPanel(props: {
                 ) : (
                   <KeyRound size="1em" aria-hidden className="icon" />
                 )}{' '}
-                {m === 'own-ai' ? text.modeOwn : text.modeKey}
+                {m === 'own-ai' ? text.modeOwn : judge ? text.modeJudge : text.modeKey}
               </b>
-              <small>{m === 'own-ai' ? text.modeOwnSub : text.modeKeySub}</small>
+              <small>
+                {m === 'own-ai' ? text.modeOwnSub : judge ? text.modeJudgeSub : text.modeKeySub}
+              </small>
             </span>
           </label>
         ))}
@@ -352,7 +359,14 @@ export function OwnNotesPanel(props: {
         </div>
       )}
 
-      {mode === 'key' && (
+      {mode === 'key' && judge && (
+        <p className="own-privacy" data-testid="own-judge">
+          <Lock size="1em" aria-hidden className="icon" />
+          <span>{text.judgeOn}</span>
+        </p>
+      )}
+
+      {mode === 'key' && !judge && (
         <label className="own-field">
           <span className="own-label">
             <KeyRound size="1em" aria-hidden className="icon" /> {text.key}
@@ -373,7 +387,7 @@ export function OwnNotesPanel(props: {
         </label>
       )}
 
-      {mode === 'key' && (
+      {mode === 'key' && !judge && (
         <p className="own-privacy">
           <Lock size="1em" aria-hidden className="icon" />
           <span>

@@ -249,3 +249,75 @@ describe('live worker', () => {
     expect(day?.storage.data.size).toBe(0);
   });
 });
+
+describe('judge codes', () => {
+  const vars = { JUDGE_CODES: 'judge-alpha-123, judge-beta-456', JUDGE_SESSIONS: '3' };
+  const post = (env: Env, path: string, body: unknown, fetch?: typeof globalThis.fetch) =>
+    handle(
+      new Request(`https://live.example${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4' },
+        body: JSON.stringify(body),
+      }),
+      env,
+      { now: () => NOW, ...(fetch ? { fetch } : {}) },
+    );
+
+  it('checks a code', async () => {
+    const { env } = setup(vars);
+    expect((await post(env, '/judge', { judge: 'judge-beta-456' })).status).toBe(200);
+    expect((await post(env, '/judge', { judge: 'judge-beta-45' })).status).toBe(403);
+    expect((await post(env, '/judge', {})).status).toBe(403);
+  });
+
+  it('gives a judge their own sessions, apart from the public limits', async () => {
+    const { ask } = setup({ ...vars, SESSIONS_PER_INSTALL: '1' });
+    expect((await ask({ install: 'install-1234' })).status).toBe(200);
+    expect((await ask({ install: 'install-1234' })).status).toBe(429);
+    for (let i = 0; i < 3; i++) {
+      expect((await ask({ install: 'install-1234', judge: 'judge-alpha-123' })).status).toBe(200);
+    }
+    expect((await ask({ install: 'install-1234', judge: 'judge-alpha-123' })).status).toBe(429);
+  });
+
+  it('makes packs for judges with the owner key, and hides the key', async () => {
+    const { env } = setup(vars);
+    const sent: { url: string; key: string | null }[] = [];
+    const google = (async (url: string, init: RequestInit) => {
+      sent.push({ url, key: new Headers(init.headers).get('x-goog-api-key') });
+      return new Response('{"candidates":[],"note":"AIzaSECRETSECRETSECRET"}', { status: 200 });
+    }) as unknown as typeof globalThis.fetch;
+    const request = { contents: [{ role: 'user', parts: [{ text: 'notes' }] }] };
+    const ok = await post(
+      env,
+      '/generate',
+      { judge: 'judge-alpha-123', model: 'gemini-3.5-flash', request },
+      google,
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).not.toContain('AIza');
+    expect(sent[0]?.url).toContain('gemini-3.5-flash:generateContent');
+    expect(sent[0]?.key).toBe('AIzaSECRETSECRETSECRET');
+    expect(
+      (
+        await post(
+          env,
+          '/generate',
+          { judge: 'nope-nope-nope', model: 'gemini-3.5-flash', request },
+          google,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await post(
+          env,
+          '/generate',
+          { judge: 'judge-alpha-123', model: 'gemini-9-ultra', request },
+          google,
+        )
+      ).status,
+    ).toBe(400);
+    expect(sent).toHaveLength(1);
+  });
+});
