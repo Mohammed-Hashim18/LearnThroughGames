@@ -140,6 +140,8 @@ export const Settings = z.object({
     .string()
     .max(200)
     .default('https://game-learning-live.mohammed-web.workers.dev'),
+  /** A hackathon judge's code: the free-minutes server then gives far more sessions. */
+  liveVoiceJudge: z.string().max(64).default(''),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**

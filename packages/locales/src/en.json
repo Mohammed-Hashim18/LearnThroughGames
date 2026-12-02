@@ -183,6 +183,7 @@
       "liveVoiceDuck": "Game sound while it listens or talks, in % (100 = unchanged; Hollow Knight)",
       "liveVoiceModel": "Gemini Live model",
       "liveVoiceServer": "Free-minutes server address (for \"our free minutes\")",
+      "liveVoiceJudge": "Judge code (hackathon judges: more free voice minutes)",
       "liveVoiceAgreed": "Agreed to what live voice sends",
       "liveVoiceListen": "When it listens (besides questions)",
       "liveVoiceWakeWords": "My own wake words, comma separated (empty: \"hey buddy\", \"يا رفيق\")",

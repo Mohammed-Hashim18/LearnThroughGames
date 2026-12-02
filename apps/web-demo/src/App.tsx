@@ -62,6 +62,8 @@ const OwnNotesPanel = lazy(() =>
   import('./own/OwnNotes.tsx').then((m) => ({ default: m.OwnNotesPanel })),
 );
 
+import { checkJudge, judgeCode, judgeFromUrl, saveJudgeCode } from './judge.ts';
+
 const noMessages = (_listener: (message: HubToClient) => void) => () => {};
 
 export function App() {
@@ -83,6 +85,22 @@ export function App() {
   const liveOnRef = useRef(liveOn);
   liveOnRef.current = liveOn;
   const text = demoText(lang);
+  // Judge access: a code from the judge's link (?judge=…) is kept in this browser once the
+  // Worker knows it.
+  const [judge, setJudge] = useState(() => Boolean(judgeCode()));
+  const [judgeBad, setJudgeBad] = useState(false);
+  useEffect(() => {
+    const code = judgeFromUrl();
+    if (!code) return;
+    saveJudgeCode(code);
+    setJudge(true);
+    void checkJudge(code).then((ok) => {
+      if (ok) return;
+      saveJudgeCode('');
+      setJudge(false);
+      setJudgeBad(true);
+    });
+  }, []);
   const rtl = isRtl(lang);
 
   useEffect(() => {
@@ -303,6 +321,11 @@ export function App() {
           <span className="brand-dot" aria-hidden />
           <span className="brand-title">{text.title}</span>
           <span className="brand-sub">{text.subtitle}</span>
+          {judge && (
+            <span className="judge-badge" data-testid="judge-badge">
+              {text.judgeBadge}
+            </span>
+          )}
         </div>
         <div className="topbar-pack">
           {pack ? (
@@ -332,6 +355,11 @@ export function App() {
           <CodeXml size="1.1em" aria-hidden /> <span>GitHub</span>
         </a>
       </header>
+      {judgeBad && (
+        <p className="judge-bad" role="alert">
+          {text.judgeBad}
+        </p>
+      )}
 
       <main className="stage-wrap">
         <div className="stage" data-screen={screen}>

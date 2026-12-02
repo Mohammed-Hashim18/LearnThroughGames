@@ -198,7 +198,11 @@ export class LiveService {
     const response = await doFetch(`${server}/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ install: this.#d.installId(), model }),
+      body: JSON.stringify({
+        install: this.#d.installId(),
+        model,
+        judge: settings.liveVoiceJudge.trim() || undefined,
+      }),
       signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
     });
     const data = (await response.json().catch(() => ({}))) as {
@@ -229,7 +233,10 @@ export class LiveService {
       const response = await (this.#d.fetch ?? fetch)(`${server}/left`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ install: this.#d.installId() }),
+        body: JSON.stringify({
+          install: this.#d.installId(),
+          judge: settings.liveVoiceJudge.trim() || undefined,
+        }),
         signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
       });
       const data = (await response.json()) as { sessionsLeftToday?: unknown; perDay?: unknown };

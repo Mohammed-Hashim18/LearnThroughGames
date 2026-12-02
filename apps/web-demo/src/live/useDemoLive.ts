@@ -12,12 +12,12 @@ import {
 } from '@game-learning/live';
 import { Microphone, VoicePlayer } from '@game-learning/live/browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { judgeCode } from '../judge.ts';
 import type { DemoPack } from '../packs.ts';
 import type { DemoSession } from '../session.ts';
+import { LIVE_SERVER } from './server.ts';
 
-/** The free-minutes server (apps/live-worker); it lets this site ask from the browser. */
-export const LIVE_SERVER: string =
-  import.meta.env.VITE_LIVE_SERVER ?? 'https://game-learning-live.mohammed-web.workers.dev';
+export { LIVE_SERVER };
 
 const INSTALL_KEY = 'game-learning:demo-install';
 const MEMORY_KEY = 'game-learning:demo-memory';
@@ -70,7 +70,7 @@ async function liveToken(): Promise<{ token: string; model: string; left?: numbe
   const response = await fetch(`${LIVE_SERVER.replace(/\/$/, '')}/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ install: installId() }),
+    body: JSON.stringify({ install: installId(), judge: judgeCode() || undefined }),
   });
   const body = (await response.json().catch(() => ({}))) as {
     token?: string;

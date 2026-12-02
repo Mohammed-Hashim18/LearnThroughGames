@@ -80,6 +80,7 @@ const FIELD_GROUP: Record<string, string> = {
   liveVoiceDuck: 'live',
   liveVoiceModel: 'live',
   liveVoiceServer: 'live',
+  liveVoiceJudge: 'live',
 };
 
 /** Set only through the agreement screen, never as a checkbox. */

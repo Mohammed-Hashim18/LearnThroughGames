@@ -33,6 +33,40 @@ export interface Env {
   SESSION_MINUTES?: string;
   /** Web pages allowed to ask from the browser (comma list of origins). */
   ALLOWED_ORIGINS?: string;
+  /**
+   * Judge codes (a secret, comma list): a valid code gets its own, much larger daily voice
+   * allowance and may make packs with the owner's key through /generate.
+   */
+  JUDGE_CODES?: string;
+  /** Voice sessions a day for each judge code. */
+  JUDGE_SESSIONS?: string;
+  /** Pack-making calls (/generate) a day for each judge code. */
+  JUDGE_GENERATE?: string;
+  /** Text models /generate may call (comma list). */
+  TEXT_MODELS?: string;
+}
+
+const DEFAULT_TEXT_MODELS = 'gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite';
+/** Notes plus prompt for one /generate call: plenty for a chapter, small enough to be cheap. */
+const MAX_GENERATE_BYTES = 300_000;
+
+/** Which judge code this is (its place in the list), or -1. Codes are at least 8 characters. */
+export function judgeIndex(env: Env, code: unknown): number {
+  if (typeof code !== 'string' || code.length < 8 || code.length > 64) return -1;
+  const codes = (env.JUDGE_CODES ?? '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter((c) => c.length >= 8);
+  // Compare every code fully, so the time taken does not tell how close a guess was.
+  let found = -1;
+  codes.forEach((c, i) => {
+    let diff = c.length ^ code.length;
+    for (let j = 0; j < Math.max(c.length, code.length); j++) {
+      diff |= (c.charCodeAt(j) || 0) ^ (code.charCodeAt(j) || 0);
+    }
+    if (diff === 0) found = i;
+  });
+  return found;
 }
 
 export interface Deps {
@@ -192,19 +226,26 @@ const USED_UP: Record<'total' | 'network' | 'install', string> = {
 async function answer(request: Request, env: Env, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === '/health') return json(200, { ok: true });
-  if (url.pathname !== '/token' && url.pathname !== '/left') {
+  if (!['/token', '/left', '/judge', '/generate'].includes(url.pathname)) {
     return json(404, { error: 'Not found.' });
   }
   if (request.method !== 'POST') return json(405, { error: 'Use POST.' });
   if (!env.GEMINI_API_KEY) return json(503, { error: 'The free minutes are not set up yet.' });
 
-  let body: { install?: unknown; model?: unknown };
+  let body: { install?: unknown; model?: unknown; judge?: unknown; request?: unknown };
   try {
     body = (await request.json()) as typeof body;
   } catch {
     return json(400, { error: 'Send JSON.' });
   }
-  const install = typeof body.install === 'string' ? body.install : '';
+  const judge = judgeIndex(env, body.judge);
+  if (url.pathname === '/judge') {
+    return judge >= 0 ? json(200, { ok: true }) : json(403, { error: 'Unknown judge code.' });
+  }
+  if (url.pathname === '/generate') return generate(env, deps, judge, body);
+  // A judge's sessions are counted on the code, not the browser or the network.
+  const install =
+    judge >= 0 ? `judge-code-${judge}` : typeof body.install === 'string' ? body.install : '';
   if (!/^[\w-]{8,64}$/.test(install)) return json(400, { error: 'Missing install id.' });
   const allowed = (env.ALLOWED_MODELS ?? 'gemini-3.8-live')
     .split(',')
@@ -221,18 +262,22 @@ async function answer(request: Request, env: Env, deps: Deps): Promise<Response>
       op,
       network: networkOf(request.headers.get('cf-connecting-ip') ?? 'unknown'),
       install,
-      limits: {
-        install: number(env.SESSIONS_PER_INSTALL, 20),
-        network: number(env.SESSIONS_PER_IP, 60),
-        total: number(env.SESSIONS_TOTAL, 2000),
-      },
+      limits:
+        judge >= 0
+          ? { install: number(env.JUDGE_SESSIONS, 200), network: 1e9, total: 1e9 }
+          : {
+              install: number(env.SESSIONS_PER_INSTALL, 20),
+              network: number(env.SESSIONS_PER_IP, 60),
+              total: number(env.SESSIONS_TOTAL, 2000),
+            },
     };
     const reply = await counters.fetch(
       new Request('https://limits/count', { method: 'POST', body: JSON.stringify(body) }),
     );
     return (await reply.json()) as CountReply;
   };
-  const perDay = number(env.SESSIONS_PER_INSTALL, 20);
+  const perDay =
+    judge >= 0 ? number(env.JUDGE_SESSIONS, 200) : number(env.SESSIONS_PER_INSTALL, 20);
   // How many are left today, without using one (the app's settings, the web demo).
   if (url.pathname === '/left') {
     return json(200, { sessionsLeftToday: (await ask('peek')).left, perDay });
@@ -264,6 +309,57 @@ async function answer(request: Request, env: Env, deps: Deps): Promise<Response>
     );
     return json(502, { error: 'The voice service is busy. Try again in a minute.' });
   }
+}
+
+/**
+ * Pack making for judges: the web demo sends the generateContent body it would send to Google
+ * with a visitor's key; this sends it with the owner's key and passes Google's answer back
+ * (status and JSON, with anything that looks like a key removed).
+ */
+async function generate(
+  env: Env,
+  deps: Deps,
+  judge: number,
+  body: { model?: unknown; request?: unknown },
+): Promise<Response> {
+  if (judge < 0) return json(403, { error: 'Unknown judge code.' });
+  const models = (env.TEXT_MODELS ?? DEFAULT_TEXT_MODELS).split(',').map((m) => m.trim());
+  const model = typeof body.model === 'string' ? body.model : '';
+  if (!models.includes(model)) return json(400, { error: 'Model not allowed.' });
+  const request = JSON.stringify(body.request ?? null);
+  if (!body.request || typeof body.request !== 'object' || request.length > MAX_GENERATE_BYTES) {
+    return json(400, { error: 'Bad request.' });
+  }
+  const now = deps.now?.() ?? Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  // Its own counters, so pack making never uses up the voice sessions of the day.
+  const counters = env.DAY_LIMITS.get(env.DAY_LIMITS.idFromName(`${day}-generate`));
+  const count: CountRequest = {
+    op: 'take',
+    network: 'generate',
+    install: `judge-gen-${judge}`,
+    limits: { install: number(env.JUDGE_GENERATE, 300), network: 1e9, total: 1e9 },
+  };
+  const reply = (await (
+    await counters.fetch(
+      new Request('https://limits/count', { method: 'POST', body: JSON.stringify(count) }),
+    )
+  ).json()) as CountReply;
+  if (!reply.ok) return json(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'per day' } });
+  const doFetch = deps.fetch ?? fetch;
+  const google = await doFetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: request,
+    },
+  );
+  const text = (await google.text()).replace(/AIza[\w-]+/g, '[key]');
+  return new Response(text, {
+    status: google.status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  });
 }
 
 export default {
