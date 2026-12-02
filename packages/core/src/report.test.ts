@@ -1,6 +1,8 @@
+import type { Question } from '@game-learning/content';
 import { describe, expect, it } from 'vitest';
 import {
   addAnswer,
+  answerText,
   buildReport,
   earnedCertificates,
   mistakes,
@@ -141,6 +143,20 @@ describe('mistake notebook', () => {
 
   it('is empty without answers', () => {
     expect(mistakes(questions, undefined)).toEqual([]);
+  });
+
+  it('writes an order in the pack’s direction', () => {
+    const order = {
+      id: 'o',
+      type: 'ordering',
+      factIds: ['f'],
+      prompt: 'Order',
+      items: ['one', 'two'],
+      explanation: '',
+      difficulty: 1,
+    } as Question;
+    expect(answerText(order)).toBe('one → two');
+    expect(answerText(order, 'ar')).toBe('one ← two');
   });
 });
 

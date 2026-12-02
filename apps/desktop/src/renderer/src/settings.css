@@ -101,3 +101,29 @@ footer {
   vertical-align: -0.125em;
   flex-shrink: 0;
 }
+
+/* Live voice: the agreement screen and the key rows. */
+.consent {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.6);
+  z-index: 10;
+}
+.consent-card {
+  max-width: 560px;
+  margin: 16px;
+  padding: 20px 24px;
+  background: #171a22;
+  border: 1px solid #2a2f3a;
+  border-radius: 12px;
+}
+.consent-card li {
+  margin-block: 6px;
+  line-height: 1.5;
+}
+.live-keys h3 {
+  margin-block: 16px 4px;
+  font-size: 1rem;
+}

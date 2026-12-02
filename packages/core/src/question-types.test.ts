@@ -26,6 +26,20 @@ describe('typed answers', () => {
     expect(textMatches('Mars', 'Jupiter')).toBe(false);
   });
 
+  it('allows no typo in a number', () => {
+    expect(textMatches('1945', '1945')).toBe(true);
+    expect(textMatches('1946', '1945')).toBe(false);
+    expect(textMatches('1954', '1945')).toBe(false);
+    // Words with a number in them still allow a small typo.
+    expect(textMatches('Aplo 11', 'Apollo 11')).toBe(true);
+  });
+
+  it('accepts Arabic-Indic digits', () => {
+    expect(textMatches('٦', '6')).toBe(true);
+    expect(textMatches('۱۹۴۵', '1945')).toBe(true);
+    expect(textMatches('١٩٤٦', '1945')).toBe(false);
+  });
+
   it('normalizes hamza forms and alef maqsura', () => {
     expect(normalizeText('أَرْض إلى')).toBe(normalizeText('ارض الي'));
   });

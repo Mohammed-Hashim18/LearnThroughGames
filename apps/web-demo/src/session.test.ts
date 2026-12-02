@@ -170,3 +170,16 @@ describe('the game and the engine together', () => {
     expect(last('challenge')).toMatchObject({ language: 'ar', reason: 'player.died' });
   });
 });
+
+describe('DemoSession catch-up (live voice turned on later)', () => {
+  it('gives the state and the open question, and forgets the question once answered', async () => {
+    const { session } = await setup();
+    session.died();
+    const open = session.catchUp();
+    expect(open.map((m) => m.type)).toEqual(['state', 'challenge']);
+    const challenge = open[1];
+    if (challenge?.type !== 'challenge') throw new Error('no question');
+    session.answer(challenge.id, { kind: 'boolean', value: true });
+    expect(session.catchUp().map((m) => m.type)).toEqual(['state']);
+  });
+});

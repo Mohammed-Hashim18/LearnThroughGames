@@ -19,7 +19,8 @@ extraResources:
   # Example packs, with their voice files (audio is not in git: build it with `pnpm pipeline audio`).
   - from: ../../content/examples
     to: packs
-    filter: ["**/*", "!**/coverage.json"]
+    # Never a review made while testing: reviews of built-in packs live in the app folder.
+    filter: ["**/*", "!**/coverage.json", "!**/review.json"]
 npmRebuild: false
 # Stops a build whose example packs have no voice files (they are not in git).
 beforePack: ./scripts/before-pack.mjs

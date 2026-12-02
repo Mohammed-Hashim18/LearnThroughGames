@@ -51,6 +51,9 @@ export class DemoSession {
   readonly #target: EffectTarget;
   readonly #listeners = new Set<Listener>();
   #events = 0;
+  /** The latest state, and the question or lesson open now (for live voice turned on later). */
+  #lastState: HubToClient | undefined;
+  #open: HubToClient | undefined;
 
   constructor(options: {
     pack: DemoPack;
@@ -97,6 +100,11 @@ export class DemoSession {
     this.#send(this.engine.gameConnected(HELLO));
   }
 
+  /** What a screen that starts listening now needs to catch up: the state, then what is open. */
+  catchUp(): HubToClient[] {
+    return [this.#lastState, this.#open].filter((m): m is HubToClient => m !== undefined);
+  }
+
   stop() {
     this.#send(this.engine.gameDisconnected(INTEGRATION_ID));
     this.#listeners.clear();
@@ -119,13 +127,23 @@ export class DemoSession {
     this.#send(this.engine.handleHintRequest(challengeId));
   }
   lessonDone(lessonId: string) {
+    if (this.#open?.type === 'lesson' && this.#open.id === lessonId) this.#open = undefined;
     this.#send(this.engine.handleLessonDone(lessonId));
   }
+  /** Live voice: the player asked for a question or a lesson ("quiz me"). */
+  request(what: 'question' | 'lesson', prompt?: string) {
+    this.#send(this.engine.handleRequest(what, prompt));
+  }
   dismiss(challengeId: string) {
+    if (this.#open?.type === 'challenge' && this.#open.id === challengeId) this.#open = undefined;
     this.#send(this.engine.handleDismiss(challengeId));
   }
 
   #event(name: string) {
+    // Live voice may react ("ouch!") when no question comes of it.
+    if (name === 'player.died' || name === 'player.rested') {
+      for (const listener of [...this.#listeners]) listener({ type: 'moment', name });
+    }
     this.#send(
       this.engine.handleGameEvent(INTEGRATION_ID, {
         type: 'event',
@@ -136,10 +154,23 @@ export class DemoSession {
     );
   }
 
+  #remember(message: HubToClient) {
+    if (message.type === 'state') this.#lastState = message;
+    else if (message.type === 'challenge' || message.type === 'lesson') this.#open = message;
+    else if (
+      message.type === 'feedback' &&
+      this.#open?.type === 'challenge' &&
+      this.#open.id === message.challengeId
+    ) {
+      this.#open = undefined;
+    }
+  }
+
   /** Delivers the engine's messages: screens get theirs, rewards go to the game. */
   #send(out: Outbound[]) {
     for (const item of out) {
       if (item.to === 'clients') {
+        this.#remember(item.message);
         for (const listener of [...this.#listeners]) listener(item.message);
         continue;
       }

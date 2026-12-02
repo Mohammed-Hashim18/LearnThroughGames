@@ -75,6 +75,12 @@ internal static class SettingsMenu
         OnOff("companionInGame", "Companion in the game", "Next to the Knight, works in full screen (Off: on the app window)"),
         Choice("companionPlace", "Where the companion is", "Hidden: no companion anywhere (the app window hides its own too)",
             ("follow", "Follows the Knight"), ("corner", "In a corner"), ("hidden", "Hidden")),
+        // Live voice (turned on in the app): Hollow Knight's sound while the companion listens or talks.
+        new Field
+        {
+            Key = "liveVoiceDuck", Name = "Game sound while talking", Description = "Live voice: quieter so the microphone hears you",
+            Values = new JToken[] { 100, 70, 50, 30, 15, 0 }, Labels = new[] { "Unchanged", "70 %", "50 %", "30 %", "15 %", "Silent" },
+        },
         // Accessibility
         new Field
         {

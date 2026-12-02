@@ -1,0 +1,17 @@
+{
+  "name": "@game-learning/live-worker",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Free live-voice minutes: a Cloudflare Worker that holds one Gemini key and hands out short-lived Live tokens, with daily limits per install, per network and in total",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "deploy": "npx wrangler@4 deploy",
+    "dev": "npx wrangler@4 dev"
+  },
+  "dependencies": {
+    "@game-learning/live": "workspace:*"
+  }
+}

@@ -9,6 +9,8 @@ export interface Mechanic {
   onEvent(event: GameEvent, ctx: MechanicContext): void;
   /** Called every few seconds (see Engine.tick), for time-based modes. */
   onTick?(ctx: MechanicContext): void;
+  /** The player asked for a question or lesson themselves (by voice: "quiz me"). */
+  onAsked?(now: Date): void;
 }
 
 export interface MechanicContext {
@@ -91,6 +93,11 @@ export class TimedQuestions implements Mechanic {
   onEvent(_event: GameEvent, ctx: MechanicContext): void {
     // The timer starts with the game's first event (or the first tick with a game).
     this.#lastAsked ??= ctx.now.getTime();
+  }
+
+  /** A question the player asked for counts as the timed one (none right after it). */
+  onAsked(now: Date): void {
+    this.#lastAsked = now.getTime();
   }
 
   onTick(ctx: MechanicContext): void {

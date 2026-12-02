@@ -1008,3 +1008,106 @@ kbd {
   flex: none;
   margin: 4px 0 0;
 }
+
+/* ── Live voice (opt-in) ─────────────────────────────────────────────── */
+.live-corner {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 14px;
+  /* Above the question card's layer: voice can be turned on with a question open. */
+  z-index: 21;
+}
+.live-button-group {
+  display: inline-flex;
+  gap: 6px;
+}
+.live-button,
+.live-off {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(10 14 30 / 70%);
+  color: #fff;
+  font: inherit;
+  font-size: clamp(12px, calc(var(--stage-w) * 0.015), 16px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.live-button small {
+  opacity: 0.7;
+  font-weight: 500;
+}
+.live-button kbd {
+  font-size: 0.8em;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 15%);
+}
+.live-button:hover,
+.live-off:hover {
+  background: rgb(30 38 70 / 85%);
+}
+.live-button.listening {
+  border-color: #ff5d6c;
+  box-shadow: 0 0 0 3px rgb(255 93 108 / 30%);
+}
+.live-off {
+  padding: 7px 9px;
+}
+.live-caption {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 58px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(80%, 640px);
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgb(10 14 30 / 78%);
+  color: #fff;
+  font-size: clamp(13px, calc(var(--stage-w) * 0.017), 18px);
+  line-height: 1.4;
+  z-index: 21;
+  pointer-events: none;
+}
+.live-consent-wrap {
+  z-index: 22;
+}
+.live-caption.heard {
+  color: #cfe3ff;
+  font-style: italic;
+}
+.live-caption.error {
+  background: rgb(110 20 30 / 85%);
+}
+.live-dot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-inline-end: 0.5em;
+  border-radius: 50%;
+  background: #ff5d6c;
+  animation: live-pulse 1.2s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+.live-consent ul {
+  text-align: start;
+  margin: 0 0 1em;
+  padding-inline-start: 1.2em;
+  line-height: 1.5;
+}
+.live-consent li + li {
+  margin-top: 0.4em;
+}

@@ -16,6 +16,7 @@ import {
 } from '@game-learning/content/bundle';
 import {
   activeProfile,
+  CONSENT_KEYS,
   checkPin,
   clearPin,
   createHub,
@@ -66,6 +67,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  safeStorage,
   screen,
   session,
   shell,
@@ -73,11 +75,21 @@ import {
 } from 'electron';
 import QRCode from 'qrcode';
 import WebSocket from 'ws';
-import { IPC, type VoiceConfig } from '../shared/bridge.ts';
+import { IPC, type LiveConfig, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import {
+  installId,
+  LiveService,
+  liveConfigOf,
+  questionsInGame,
+  readMemory,
+  writeMemory,
+} from './live.ts';
+import { KeyStore } from './make-pack/key-store.ts';
 import { cleanUnfinished, isInside, listMyPacks } from './make-pack/my-packs.ts';
 import { setUpMakePack } from './make-pack/window.ts';
+import { relaunchArgs } from './relaunch.ts';
 import { setUpReview } from './review/window.ts';
 import { startUpdates, type UpdateState } from './updates.ts';
 import { registerVoiceScheme, serveVoiceModels, voiceModelsDir } from './voice-models.ts';
@@ -649,6 +661,8 @@ const gameSettingsMenu: SettingsMenu = {
         SettingsSchema.shape as Record<string, { safeParse(v: unknown): { success: boolean } }>
       )[key];
       if (!field?.safeParse(value).success || key === 'games') return false;
+      // Live voice is turned on only in the settings window, after its agreement screen.
+      if ((CONSENT_KEYS as readonly string[]).includes(key)) return false;
       saveSetting(key, value, [], hasOwnSettings(currentGame) ? currentGame : undefined);
     }
     log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
@@ -671,10 +685,14 @@ let applySettings = (reason: string, quiet = false) => restart(reason, quiet);
 /** Restarts the app; `quiet`: come back without opening the main window (e.g. mid-game). */
 function restart(reason: string, quiet = false) {
   log(`${reason}; restarting`);
-  const args = process.argv.slice(1).filter((a) => a !== '--background');
-  app.relaunch({ args: quiet ? [...args, '--background'] : args });
+  // app.exit skips will-quit: save the progress first (the last answers, the play time).
+  flushBeforeRestart();
+  app.relaunch({ args: relaunchArgs(process.argv, quiet) });
   app.exit(0);
 }
+
+/** Saves the running hub's progress (set once the hub runs). */
+let flushBeforeRestart = () => {};
 
 let settingsWindow: BrowserWindow | undefined;
 let phones: PhoneGateway | undefined;
@@ -768,6 +786,18 @@ function registerSettingsHandlers() {
     hasPin: hasPin(),
     language: settingsLanguage,
   }));
+  ipcMain.handle(SETTINGS_IPC.liveKeys, () => ({ gemini: geminiKeys.source() }));
+  handleGuarded(SETTINGS_IPC.saveLiveKey, (_e, _kind: unknown, key: unknown) =>
+    geminiKeys.save(String(key)),
+  );
+  handleGuarded(SETTINGS_IPC.clearLiveKey, () => geminiKeys.clear());
+  ipcMain.handle(SETTINGS_IPC.liveSessionsLeft, () => live.sessionsLeft());
+  handleGuarded(SETTINGS_IPC.forgetLiveMemory, () => {
+    writeMemory(memoryFile(), undefined);
+    // The overlay starts over with the empty memory (it would save its copy back otherwise).
+    reloadLive();
+    log('live voice: the companion forgot what it remembered');
+  });
   ipcMain.handle(SETTINGS_IPC.unlock, (_e, pin: string) => {
     unlocked = checkPin(String(pin));
     return unlocked;
@@ -1029,6 +1059,22 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.hint, (_e, challengeId: string) =>
     socket.send(JSON.stringify({ type: 'hint.request', challengeId })),
   );
+  ipcMain.on(IPC.companionVoice, (_e, voice: unknown) => {
+    const v = (voice ?? {}) as { speaking?: unknown; listening?: unknown };
+    socket.send(
+      JSON.stringify({
+        type: 'companion.voice',
+        speaking: v.speaking === true,
+        listening: v.listening === true,
+      }),
+    );
+  });
+  ipcMain.on(IPC.request, (_e, what: unknown, prompt: unknown) => {
+    if (what === 'question' || what === 'lesson') {
+      const again = typeof prompt === 'string' && prompt ? { prompt: prompt.slice(0, 500) } : {};
+      socket.send(JSON.stringify({ type: 'request', what, ...again }));
+    }
+  });
   return socket;
 }
 
@@ -1083,11 +1129,26 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
 // ─── Voice answers ──────────────────────────────────────────────────────────────
 // The overlay listens (microphone) and recognises speech on this PC; see docs/PRIVACY.md.
 
-let voiceSettings: Pick<Settings, 'voiceAnswers' | 'voiceModel' | 'voiceHotkey'> = {
+let voiceSettings: Pick<
+  Settings,
+  | 'voiceAnswers'
+  | 'voiceModel'
+  | 'voiceHotkey'
+  | 'liveVoice'
+  | 'liveVoiceAgreed'
+  | 'liveVoiceListen'
+> = {
   voiceAnswers: false,
   voiceModel: 'base',
   voiceHotkey: '',
+  liveVoice: 'off',
+  liveVoiceAgreed: false,
+  liveVoiceListen: 'when-asked',
 };
+/** Voice answers or live voice: either uses the microphone and the voice hotkey. */
+const micInUse = () =>
+  voiceSettings.voiceAnswers ||
+  (voiceSettings.liveVoice !== 'off' && voiceSettings.liveVoiceAgreed);
 /** The hotkey registered now (only while a question that takes voice answers is waiting). */
 let voiceHotkeyOn: string | undefined;
 let voiceReady = false;
@@ -1104,9 +1165,7 @@ function voiceConfigOf(settings: Settings): VoiceConfig {
 /** The voice hotkey works only while a question waits, so it never takes Ctrl+Shift+V from other apps. */
 function updateVoiceHotkey(overlay: BrowserWindow) {
   const wanted =
-    voiceSettings.voiceAnswers && voiceReady && voiceSettings.voiceHotkey
-      ? voiceSettings.voiceHotkey
-      : undefined;
+    micInUse() && voiceReady && voiceSettings.voiceHotkey ? voiceSettings.voiceHotkey : undefined;
   if (wanted === voiceHotkeyOn) return;
   if (voiceHotkeyOn) globalShortcut.unregister(voiceHotkeyOn);
   voiceHotkeyOn = undefined;
@@ -1132,13 +1191,81 @@ function limitMicrophone(overlay: BrowserWindow) {
   session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
     if (permission !== 'media') return callback(true);
     const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
-    callback(
-      voiceSettings.voiceAnswers && isOverlay(contents) && types.every((t) => t === 'audio'),
-    );
+    callback(micInUse() && isOverlay(contents) && types.every((t) => t === 'audio'));
   });
   session.defaultSession.setPermissionCheckHandler((contents, permission) =>
-    permission === 'media' ? voiceSettings.voiceAnswers && isOverlay(contents) : true,
+    permission === 'media' ? micInUse() && isOverlay(contents) : true,
   );
+}
+
+// ─── Live voice ─────────────────────────────────────────────────────────────────
+// Talking with the companion over the internet (opt-in); see main/live.ts, docs/VOICE-LIVE.md.
+
+/** The player's Gemini key: the same encrypted file "Make a pack" uses. */
+/** The pack in use (the companion looks things up in it). */
+let studiedPackDir: string | undefined;
+const geminiKeys = new KeyStore(join(configDir(), 'gemini-key.bin'), safeStorage);
+/** What the companion remembers about the player, per profile. */
+const memoryFile = () => join(profileDir(), 'companion-memory.json');
+/** Sends the live settings to the overlay again (it starts live voice over). */
+let reloadLive = () => {};
+/** The live settings the overlay has (any new ones start live voice over, so only real changes). */
+let sentLiveConfig = '';
+function sendLiveConfig(overlay: BrowserWindow, config: LiveConfig, force = false) {
+  const text = JSON.stringify(config);
+  if (!force && text === sentLiveConfig) return;
+  sentLiveConfig = text;
+  overlay.webContents.send(IPC.liveConfig, config);
+}
+const live = new LiveService({
+  settings: () => currentSettings(),
+  geminiKeys,
+  installId: () => installId(join(configDir(), 'install-id.txt')),
+  packDir: () => studiedPackDir,
+  log,
+});
+
+function setUpLiveIpc(overlay: BrowserWindow) {
+  const fromOverlay = (event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent) => {
+    if (overlay.isDestroyed() || event.sender.id !== overlay.webContents.id) {
+      throw new Error('Only the overlay uses live voice');
+    }
+  };
+  ipcMain.handle(IPC.liveToken, async (event) => {
+    fromOverlay(event);
+    try {
+      return await live.token();
+    } catch (error) {
+      log(`live voice: ${String(error)}`);
+      throw error;
+    }
+  });
+  ipcMain.handle(IPC.liveLookUp, (event, topic: unknown) => {
+    fromOverlay(event);
+    return live.lookUp(String(topic));
+  });
+  ipcMain.handle(IPC.liveMemory, (event) => {
+    fromOverlay(event);
+    return currentSettings().liveVoiceMemory ? readMemory(memoryFile()) : readMemory('');
+  });
+  // ipcMain.on has no reply to carry an error: log it instead of crashing the main process
+  // (a locked memory file, a message from another window).
+  ipcMain.on(IPC.saveLiveMemory, (event, data: unknown) => {
+    try {
+      fromOverlay(event);
+      if (currentSettings().liveVoiceMemory) writeMemory(memoryFile(), data);
+    } catch (error) {
+      log(`live voice: memory not saved: ${String(error)}`);
+    }
+  });
+  ipcMain.on(IPC.livePrewarm, (event) => {
+    try {
+      fromOverlay(event);
+      live.prewarm();
+    } catch (error) {
+      log(`live voice: ${String(error)}`);
+    }
+  });
 }
 
 app.whenReady().then(async () => {
@@ -1168,6 +1295,14 @@ app.whenReady().then(async () => {
     );
     running = await startHub({ ...hubOptions, packDir: bundledPack() });
   }
+  studiedPackDir = running.packDir;
+  flushBeforeRestart = () => {
+    try {
+      running.flushProgress();
+    } catch (error) {
+      log(`progress not saved before the restart: ${String(error)}`);
+    }
+  };
   openReport = () =>
     void showReport(running).catch((error) => {
       log(`report failed: ${String(error)}`);
@@ -1247,18 +1382,25 @@ app.whenReady().then(async () => {
   limitMicrophone(overlay);
   serveVoiceModels({
     dir: voiceModelsDir(configDir()),
-    allowDownload: () => voiceSettings.voiceAnswers,
+    // Live voice falls back to voice answers on this PC when it cannot be reached.
+    allowDownload: () => micInUse(),
     log,
     onProgress: (progress) => {
       if (!overlay.isDestroyed()) overlay.webContents.send(IPC.voiceDownload, progress);
     },
   });
+  setUpLiveIpc(overlay);
   ipcMain.on(IPC.voiceReady, (_e, ready: boolean) => {
     voiceReady = ready === true;
     updateVoiceHotkey(overlay);
   });
   overlay.webContents.once('did-finish-load', () => {
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(settings));
+    sendLiveConfig(overlay, liveConfigOf(settings, running.manifest.language), true);
+    reloadLive = () => {
+      if (overlay.isDestroyed()) return;
+      sendLiveConfig(overlay, liveConfigOf(currentSettings(), running.manifest.language), true);
+    };
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
     if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);
@@ -1273,7 +1415,11 @@ app.whenReady().then(async () => {
   let applied = settings;
   applySettings = (reason, quiet = false) => {
     const next = currentSettings();
-    if (RESTART_KEYS.some((key) => JSON.stringify(next[key]) !== JSON.stringify(applied[key]))) {
+    if (
+      RESTART_KEYS.some((key) => JSON.stringify(next[key]) !== JSON.stringify(applied[key])) ||
+      // Live voice's "keep playing" moves questions out of the game: the game must reconnect.
+      questionsInGame(next) !== questionsInGame(applied)
+    ) {
       return restart(reason, quiet);
     }
     applied = next;
@@ -1283,6 +1429,8 @@ app.whenReady().then(async () => {
     overlay.webContents.send(IPC.display, displayOf(next));
     voiceSettings = next;
     overlay.webContents.send(IPC.voiceConfig, voiceConfigOf(next));
+    // Only a change to live voice itself restarts it (not the focus lesson or the game's sound).
+    sendLiveConfig(overlay, liveConfigOf(next, running.manifest.language));
     updateVoiceHotkey(overlay);
     createTray(running.manifest.title, next.preset, uiLanguage);
     if (homeInfo) homeInfo = { ...homeInfo, preset: next.preset };
@@ -1323,7 +1471,7 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
     companionPowers: settings.companionPowers,
     knowledgeBonus: settings.knowledgeBonus,
     voice: settings.voice,
-    inGameQuestions: settings.questionScreen === 'game',
+    inGameQuestions: questionsInGame(settings),
     dailyGoal: settings.dailyGoal,
     focusLesson: settings.focusLesson,
     answerSeconds: settings.answerSeconds,
@@ -1341,7 +1489,9 @@ function hubOptionsFrom(settings: Settings, pack: string): StartOptions {
       askBeforeBoss: settings.askBeforeBoss,
       askEveryMinutes: settings.askEveryMinutes,
       warmUpQuestions: settings.warmUpQuestions,
-      lessonAtBench: settings.lessonAtBench,
+      // Live voice teaches the bench lesson out loud, so the hub sends one.
+      lessonAtBench:
+        settings.lessonAtBench || (liveConfigOf(settings).enabled && settings.liveVoiceTeach),
       factsOnLoading: settings.factsOnLoading,
       npcFacts: settings.npcFacts,
     },

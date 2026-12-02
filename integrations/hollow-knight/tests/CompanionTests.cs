@@ -11,6 +11,53 @@ public class CompanionBrainTests
     private static CompanionBrain Brain(string language = "en") => new(_ => 0) { Language = language };
 
     [Fact]
+    public void TalksWhileItsLiveVoicePlays()
+    {
+        var brain = Brain();
+        brain.VoiceSpeaking(true, 10f);
+        brain.Tick(15f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+        brain.VoiceSpeaking(false, 16f);
+        brain.Tick(16.1f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Idle, brain.Mood);
+    }
+
+    [Fact]
+    public void ShowsItsReactionBeforeTalkingWithTheVoice()
+    {
+        var brain = Brain();
+        brain.Answered(correct: true, timedOut: false, 10f);
+        brain.VoiceSpeaking(true, 10.1f);
+        brain.Tick(10.5f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Happy, brain.Mood);
+        brain.Tick(30f, questionOnScreen: false);
+        brain.Tick(30.1f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+    }
+
+    [Fact]
+    public void TheVoiceStoppingDoesNotCutAHintLine()
+    {
+        var brain = Brain();
+        brain.Hint(10f);
+        brain.VoiceSpeaking(false, 10.5f);
+        brain.Tick(11f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+    }
+
+    [Fact]
+    public void StopsTalkingByItselfWhenTheStopNeverComes()
+    {
+        var brain = Brain();
+        brain.VoiceSpeaking(true, 10f);
+        brain.Tick(50f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Talking, brain.Mood);
+        brain.Tick(71f, questionOnScreen: false);
+        brain.Tick(73f, questionOnScreen: false);
+        Assert.Equal(CompanionMood.Idle, brain.Mood);
+    }
+
+    [Fact]
     public void ThinksWhileAQuestionIsOpen()
     {
         var brain = Brain();

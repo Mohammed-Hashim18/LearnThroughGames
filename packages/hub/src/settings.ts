@@ -82,6 +82,64 @@ export const Settings = z.object({
   voiceModel: z.enum(['tiny', 'base', 'small']).default('base'),
   /** Hotkey to answer by voice, also while the game shows the question (empty = none). */
   voiceHotkey: z.string().max(40).default('CommandOrControl+Shift+V'),
+  /**
+   * Live voice: talk with the companion like a voice chat. It asks the question out loud, you
+   * answer in your own words, it replies in about a second and can teach lessons. Needs the
+   * internet: your voice and the question go to Google (Gemini Live) (docs/VOICE-LIVE.md). "own-key": your own free key; "hosted": our server's free minutes.
+   * Off by default; turning it on asks for agreement first (a parent's, for a child).
+   */
+  liveVoice: z.enum(['off', 'own-key', 'hosted']).default('off'),
+  /** Set when the player (or a parent) agreed to what live voice sends; asked again when off. */
+  liveVoiceAgreed: z.boolean().default(false),
+  /**
+   * "paused": the game shows the question and pauses; the microphone is open until it is
+   * answered. "keep-playing": the game keeps running; the companion asks out loud and you press
+   * the voice hotkey to talk (questions go to the overlay instead of the game).
+   */
+  liveVoiceMode: z.enum(['paused', 'keep-playing']).default('paused'),
+  /**
+   * When the companion listens, besides questions and lessons:
+   * "when-asked": right after it speaks, and when you press the voice hotkey.
+   * "wake-word": also when you call it ("hey buddy", "يا رفيق"). The microphone listens on this
+   * PC only (a small Whisper model, downloaded once); nothing goes online until it hears the
+   * wake word.
+   * "always": everything you say during play goes to the companion (online; best with
+   * headphones, and it uses more of the free minutes).
+   */
+  liveVoiceListen: z.enum(['when-asked', 'wake-word', 'always']).default('when-asked'),
+  /** Your own wake phrases, comma separated (empty: "hey buddy", "يا رفيق" and similar). */
+  liveVoiceWakeWords: z.string().max(200).default(''),
+  /** At a bench, the companion teaches the lesson out loud (you can ask "why?") before the question. */
+  liveVoiceTeach: z.boolean().default(true),
+  /** The companion also says "did you know" facts out loud while you talk. */
+  liveVoiceFacts: z.boolean().default(false),
+  /**
+   * The companion remembers you between sessions: short notes it saves (what you find hard,
+   * what you like) and questions you got wrong, kept on this PC only and added to its prompt.
+   */
+  liveVoiceMemory: z.boolean().default(true),
+  /** The companion says a short line at game moments (a boss, a new area) while it is talking with you. */
+  liveVoiceReact: z.boolean().default(true),
+  /** The companion's voice (Gemini Live's voices); "default": the model's own. */
+  liveVoiceVoice: z
+    .enum(['default', 'Puck', 'Kore', 'Aoede', 'Charon', 'Fenrir', 'Leda', 'Orus', 'Zephyr'])
+    .default('default'),
+  /** Which Arabic it speaks: "any" (its choice), standard, Gulf, Yemeni, Egyptian or Levantine. */
+  liveVoiceDialect: z
+    .enum(['any', 'msa', 'gulf', 'yemeni', 'egyptian', 'levantine'])
+    .default('any'),
+  /**
+   * The game's sound while the companion listens or talks, in percent (100: unchanged). Games
+   * that support it (Hollow Knight) fade down so the microphone hears you over the game.
+   */
+  liveVoiceDuck: z.number().int().min(0).max(100).default(30),
+  /** Gemini Live model (docs/VOICE-LIVE.md has the speed test). */
+  liveVoiceModel: z.string().min(1).max(80).default('gemini-3.8-live'),
+  /** The free-minutes server for "hosted" (a Cloudflare Worker, see apps/live-worker). */
+  liveVoiceServer: z
+    .string()
+    .max(200)
+    .default('https://game-learning-live.mohammed-web.workers.dev'),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
   /**
@@ -380,13 +438,22 @@ export function gameSettings(
 }
 
 /** The values of a template: built-in, or the player's own (see templates.ts). */
+/**
+ * Settings only the player (or a parent) may change in the settings window, after the live
+ * voice agreement screen: never from a shared template or a game's menu.
+ */
+export const CONSENT_KEYS = ['liveVoice', 'liveVoiceAgreed', 'liveVoiceServer'] as const;
+
 function templateSettings(
   name: string,
   log: (message: string) => void,
 ): Partial<Settings> | undefined {
   if (name in PRESETS) return PRESETS[name as PresetName];
   const own = readOwnTemplate(name);
-  return own ? validSettings(own.settings, log, `template ${name}`) : undefined;
+  if (!own) return undefined;
+  const values: Record<string, unknown> = { ...own.settings };
+  for (const key of CONSENT_KEYS) delete values[key];
+  return validSettings(values, log, `template ${name}`);
 }
 
 /** JSON Schema of the settings, for generated forms (the app's settings window). */

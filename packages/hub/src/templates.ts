@@ -51,7 +51,15 @@ export function saveOwnTemplate(
   settings: Record<string, unknown>,
   description?: string,
 ): string {
-  const { packDir: _pack, preset: _preset, ...values } = settings;
+  // Live voice is never shared: whoever uses the template agrees to it themselves.
+  const {
+    packDir: _pack,
+    preset: _preset,
+    liveVoice: _live,
+    liveVoiceAgreed: _agreed,
+    liveVoiceServer: _server,
+    ...values
+  } = settings;
   const template: OwnTemplate = {
     gameLearningTemplate: 1,
     name: name.trim().slice(0, 60) || 'My template',

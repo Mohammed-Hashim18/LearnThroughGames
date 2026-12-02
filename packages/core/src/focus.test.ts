@@ -2,7 +2,7 @@ import type { Question } from '@game-learning/content';
 import type { ChallengeMessage, GameEvent, GameHello } from '@game-learning/protocol';
 import { describe, expect, it } from 'vitest';
 import { Engine, MemoryProgressStore } from './engine.ts';
-import { DeathRecovery, LoadingFacts } from './mechanics.ts';
+import { DeathRecovery, EventQuestions, LoadingFacts } from './mechanics.ts';
 
 // Lesson A: a1-a3 (fact fa); lesson B: b1-b3 (fact fb).
 const questions: Question[] = ['a1', 'a2', 'a3', 'b1', 'b2', 'b3'].map((id) => ({
@@ -108,5 +108,70 @@ describe("focus lesson (tomorrow's test)", () => {
     }
     expect(shown.length).toBeGreaterThan(0);
     expect(shown.every((text) => text === 'B')).toBe(true);
+  });
+});
+
+describe('focus lesson with other rules', () => {
+  const event = (name: string, i: number): GameEvent => ({
+    type: 'event',
+    id: `${name}${i}`,
+    name,
+    at: new Date(Date.UTC(2026, 10, 27, 12, i)).toISOString(),
+  });
+  const challengeOf = (out: ReturnType<Engine['handleGameEvent']>) =>
+    out.map((o) => o.message).find((m) => m.type === 'challenge') as ChallengeMessage | undefined;
+
+  it('brings back only the focus lesson’s mistakes at the bench', () => {
+    class MissedA1 extends MemoryProgressStore {
+      override missedLastTime(id: string) {
+        return id === 'a1';
+      }
+    }
+    const benchQuestion = (focusLesson: string | undefined) => {
+      const engine = new Engine({
+        random: () => 0,
+        pack: { id: 'p', title: 'P', language: 'en' },
+        questions,
+        facts,
+        store: new MissedA1(),
+        mechanics: [new EventQuestions({ id: 'rest', events: ['player.rested'], cooldownMs: 0 })],
+        rewards: { xpForCorrect: 10, effects: [] },
+        focusLesson,
+      });
+      engine.gameConnected({
+        ...hello,
+        capabilities: { events: ['player.rested'], effects: [] },
+      });
+      return challengeOf(engine.handleGameEvent('sim', event('player.rested', 0)))?.view.prompt;
+    };
+    expect(benchQuestion(undefined)).toBe('a1');
+    expect(benchQuestion('B')?.startsWith('b')).toBe(true);
+  });
+
+  it('still asks something the game can draw when the focus lesson has none', () => {
+    // Lesson A has only typed questions, which a controller cannot answer.
+    const mixed: Question[] = questions.map((q) =>
+      q.id.startsWith('a') ? { ...q, type: 'typed', answers: ['x'] } : q,
+    ) as Question[];
+    const engine = new Engine({
+      random: () => 0,
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions: mixed,
+      facts,
+      store: new MemoryProgressStore(),
+      mechanics: [new DeathRecovery({ cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+      focusLesson: 'A',
+    });
+    engine.gameConnected({
+      ...hello,
+      capabilities: {
+        events: ['player.died'],
+        effects: [],
+        surface: { kind: 'in-game', input: ['controller'] },
+      },
+    });
+    const challenge = challengeOf(engine.handleGameEvent('sim', event('player.died', 0)));
+    expect(challenge?.view.kind).toBe('true-false');
   });
 });

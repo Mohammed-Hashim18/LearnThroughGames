@@ -87,6 +87,19 @@ describe('TimedQuestions', () => {
     expect(t.challenges(t.engine.tick())[0]).toMatchObject({ reason: 'timer' });
   });
 
+  it('counts from a question the player asked for ("quiz me")', () => {
+    const t = setup([new TimedQuestions({ everyMs: 5 * 60_000 })]);
+    t.engine.tick(); // starts the clock
+    t.advance(4 * 60_000);
+    const asked = t.engine.handleRequest('question')[0]?.message;
+    if (asked?.type !== 'challenge') throw new Error('expected challenge');
+    t.engine.handleDismiss(asked.id);
+    t.advance(60_000);
+    expect(t.challenges(t.engine.tick())).toHaveLength(0);
+    t.advance(4 * 60_000);
+    expect(t.challenges(t.engine.tick())[0]).toMatchObject({ reason: 'timer' });
+  });
+
   it('does nothing without a game', () => {
     const t = setup([new TimedQuestions({ everyMs: 1000 })], false);
     t.engine.tick();
