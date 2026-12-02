@@ -85,6 +85,8 @@ export function App() {
   const liveOnRef = useRef(liveOn);
   liveOnRef.current = liveOn;
   const text = demoText(lang);
+  /** Where the companion is drawn: moved every frame to its spot beside the player. */
+  const buddyAnchor = useRef<HTMLDivElement | null>(null);
   // Judge access: a code from the judge's link (?judge=…) is kept in this browser once the
   // Worker knows it.
   const [judge, setJudge] = useState(() => Boolean(judgeCode()));
@@ -363,7 +365,7 @@ export function App() {
 
       <main className="stage-wrap">
         <div className="stage" data-screen={screen}>
-          <GameCanvas game={game} onHud={setHud} />
+          <GameCanvas game={game} onHud={setHud} buddyRef={buddyAnchor} />
 
           {playing && (
             <div className="hud" data-testid="hud">
@@ -430,14 +432,20 @@ export function App() {
           )}
 
           {buddy.visible && (
-            <Companion
-              mood={liveOn && live.view.phase === 'talking' ? 'talking' : buddy.mood}
-              costume="general"
-              entrance={buddy.entrance}
-              line={buddy.line}
-              intro={buddy.intro}
-              rtl={isRtl(buddy.language)}
-            />
+            <div
+              className={`buddy-anchor${card && card.kind !== 'feedback' ? ' docked' : ''}`}
+              ref={buddyAnchor}
+              data-testid="buddy"
+            >
+              <Companion
+                mood={liveOn && live.view.phase === 'talking' ? 'talking' : buddy.mood}
+                costume="general"
+                entrance={buddy.entrance}
+                line={buddy.line}
+                intro={buddy.intro}
+                rtl={isRtl(buddy.language)}
+              />
+            </div>
           )}
 
           {screen === 'start' && (
@@ -620,7 +628,15 @@ function Links({ lang }: { lang: Lang }) {
 }
 
 /** The canvas: sized to its box (sharp on high-DPI screens), redrawn every frame. */
-function GameCanvas({ game, onHud }: { game: Game; onHud: (hud: Hud) => void }) {
+function GameCanvas({
+  game,
+  onHud,
+  buddyRef,
+}: {
+  game: Game;
+  onHud: (hud: Hud) => void;
+  buddyRef: { current: HTMLDivElement | null };
+}) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const element = canvas.current;
@@ -641,6 +657,16 @@ function GameCanvas({ game, onHud }: { game: Game; onHud: (hud: Hud) => void }) 
         element.height = height;
       }
       render(ctx, game, width / VIEW_W);
+      // The companion (an SVG over the canvas) floats at its spot in the world.
+      const anchor = buddyRef.current;
+      if (anchor) {
+        const across = (game.buddy.x - Math.round(game.camera)) / VIEW_W;
+        anchor.style.left = `${across * 100}%`;
+        // Its speech bubble grows away from the nearer edge, so it is never cut off.
+        const side = across < 0.3 ? 'left' : across > 0.7 ? 'right' : 'middle';
+        if (anchor.dataset.side !== side) anchor.dataset.side = side;
+        anchor.style.top = `${(game.buddy.y / VIEW_H) * 100}%`;
+      }
       const hud = game.hud();
       const key = JSON.stringify(hud);
       if (key !== lastHud) {
@@ -651,7 +677,7 @@ function GameCanvas({ game, onHud }: { game: Game; onHud: (hud: Hud) => void }) 
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [game, onHud]);
+  }, [game, onHud, buddyRef]);
   return (
     <canvas
       ref={canvas}

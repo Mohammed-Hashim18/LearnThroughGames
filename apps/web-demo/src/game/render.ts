@@ -1,4 +1,4 @@
-import { ENEMY_H, ENEMY_W, type Game, PLAYER_H, PLAYER_W } from './game.ts';
+import { ENEMY_H, ENEMY_W, type Game, GIFT_S, PLAYER_H, PLAYER_W } from './game.ts';
 import {
   ONE_WAY,
   ROWS,
@@ -92,6 +92,7 @@ export function render(ctx: CanvasRenderingContext2D, game: Game, scale: number)
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  drawGifts(ctx, game);
   for (const popup of game.popups) {
     ctx.globalAlpha = Math.max(0, 1 - popup.age / 1.4);
     ctx.font = '700 20px "Noto Sans Arabic", system-ui, sans-serif';
@@ -561,4 +562,40 @@ function roundRect(
 ) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
+}
+
+/**
+ * The companion's powers on their way: a glowing orb arcs from the companion to the player,
+ * leaving a short trail, then bursts on them (the burst is the game's particles).
+ */
+function drawGifts(ctx: CanvasRenderingContext2D, game: Game) {
+  const b = game.buddy;
+  const p = game.player;
+  const px = p.x + PLAYER_W / 2;
+  const py = p.y + PLAYER_H / 2;
+  for (const gift of game.gifts) {
+    for (let k = 4; k >= 0; k--) {
+      const u = Math.max(0, gift.age / GIFT_S - k * 0.06);
+      const e = u * u * (3 - 2 * u);
+      const x = b.x + (px - b.x) * e;
+      // A little arc upwards on the way.
+      const y = b.y + (py - b.y) * e - Math.sin(Math.PI * e) * 26;
+      ctx.globalAlpha = k === 0 ? 1 : 0.35 - k * 0.06;
+      ctx.shadowColor = gift.color;
+      ctx.shadowBlur = k === 0 ? 18 : 0;
+      ctx.fillStyle = k === 0 ? '#ffffff' : gift.color;
+      ctx.beginPath();
+      ctx.arc(x, y, k === 0 ? 5 : 6 - k, 0, Math.PI * 2);
+      ctx.fill();
+      if (k === 0) {
+        ctx.fillStyle = gift.color;
+        ctx.globalAlpha = 0.5;
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
 }
