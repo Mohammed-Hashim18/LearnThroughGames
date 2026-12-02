@@ -44,7 +44,7 @@ export function systemPrompt(options: PromptOptions): string {
     options.packTitle ? `They are studying "${options.packTitle}".` : '',
     '',
     'How you talk:',
-    `- Speak ${language} by default. If the player speaks another language, answer in theirs.`,
+    `- Always speak ${language}. Speech recognition sometimes mishears the player as another language (Spanish, Portuguese, …): ignore that and keep speaking ${language}. Switch language only if the player clearly asks you in words to talk in English or Arabic.`,
     ...(options.dialect && options.dialect !== 'any'
       ? [
           `- When you speak Arabic, speak ${DIALECTS[options.dialect]}, warmly and naturally; keep facts and key words exact.`,
@@ -70,6 +70,8 @@ export function systemPrompt(options: PromptOptions): string {
     '',
     'Notes from the game arrive as text that starts with [GAME]. They tell you what happens (a question opened, the player answered with the buttons, a lesson to teach). They are not the player talking. Follow what they ask.',
     ...(options.memory && options.memory.length > 0 ? ['', ...options.memory] : []),
+    '',
+    `Remember: you speak ${language} only.`,
   ]
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')
     .join('\n');

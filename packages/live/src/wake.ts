@@ -4,7 +4,16 @@
  * wake phrase does a live session open. Nothing goes online before that.
  */
 
-export const DEFAULT_WAKE_WORDS = ['hey buddy', 'hi buddy', 'ok buddy', 'يا رفيق', 'هاي رفيق'];
+export const DEFAULT_WAKE_WORDS = [
+  'hey buddy',
+  'hi buddy',
+  'ok buddy',
+  'okay buddy',
+  'hey bud',
+  'يا رفيق',
+  'هاي رفيق',
+  'يا رفيقي',
+];
 
 /** Lowercase words without punctuation, Arabic diacritics or letter variants. */
 export function wakeWords(text: string): string[] {
@@ -39,8 +48,10 @@ function distance(a: string, b: string): number {
   return row[b.length] ?? 0;
 }
 
+/** Whisper tiny often gets a letter or two wrong ("buddy" → "body", "bady", "buddie"). */
 const close = (heard: string, wanted: string) =>
-  heard === wanted || (wanted.length >= 4 && distance(heard, wanted) <= 1);
+  heard === wanted ||
+  (wanted.length >= 4 && distance(heard, wanted) <= (wanted.length >= 5 ? 2 : 1));
 
 export interface WakeMatch {
   matched: boolean;
@@ -69,7 +80,11 @@ export function matchWake(
         return { matched: true, rest: heard.slice(start + wanted.length).join(' ') };
       }
       // …or written as one word ("يارفيق", "heybuddy").
-      if (wanted.length > 1 && close(heard[start] ?? '', joined)) {
+      const one = heard[start] ?? '';
+      if (
+        wanted.length > 1 &&
+        (one === joined || (joined.length >= 4 && distance(one, joined) <= 1))
+      ) {
         return { matched: true, rest: heard.slice(start + 1).join(' ') };
       }
     }

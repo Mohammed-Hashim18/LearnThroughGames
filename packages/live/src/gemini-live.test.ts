@@ -76,7 +76,7 @@ describe('GeminiLiveLink', () => {
     expect(setup.generationConfig.responseModalities).toEqual(['AUDIO']);
     expect(setup.tools[0].functionDeclarations[0].name).toBe('t');
     expect(setup.inputAudioTranscription).toEqual({});
-    expect(setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs).toBe(300);
+    expect(setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs).toBe(800);
   });
 
   it('queues text until set up, then reports audio, transcripts, tools and turns', async () => {
@@ -222,7 +222,8 @@ describe('tools', () => {
 describe('prompt', () => {
   it('names the language and the game and forbids disclaimers', () => {
     const text = systemPrompt({ language: 'ar-YE', gameName: 'Hollow Knight' });
-    expect(text).toContain('Speak Arabic');
+    expect(text).toContain('Always speak Arabic');
+    expect(text).toContain('you speak Arabic only');
     expect(text).toContain('Hollow Knight');
     expect(text).toContain('disclaimers');
     expect(text).toContain('[GAME]');

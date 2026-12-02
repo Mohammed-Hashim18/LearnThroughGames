@@ -15,6 +15,12 @@ export interface UtteranceOptions {
   maxMs?: number;
   /** Also report the first part of a long sentence after this much speech (0 = never). */
   earlyMs?: number;
+  /**
+   * Follow the room's noise: speech is about 3x louder than the quiet between sentences, so a
+   * quiet microphone still works (a fixed 0.02 missed it) and a noisy room does not count as
+   * speech. `threshold` is then only the starting point.
+   */
+  adaptive?: boolean;
 }
 
 function join(chunks: Int16Array[]): Int16Array {
@@ -40,6 +46,7 @@ export class UtteranceDetector {
   #speaking = false;
 
   #earlySent = false;
+  #floor = -1;
 
   constructor(
     readonly onUtterance: (pcm: Int16Array) => void,
@@ -54,8 +61,15 @@ export class UtteranceDetector {
       minSpeechMs: 250,
       maxMs: 15_000,
       earlyMs: 0,
+      adaptive: false,
       ...options,
     };
+  }
+
+  /** The loudness that counts as speech now. */
+  get threshold(): number {
+    if (!this.#o.adaptive || this.#floor < 0) return this.#o.threshold;
+    return Math.min(0.05, Math.max(0.006, this.#floor * 3));
   }
 
   /** Everything heard of the sentence so far; the sentence then ends without being reported. */
@@ -70,7 +84,12 @@ export class UtteranceDetector {
     const ms = (pcm.length / 16000) * 1000;
     let sum = 0;
     for (const v of pcm) sum += (v / 0x8000) ** 2;
-    const loud = Math.sqrt(sum / Math.max(1, pcm.length)) >= this.#o.threshold;
+    const rms = Math.sqrt(sum / Math.max(1, pcm.length));
+    const loud = rms >= this.threshold;
+    // Learn the room's noise from quiet moments between sentences only.
+    if (this.#o.adaptive && !this.#speaking && !loud) {
+      this.#floor = this.#floor < 0 ? rms : this.#floor * 0.95 + rms * 0.05;
+    }
     if (!this.#speaking) {
       // Keep a little audio before speech starts so the first sound is not cut.
       this.#chunks.push(pcm);

@@ -19,8 +19,8 @@ export interface GeminiLiveOptions {
   /** Prebuilt voice name; the model's default when omitted. */
   voice?: string;
   /**
-   * How long the player must be quiet before the model answers. 300 ms measured best
-   * (docs/VOICE-LIVE.md); shorter brings nothing.
+   * How long the player must be quiet before the model answers. 300 ms was fastest
+   * (docs/VOICE-LIVE.md) but cut players off mid-thought in play-tests; 800 ms by default.
    */
   silenceMs?: number;
   /** Opens the socket (the browser WebSocket by default). */
@@ -73,8 +73,11 @@ export function setupMessage(options: GeminiLiveOptions): Record<string, unknown
       contextWindowCompression: { slidingWindow: {} },
       realtimeInputConfig: {
         automaticActivityDetection: {
-          endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
-          silenceDurationMs: options.silenceMs ?? 300,
+          // Low: game sounds and breathing do not count as the player starting to talk (which
+          // cut the companion off), and short pauses do not end the player's turn.
+          startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
+          endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
+          silenceDurationMs: options.silenceMs ?? 800,
         },
       },
     },

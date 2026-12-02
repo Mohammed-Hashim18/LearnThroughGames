@@ -44,7 +44,7 @@ const SPEECH_LEVEL = 0.04;
 /** After the microphone failed to open (no device, permission), try again after this long. */
 const MIC_RETRY_MS = 10_000;
 /** Wake word: short bits of speech, cut at a short pause (a call is a few words). */
-const WAKE_VAD = { silenceMs: 700, minSpeechMs: 250, maxMs: 6_000 };
+const WAKE_VAD = { silenceMs: 700, minSpeechMs: 250, maxMs: 6_000, adaptive: true };
 
 /**
  * Live voice in the overlay: one conductor (packages/live) fed by the hub's messages, the
@@ -268,7 +268,9 @@ export function useLiveVoice(
         ? tapped || (live.busy && sessionUp && now - spokeAt < ANSWER_WINDOW_MS)
         : tapped || live.wantsMic();
       if (config.listen === 'always' && playingRef.current) wantLive = true;
-      const wantWake = wakeMode && !wantLive && playingRef.current && !micProblem;
+      // The wake word is heard on this PC only, so it listens whenever live voice is on (not
+      // only while a game is in play: players try "hey buddy" from the main window first).
+      const wantWake = wakeMode && !wantLive && !micProblem;
       route = wantLive ? 'live' : wantWake ? 'wake' : 'none';
       const want = wantLive || wantWake;
       if (want && !mic && !opening && !micProblem) {

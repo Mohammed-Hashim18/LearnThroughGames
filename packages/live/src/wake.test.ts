@@ -42,4 +42,9 @@ describe('matchWake', () => {
     expect(matchWake('يا نجم', own).matched).toBe(true);
     expect(matchWake('hey buddy', own).matched).toBe(false);
   });
+  it('hears what Whisper tiny often writes for "buddy"', () => {
+    expect(matchWake('Hey body!').matched).toBe(true);
+    expect(matchWake('Hey, Bady.').matched).toBe(true);
+    expect(matchWake('Okay buddy, quiz me').rest).toBe('quiz me');
+  });
 });

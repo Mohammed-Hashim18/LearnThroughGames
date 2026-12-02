@@ -51,3 +51,17 @@ describe('UtteranceDetector', () => {
     expect(got).toHaveLength(0);
   });
 });
+
+describe('UtteranceDetector adaptive', () => {
+  const tone = (level: number, ms: number) =>
+    new Int16Array((16000 * ms) / 1000).fill(Math.round(level * 0x7fff));
+  it('hears a quiet microphone once it has learned the room', () => {
+    const heard: Int16Array[] = [];
+    const d = new UtteranceDetector((pcm) => heard.push(pcm), { adaptive: true, silenceMs: 200 });
+    for (let i = 0; i < 50; i++) d.push(tone(0.002, 40));
+    expect(d.threshold).toBeLessThan(0.02);
+    for (let i = 0; i < 20; i++) d.push(tone(0.012, 40));
+    for (let i = 0; i < 10; i++) d.push(tone(0.002, 40));
+    expect(heard).toHaveLength(1);
+  });
+});

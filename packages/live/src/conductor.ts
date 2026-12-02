@@ -12,7 +12,7 @@ import type {
 import { pcm16ToBase64 } from './audio.ts';
 import type { LinkEvents, LiveLink, ToolCall, ToolResult } from './link.ts';
 import type { CompanionMemory } from './memory.ts';
-import type { PromptOptions } from './prompt.ts';
+import { languageName, type PromptOptions } from './prompt.ts';
 import type { Snippet } from './search.ts';
 import { answerText, TOOL, toolAnswer } from './tools.ts';
 
@@ -715,7 +715,9 @@ ${lesson.body.slice(0, 4000)}`,
         if (this.#reminded.has(id)) return;
       }
       this.#heardSinceTurn = '';
-      this.#link.sendText(`[GAME] The player said: "${heard.slice(0, 200)}". Answer them now.`);
+      this.#link.sendText(
+        this.#inLanguage(`[GAME] The player said: "${heard.slice(0, 200)}". Answer them now.`),
+      );
     }, this.#o.stallMs ?? 5_000);
   }
 
@@ -785,8 +787,11 @@ ${lesson.body.slice(0, 4000)}`,
     });
   }
 
-  #say(text: string, open = false) {
+  #say(raw: string, open = false) {
     this.#touch();
+    // Every game note repeats the language: one misheard word once made the companion carry on
+    // in Spanish.
+    const text = this.#inLanguage(raw);
     if (this.#link) {
       if (!this.#linkReady) this.#unconfirmed.push(text);
       this.#link.sendText(text);
@@ -795,6 +800,13 @@ ${lesson.body.slice(0, 4000)}`,
     if (!open && !this.#connecting) return;
     this.#pending.push(text);
     this.#ensureLink(open);
+  }
+
+  /** A game note with the language repeated at its end. */
+  #inLanguage(text: string): string {
+    return text.startsWith('[GAME]')
+      ? `${text} (Speak ${languageName(this.#prompt.language)}.)`
+      : text;
   }
 
   #reply(result: ToolResult) {
@@ -889,8 +901,9 @@ ${lesson.body.slice(0, 4000)}`,
     let link: LiveLink | undefined;
     const resume = this.#freshResume();
     // A fresh session knows nothing: tell it again about the question or lesson still open.
-    if (!resume && this.busy && this.#openNote && !this.#pending.includes(this.#openNote)) {
-      this.#pending.unshift(this.#openNote);
+    const openNote = this.#openNote ? this.#inLanguage(this.#openNote) : undefined;
+    if (!resume && this.busy && openNote && !this.#pending.includes(openNote)) {
+      this.#pending.unshift(openNote);
     }
     Promise.resolve()
       .then(() =>
