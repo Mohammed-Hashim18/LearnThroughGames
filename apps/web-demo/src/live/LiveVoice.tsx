@@ -120,7 +120,10 @@ export function LiveButton(props: {
   );
 }
 
-/** What the companion hears and says, under the stage's top bar. */
+/**
+ * Live voice status under the stage's top bar: connecting, listening, what it heard, problems.
+ * Not what the companion says: you hear that (a caption of it covered the game).
+ */
 export function LiveCaption(props: { lang: Lang; view: DemoLiveView; rtl: boolean }) {
   const text = TEXT[props.lang];
   const { view } = props;
@@ -133,7 +136,7 @@ export function LiveCaption(props: { lang: Lang; view: DemoLiveView; rtl: boolea
     line = view.error;
     kind = 'error';
   } else if (view.phase === 'connecting') line = text.connecting;
-  else if (view.phase === 'talking' && view.said) line = view.said;
+  else if (view.phase === 'talking') return null;
   else if (view.heard) {
     line = view.heard;
     kind = 'heard';

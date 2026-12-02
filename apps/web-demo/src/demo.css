@@ -1131,3 +1131,23 @@ kbd {
   color: #fff;
   text-align: center;
 }
+
+/* Phones: the talk button becomes a round microphone (its words covered the score), and the
+   companion's bubble gets smaller so it does not hide the level. */
+@media (max-width: 560px) {
+  .live-button {
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+  }
+  .live-button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .stage .buddy-anchor .companion-bubble {
+    min-width: 7em;
+    max-width: 55vw;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}

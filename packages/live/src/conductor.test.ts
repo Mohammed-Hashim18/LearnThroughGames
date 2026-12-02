@@ -872,6 +872,33 @@ describe('LiveConductor: closed questions and dropped sessions', () => {
     expect(conductor.busy).toBe(false);
   });
 
+  it('goes quiet at once when the player presses "Later"', async () => {
+    const played: string[] = [];
+    let stopped = 0;
+    const { conductor, links } = setup({
+      media: { onAudio: (d) => played.push(d), onInterrupted: () => stopped++ },
+    });
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0];
+    link?.events.onReady?.();
+    link?.events.onAudio?.('a1', 24000);
+    conductor.hub(state({}));
+    expect(stopped).toBe(1);
+    expect(link?.texts.at(-1)).toContain('Later');
+    // The rest of what it was saying, and a reply to the note, stay silent…
+    link?.events.onAudio?.('a2', 24000);
+    link?.events.onOutputText?.('Okay!');
+    link?.events.onTurnComplete?.();
+    link?.events.onAudio?.('a3', 24000);
+    expect(played).toEqual(['a1']);
+    expect(conductor.state.said).toBe('');
+    // …until the player talks to it again.
+    link?.events.onInputText?.('hey');
+    link?.events.onAudio?.('a4', 24000);
+    expect(played).toEqual(['a1', 'a4']);
+  });
+
   it('reconnects at once when the session ends on its own with a question open', async () => {
     const { conductor, links } = setup();
     conductor.hub(challenge());

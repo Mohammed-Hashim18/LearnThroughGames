@@ -205,7 +205,7 @@
 .stage .buddy-anchor {
   position: absolute;
   z-index: 25;
-  width: clamp(46px, calc(var(--stage-w) * 0.065), 84px);
+  width: clamp(34px, calc(var(--stage-w) * 0.046), 60px);
   transform: translate(-50%, -50%);
   pointer-events: none;
   will-change: left, top;
@@ -240,7 +240,7 @@
   top: auto !important;
   right: 2.5%;
   bottom: 4%;
-  width: clamp(64px, calc(var(--stage-w) * 0.11), 130px);
+  width: clamp(48px, calc(var(--stage-w) * 0.075), 90px);
   transform: none;
 }
 .stage .buddy-anchor.docked .companion-bubble {
