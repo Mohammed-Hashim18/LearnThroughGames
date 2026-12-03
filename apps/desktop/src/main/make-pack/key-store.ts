@@ -13,7 +13,8 @@ export type KeySource = 'saved' | 'session' | 'env' | 'none';
 
 /** A Gemini key looks like one word of letters, digits, "-" and "_". */
 export function isPlausibleKey(key: string): boolean {
-  return /^[A-Za-z0-9_-]{20,200}$/.test(key);
+  // Google's keys are letters, digits, - and _ ("AIza…"); newer formats also use dots.
+  return /^[A-Za-z0-9_.-]{20,200}$/.test(key);
 }
 
 /**
