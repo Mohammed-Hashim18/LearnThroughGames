@@ -1,0 +1,64 @@
+{
+  "id": "u1-l1",
+  "unitId": "u1",
+  "sourceLessonId": "u1-l1",
+  "title": "Bugs and Spiders",
+  "sections": [
+    {
+      "kind": "hook",
+      "title": "Is a spider a bug?",
+      "body": "Most people call spiders bugs. But scientists say a spider is not an insect at all! Let's find out why.",
+      "factIds": []
+    },
+    {
+      "kind": "explain",
+      "title": "What makes an insect",
+      "body": "Insects have **six legs**. Their body has **three parts**: the head, the thorax and the abdomen.",
+      "factIds": [
+        "u1-l1-f01",
+        "u1-l1-f02"
+      ]
+    },
+    {
+      "kind": "explain",
+      "title": "Spiders are different",
+      "body": "Spiders have **eight legs** and a body in only **two parts**. That's why spiders are **arachnids**, not insects.",
+      "factIds": [
+        "u1-l1-f03",
+        "u1-l1-f04",
+        "u1-l1-f05"
+      ]
+    },
+    {
+      "kind": "did-you-know",
+      "title": "Tiny superpowers",
+      "body": "Butterflies taste with their **feet**, and ants can carry **many times** their own body weight.",
+      "factIds": [
+        "u1-l1-f06",
+        "u1-l1-f07"
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Remember",
+      "body": "Six legs and three parts = insect. Eight legs and two parts = spider (arachnid).",
+      "factIds": [
+        "u1-l1-f01",
+        "u1-l1-f02",
+        "u1-l1-f03",
+        "u1-l1-f04",
+        "u1-l1-f05"
+      ]
+    }
+  ],
+  "keyWords": [
+    {
+      "term": "Insect",
+      "meaning": "A small animal with six legs and a body in three parts."
+    },
+    {
+      "term": "Arachnid",
+      "meaning": "An animal like a spider, with eight legs and a body in two parts."
+    }
+  ]
+}
