@@ -1,0 +1,270 @@
+[
+  {
+    "id": "u1-l1-q01",
+    "type": "true-false",
+    "factIds": [
+      "u1-l1-f03",
+      "u1-l1-f04",
+      "u1-l1-f05"
+    ],
+    "prompt": "A spider is not an insect, because it has eight legs and a body in two parts.",
+    "answer": true,
+    "explanation": "Right! Spiders are arachnids: eight legs and two body parts. Insects have six legs and three parts.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l1-q02",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l1-f01"
+    ],
+    "prompt": "How many legs does an insect have?",
+    "choices": [
+      "Six",
+      "Four",
+      "Eight",
+      "Ten"
+    ],
+    "answerIndex": 0,
+    "explanation": "Insects have six legs.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l1-q03",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l1-f03"
+    ],
+    "prompt": "How many legs does a spider have?",
+    "choices": [
+      "Six",
+      "Ten",
+      "Eight"
+    ],
+    "answerIndex": 2,
+    "explanation": "Spiders have eight legs.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l1-q04",
+    "type": "ordering",
+    "factIds": [
+      "u1-l1-f02"
+    ],
+    "prompt": "Put an insect's body parts in order, from front to back.",
+    "items": [
+      "Head",
+      "Thorax",
+      "Abdomen"
+    ],
+    "explanation": "An insect's body goes head, thorax, abdomen.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l1-q05",
+    "type": "true-false",
+    "factIds": [
+      "u1-l1-f05"
+    ],
+    "prompt": "Spiders are a kind of insect.",
+    "answer": false,
+    "explanation": "Spiders are arachnids, not insects.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l1-q06",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l1-f06"
+    ],
+    "prompt": "What do butterflies use to taste their food?",
+    "choices": [
+      "Their wings",
+      "Their eyes",
+      "Their antennae",
+      "Their feet"
+    ],
+    "answerIndex": 3,
+    "explanation": "Butterflies taste with their feet!",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l1-q07",
+    "type": "true-false",
+    "factIds": [
+      "u1-l1-f07"
+    ],
+    "prompt": "An ant can carry many times its own body weight.",
+    "answer": true,
+    "explanation": "Yes! Ants are tiny but super strong for their size.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l2-q01",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l2-f01"
+    ],
+    "prompt": "What is the largest animal that has ever lived?",
+    "choices": [
+      "Blue whale",
+      "African elephant",
+      "T. rex",
+      "Giraffe"
+    ],
+    "answerIndex": 0,
+    "explanation": "The blue whale is bigger than any dinosaur ever was.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l2-q02",
+    "type": "true-false",
+    "factIds": [
+      "u1-l2-f02"
+    ],
+    "prompt": "Dolphins are fish, so they breathe underwater.",
+    "answer": false,
+    "explanation": "Dolphins are mammals. They come up to breathe air.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l2-q03",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l2-f03"
+    ],
+    "prompt": "How many hearts does an octopus have?",
+    "choices": [
+      "One",
+      "Two",
+      "Three",
+      "Eight"
+    ],
+    "answerIndex": 2,
+    "explanation": "An octopus has three hearts.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l2-q04",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l2-f04"
+    ],
+    "prompt": "Which mammal can truly fly?",
+    "choices": [
+      "Flying squirrel",
+      "Bat",
+      "Penguin",
+      "Ostrich"
+    ],
+    "answerIndex": 1,
+    "explanation": "Bats are the only mammals that can truly fly. Flying squirrels only glide.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l2-q05",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l2-f05"
+    ],
+    "prompt": "Which is the fastest animal on land?",
+    "choices": [
+      "Horse",
+      "Lion",
+      "Kangaroo",
+      "Cheetah"
+    ],
+    "answerIndex": 3,
+    "explanation": "The cheetah is the fastest land animal.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l2-q06",
+    "type": "true-false",
+    "factIds": [
+      "u1-l2-f06"
+    ],
+    "prompt": "Penguins are birds that cannot fly.",
+    "answer": true,
+    "explanation": "Right! Penguins cannot fly, but they are amazing swimmers.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l2-q07",
+    "type": "true-false",
+    "factIds": [
+      "u1-l2-f07"
+    ],
+    "prompt": "Frogs start their life in water.",
+    "answer": true,
+    "explanation": "Yes! Frogs start as tadpoles in water. They are amphibians.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l2-q08",
+    "type": "matching",
+    "factIds": [
+      "u1-l2-f01",
+      "u1-l2-f05",
+      "u1-l2-f03"
+    ],
+    "prompt": "Match each animal with its record.",
+    "pairs": [
+      {
+        "left": "Blue whale",
+        "right": "largest animal ever"
+      },
+      {
+        "left": "Cheetah",
+        "right": "fastest on land"
+      },
+      {
+        "left": "Octopus",
+        "right": "three hearts"
+      }
+    ],
+    "explanation": "Blue whale: biggest ever. Cheetah: fastest on land. Octopus: three hearts.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l2-q09",
+    "type": "multiple-choice",
+    "factIds": [
+      "u1-l2-f07"
+    ],
+    "prompt": "What kind of animal is a frog?",
+    "choices": [
+      "Amphibian",
+      "Reptile",
+      "Mammal",
+      "Fish"
+    ],
+    "answerIndex": 0,
+    "explanation": "Frogs are amphibians: they live in water and on land.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l2-q10",
+    "type": "true-false",
+    "factIds": [
+      "u1-l2-f02"
+    ],
+    "prompt": "Whales are mammals and breathe air.",
+    "answer": true,
+    "explanation": "Yes! Whales breathe air through a blowhole.",
+    "difficulty": 1
+  },
+  {
+    "id": "u1-l2-q11",
+    "type": "typed",
+    "factIds": [
+      "u1-l2-f05"
+    ],
+    "prompt": "Type the name of the fastest land animal.",
+    "answers": [
+      "cheetah"
+    ],
+    "explanation": "The cheetah is the fastest land animal.",
+    "difficulty": 2
+  }
+]

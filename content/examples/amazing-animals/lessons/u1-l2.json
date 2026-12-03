@@ -1,0 +1,65 @@
+{
+  "id": "u1-l2",
+  "unitId": "u1",
+  "sourceLessonId": "u1-l2",
+  "title": "Giants, Speedsters and Surprises",
+  "sections": [
+    {
+      "kind": "hook",
+      "title": "Bigger than a dinosaur",
+      "body": "The biggest animal that ever lived is not a dinosaur. It is alive today, and it swims in the ocean!",
+      "factIds": []
+    },
+    {
+      "kind": "explain",
+      "title": "Ocean giants",
+      "body": "The **blue whale** is the largest animal that has ever lived. Whales and dolphins are **mammals**, so they come up to **breathe air**.",
+      "factIds": [
+        "u1-l2-f01",
+        "u1-l2-f02"
+      ]
+    },
+    {
+      "kind": "explain",
+      "title": "Record breakers",
+      "body": "The **cheetah** is the fastest land animal. **Bats** are the only mammals that can truly fly. An **octopus** has three hearts!",
+      "factIds": [
+        "u1-l2-f03",
+        "u1-l2-f04",
+        "u1-l2-f05"
+      ]
+    },
+    {
+      "kind": "example",
+      "title": "Surprising lives",
+      "body": "**Penguins** are birds that cannot fly, but they swim very well. **Frogs** are amphibians: they start life in water as tadpoles and can live on land as adults.",
+      "factIds": [
+        "u1-l2-f06",
+        "u1-l2-f07"
+      ]
+    },
+    {
+      "kind": "summary",
+      "title": "Quick recap",
+      "body": "Blue whale: biggest ever. Cheetah: fastest on land. Bat: the flying mammal. Octopus: three hearts. Penguin: a bird that swims. Frog: an amphibian.",
+      "factIds": [
+        "u1-l2-f01",
+        "u1-l2-f03",
+        "u1-l2-f04",
+        "u1-l2-f05",
+        "u1-l2-f06",
+        "u1-l2-f07"
+      ]
+    }
+  ],
+  "keyWords": [
+    {
+      "term": "Mammal",
+      "meaning": "An animal that breathes air and feeds its babies milk."
+    },
+    {
+      "term": "Amphibian",
+      "meaning": "An animal that starts life in water and can live on land."
+    }
+  ]
+}

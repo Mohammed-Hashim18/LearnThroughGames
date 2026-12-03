@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "id": "example-amazing-animals",
+  "title": "Amazing Animals",
+  "language": "en",
+  "subject": "science",
+  "audience": {
+    "grade": 4,
+    "ageRange": "9-11"
+  },
+  "source": {
+    "title": "Written for this project as a sample",
+    "pageOffset": 0
+  },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "Amazing Animals",
+      "lessons": [
+        {
+          "id": "u1-l1",
+          "title": "Bugs and spiders",
+          "pages": [
+            1,
+            1
+          ]
+        },
+        {
+          "id": "u1-l2",
+          "title": "Giants, speedsters and surprises",
+          "pages": [
+            2,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}
