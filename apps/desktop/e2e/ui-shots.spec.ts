@@ -110,7 +110,7 @@ async function connectGame(): Promise<WebSocket> {
 const died = (id: string) =>
   JSON.stringify({ type: 'event', id, name: 'player.died', at: new Date().toISOString() });
 
-const LABELS = {
+const _LABELS = {
   en: { settings: 'Settings', progress: 'My progress', newPack: 'New pack', home: 'Home' },
   ar: { settings: 'الإعدادات', progress: 'تقدّمي', newPack: '', home: '' },
 };
@@ -148,7 +148,7 @@ for (const [lang, pack] of [
     const items = main.locator('.side-item');
     const count = await items.count();
     const names: string[] = [];
-    for (let i = 0; i < count; i++) names.push((await items.nth(i).innerText()).trim());
+    for (let i = 0; i < count; i++) names.push(((await items.nth(i).textContent()) ?? '').trim());
     let n = 6;
     for (let i = 1; i < count; i++) {
       const name = names[i] ?? '';

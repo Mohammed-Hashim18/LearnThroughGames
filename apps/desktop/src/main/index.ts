@@ -1423,6 +1423,8 @@ app.whenReady().then(async () => {
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
   toggleXp = () => overlay.webContents.send(IPC.toggleXpBadge);
   globalShortcut.register('CommandOrControl+Shift+H', () => toggleXp());
+  // Mutes or unmutes the talking companion (live voice), from anywhere, also inside the game.
+  globalShortcut.register('CommandOrControl+Shift+M', () => overlay.webContents.send(IPC.liveMute));
   let applied = settings;
   applySettings = (reason, quiet = false) => {
     const next = currentSettings();

@@ -32,6 +32,8 @@ export interface OverlayBridge {
   request(what: 'question' | 'lesson', prompt?: string): void;
   /** Live voice: the companion talks, or the microphone is open for it (games show it). */
   companionVoice(voice: { speaking: boolean; listening: boolean }): void;
+  /** Ctrl+Shift+M: mute or unmute the talking companion. */
+  onLiveMute(listener: () => void): () => void;
 }
 
 /** Live voice settings for the overlay (liveVoice*, voiceHotkey). */
@@ -112,6 +114,7 @@ export const IPC = {
   xpBadge: 'gl:xp-badge',
   display: 'gl:display',
   toggleXpBadge: 'gl:toggle-xp-badge',
+  liveMute: 'gl:live-mute',
   voiceConfig: 'gl:voice-config',
   voiceHotkey: 'gl:voice-hotkey',
   voiceReady: 'gl:voice-ready',

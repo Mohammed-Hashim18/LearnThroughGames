@@ -28,6 +28,7 @@ const TEXT = {
     hint: 'Answer out loud, or press Talk (T) and ask anything.',
     micProblem: 'The microphone could not be opened. Check the browser’s permission.',
     left: '{n} free voice sessions left today',
+    muted: 'Companion muted · press M to unmute',
   },
   ar: {
     turnOn: 'تحدّث مع الرفيق',
@@ -51,6 +52,7 @@ const TEXT = {
     hint: 'أجب بصوتك، أو اضغط «تحدّث» (T) واسأل عن أي شيء.',
     micProblem: 'تعذّر فتح الميكروفون. تحقّق من إذن المتصفح.',
     left: 'بقي {n} من جلسات الصوت المجانية اليوم',
+    muted: 'الرفيق صامت · اضغط M لإعادة صوته',
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -62,15 +64,23 @@ export function LiveButton(props: {
   onAsk: () => void;
   onTalk: () => void;
   onOff: () => void;
+  onMute: () => void;
 }) {
   const text = TEXT[props.lang];
-  const { on, onTalk } = props;
+  const { on, onTalk, onMute } = props;
   // T talks, like the app's voice hotkey (not while typing).
   useEffect(() => {
     if (!on) return;
     const onKey = (e: KeyboardEvent) => {
       // The key's place, not its letter: on an Arabic keyboard the T key types "ف".
-      if (e.code !== 'KeyT' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (
+        (e.code !== 'KeyT' && e.code !== 'KeyM') ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+      )
+        return;
       const target = e.target;
       if (
         target instanceof HTMLInputElement ||
@@ -79,11 +89,12 @@ export function LiveButton(props: {
       ) {
         return;
       }
-      onTalk();
+      if (e.code === 'KeyM') onMute();
+      else onTalk();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [on, onTalk]);
+  }, [on, onTalk, onMute]);
   if (!on) {
     return (
       <button type="button" className="live-button" onClick={props.onAsk} data-testid="live-on">
@@ -129,7 +140,9 @@ export function LiveCaption(props: { lang: Lang; view: DemoLiveView; rtl: boolea
   const { view } = props;
   let line: string | undefined;
   let kind = 'said';
-  if (view.micProblem) {
+  if (view.muted) {
+    line = text.muted;
+  } else if (view.micProblem) {
     line = text.micProblem;
     kind = 'error';
   } else if (view.phase === 'error') {

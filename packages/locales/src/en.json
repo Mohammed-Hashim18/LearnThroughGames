@@ -55,6 +55,7 @@
     "voiceError": "Voice answers are not working (microphone or speech model)",
     "voiceOtherKinds": "Voice answers work for multiple-choice, true/false and typed questions. Here, use the keys or click.",
     "liveConnecting": "Connecting…",
+    "liveMuted": "Companion muted · Ctrl+Shift+M to unmute",
     "liveListening": "Listening… just talk",
     "liveTalking": "Talking",
     "liveTalkHint": "Press {hotkey} to talk",

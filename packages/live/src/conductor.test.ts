@@ -1,6 +1,6 @@
 import type { Answer, ChallengeMessage, HubToClient } from '@game-learning/protocol';
 import { describe, expect, it } from 'vitest';
-import { type ConductorOptions, LiveConductor } from './conductor.ts';
+import { type ConductorOptions, isQuietCommand, LiveConductor } from './conductor.ts';
 import type { LinkEvents, LiveLink, ToolResult } from './link.ts';
 import { CompanionMemory } from './memory.ts';
 import type { PromptOptions } from './prompt.ts';
@@ -849,6 +849,17 @@ describe('LiveConductor resumption', () => {
   });
 });
 
+describe('isQuietCommand', () => {
+  it('hears "be quiet" in English and Arabic, not ordinary words', () => {
+    expect(isQuietCommand('Okay, shut up please')).toBe(true);
+    expect(isQuietCommand('can you be quiet')).toBe(true);
+    expect(isQuietCommand('اسكت شوي')).toBe(true);
+    expect(isQuietCommand('كفى')).toBe(true);
+    expect(isQuietCommand('the answer is the heart')).toBe(false);
+    expect(isQuietCommand('خلاص فهمت')).toBe(false);
+  });
+});
+
 describe('LiveConductor: closed questions and dropped sessions', () => {
   const state = (open?: { challengeId?: string; lessonId?: string }): HubToClient => ({
     type: 'state',
@@ -870,6 +881,33 @@ describe('LiveConductor: closed questions and dropped sessions', () => {
     expect(conductor.busy).toBe(true);
     conductor.hub(state({}));
     expect(conductor.busy).toBe(false);
+  });
+
+  it('stops talking when told to be quiet, and stays muted while muted', async () => {
+    const played: string[] = [];
+    const { conductor, links } = setup({
+      media: { onAudio: (d) => played.push(d), onInterrupted: () => {} },
+    });
+    conductor.hub(challenge());
+    await flush();
+    const link = links[0];
+    link?.events.onReady?.();
+    link?.events.onInputText?.('اسكت');
+    link?.events.onAudio?.('a1', 24000);
+    expect(played).toEqual([]);
+    expect(link?.texts.filter((t) => t.includes('be quiet'))).toHaveLength(1);
+    link?.events.onInputText?.(' شوي');
+    expect(link?.texts.filter((t) => t.includes('be quiet'))).toHaveLength(1);
+
+    conductor.setMuted(true);
+    expect(conductor.state.muted).toBe(true);
+    expect(conductor.wantsMic()).toBe(false);
+    const sent = link?.texts.length ?? 0;
+    conductor.hub(feedback(true));
+    expect(link?.texts.length).toBe(sent);
+    conductor.setMuted(false);
+    link?.events.onAudio?.('a2', 24000);
+    expect(played).toEqual(['a2']);
   });
 
   it('goes quiet at once when the player presses "Later"', async () => {
