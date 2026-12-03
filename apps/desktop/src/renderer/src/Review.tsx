@@ -66,10 +66,12 @@ function Locked({
   const t = TEXT[language];
   const [pin, setPin] = useState('');
   const [wrong, setWrong] = useState(false);
+  const [wait, setWait] = useState(0);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next = await api.unlock(pin);
     setWrong(next.locked);
+    setWait(next.locked ? (next.waitSeconds ?? 0) : 0);
     if (!next.locked) onStatus(next);
   };
   return (
@@ -95,7 +97,7 @@ function Locked({
         </button>
         {wrong && (
           <p role="alert" className="problem">
-            {t.wrongPin}
+            {wait > 0 ? t.pinWait.replace('{seconds}', String(wait)) : t.wrongPin}
           </p>
         )}
       </form>

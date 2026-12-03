@@ -11,6 +11,7 @@ import type { ReviewBadge } from '@game-learning/content';
 import {
   BUNDLE_EXTENSION,
   BundleError,
+  BundleExistsError,
   bundlePack,
   installBundle,
 } from '@game-learning/content/bundle';
@@ -47,6 +48,7 @@ import {
   settingsFile,
   settingsJsonSchema,
   TEMPLATES,
+  tryPin,
   weeklyDue,
   weeklyHtml,
   weeklySummary,
@@ -78,6 +80,7 @@ import WebSocket from 'ws';
 import { IPC, type LiveConfig, type VoiceConfig } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import { gameMayChange, navigationAllowed } from './guards.ts';
 import {
   installId,
   LiveService,
@@ -149,7 +152,9 @@ function switchLanguage(language: 'ar' | 'en', packDirNow: string) {
   restart(`language switched to ${language}`);
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// One app at a time. app.quit() would only quit later: the rest of the start-up would still run
+// (a second hub on another port, windows, or a start-up stopped halfway). Exit at once.
+if (!app.requestSingleInstanceLock()) app.exit(0);
 // The overlay loads speech models from glvoice:// (see voice-models.ts); registered before ready.
 registerVoiceScheme();
 // Opening the app again (Start menu, desktop icon) shows the main window of the running one.
@@ -359,7 +364,31 @@ async function openPackFile(path?: string) {
     if (result.canceled || !file) return;
   }
   try {
-    const installed = installBundle(readFileSync(file), packsRoot());
+    const bytes = readFileSync(file);
+    let installed: ReturnType<typeof installBundle>;
+    try {
+      installed = installBundle(bytes, packsRoot());
+    } catch (error) {
+      if (!(error instanceof BundleExistsError)) throw error;
+      const title = error.manifest.title;
+      const replace = await dialog.showMessageBox({
+        type: 'warning',
+        buttons: [say('استبدلها', 'Replace it'), say('إلغاء', 'Cancel')],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Game Learning',
+        message: say(
+          `الحزمة «${title}» موجودة على هذا الجهاز.`,
+          `The pack "${title}" is already on this PC.`,
+        ),
+        detail: say(
+          'استبدالها يحذف النسخة الموجودة (ومراجعتها إن وُجدت). يبقى تقدّمك.',
+          'Replacing it deletes the copy that is there (and its review, if any). Your progress stays.',
+        ),
+      });
+      if (replace.response !== 0) return;
+      installed = installBundle(bytes, packsRoot(), { replace: true });
+    }
     const answer = await dialog.showMessageBox({
       type: 'question',
       buttons: [say('ادرسها الآن', 'Study it now'), say('لاحقًا', 'Later')],
@@ -671,7 +700,7 @@ const gameSettingsMenu: SettingsMenu = {
   values: () => ({ ...currentSettings() }),
   locked: () => !settingsAllowed(),
   set(key, value) {
-    if (!settingsAllowed() || key === 'packDir') return false;
+    if (!settingsAllowed() || !gameMayChange(key)) return false;
     if (key === 'preset') {
       const known = [...PRESET_NAMES, ...listOwnTemplates().map((t) => t.id)];
       if (typeof value !== 'string' || !known.includes(value)) return false;
@@ -808,8 +837,13 @@ function registerSettingsHandlers() {
     log('live voice: the companion forgot what it remembered');
   });
   ipcMain.handle(SETTINGS_IPC.unlock, (_e, pin: string) => {
-    unlocked = checkPin(String(pin));
-    return unlocked;
+    const result = tryPin(String(pin));
+    unlocked = result.ok;
+    if (!result.ok)
+      log(
+        `settings: wrong PIN${result.waitSeconds ? `; next try in ${result.waitSeconds} s` : ''}`,
+      );
+    return result;
   });
   handleGuarded(SETTINGS_IPC.setPin, (_e, pin: string) => {
     setPin(String(pin));
@@ -1207,6 +1241,17 @@ function limitMicrophone(overlay: BrowserWindow) {
   );
 }
 
+// No page navigates away or opens a window by itself (a link, a script): only the app loads pages.
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', (event, url) => {
+    if (!navigationAllowed(contents.getURL(), url)) {
+      event.preventDefault();
+      log(`blocked a page from going to ${url.slice(0, 120)}`);
+    }
+  });
+});
+
 // ─── Live voice ─────────────────────────────────────────────────────────────────
 // Talking with the companion over the internet (opt-in); see main/live.ts, docs/VOICE-LIVE.md.
 
@@ -1370,7 +1415,7 @@ app.whenReady().then(async () => {
     builtIn: (dir) => isInside(examplesDir, dir) || resolve(dir) === resolve(examplesDir),
     language: () => ((homeInfo?.language ?? 'en').startsWith('ar') ? 'ar' : 'en'),
     locked: () => hasPin(),
-    checkPin: (pin) => checkPin(pin),
+    tryPin: (pin) => tryPin(pin),
     restart: (reason) => restart(reason),
     onChanged: reviewChanged,
     log,

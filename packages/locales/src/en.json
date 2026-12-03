@@ -296,7 +296,8 @@
       "saveKey": "Save key",
       "clearKey": "Remove",
       "badKey": "That does not look like a key."
-    }
+    },
+    "pinWait": "Too many wrong tries. Try again in {seconds} seconds."
   },
   "report": {
     "heading": "My progress",
@@ -593,6 +594,7 @@
       "by": "by {name}",
       "outdated": "{count} new questions not reviewed",
       "partial": "{done} of {total} reviewed"
-    }
+    },
+    "pinWait": "Too many wrong tries. Try again in {seconds} seconds."
   }
 }

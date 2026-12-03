@@ -34,7 +34,8 @@ export interface ReviewDeps {
   language: () => 'ar' | 'en';
   /** A parent PIN is set. */
   locked: () => boolean;
-  checkPin: (pin: string) => boolean;
+  /** One try at the parent PIN (with the limit on wrong tries). */
+  tryPin: (pin: string) => { ok: boolean; waitSeconds: number };
   /** Restarts the app (the game then uses the review). */
   restart: (reason: string) => void;
   /** The review changed (the main window shows the badge). */
@@ -76,8 +77,17 @@ export function setUpReview(deps: ReviewDeps): { open(): void } {
     };
   }
 
+  /** Seconds the next PIN try must wait (after too many wrong ones). */
+  let pinWait = 0;
+
   async function status(): Promise<ReviewStatus> {
-    if (!allowed()) return { locked: true, language: deps.language() };
+    if (!allowed()) {
+      return {
+        locked: true,
+        language: deps.language(),
+        ...(pinWait > 0 ? { waitSeconds: pinWait } : {}),
+      };
+    }
     return { locked: false, data: await load() };
   }
 
@@ -110,7 +120,9 @@ export function setUpReview(deps: ReviewDeps): { open(): void } {
 
   handle(REVIEW_IPC.status, () => status());
   handle(REVIEW_IPC.unlock, (pin: string) => {
-    unlocked = deps.checkPin(String(pin ?? ''));
+    const result = deps.tryPin(String(pin ?? ''));
+    unlocked = result.ok;
+    pinWait = result.waitSeconds;
     return status();
   });
   handle(

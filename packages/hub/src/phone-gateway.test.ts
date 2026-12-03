@@ -26,7 +26,7 @@ afterEach(async () => {
   cleanup = [];
 });
 
-async function setup() {
+async function setup(now?: () => number) {
   const audioDir = mkdtempSync(join(tmpdir(), 'gl-phone-audio-'));
   writeFileSync(join(audioDir, 'q1.wav'), 'RIFF');
   const engine = new Engine({
@@ -40,7 +40,13 @@ async function setup() {
   });
   const hub: Hub = new Hub({ engine, port: 0, discoveryPath: false, audioDir, tickMs: 0 });
   await hub.start();
-  const gateway = new PhoneGateway({ hub, port: 0, host: '127.0.0.1', devicesFile: false });
+  const gateway = new PhoneGateway({
+    hub,
+    port: 0,
+    host: '127.0.0.1',
+    devicesFile: false,
+    ...(now ? { now } : {}),
+  });
   await gateway.start();
   cleanup.push(
     () => hub.stop(),
@@ -155,6 +161,24 @@ describe('PhoneGateway', () => {
       token: string;
     };
     expect(await phone(base, token, 'game').closedWith()).toBe(4001);
+  });
+
+  it('forgets a phone not used for 30 days; one that connects stays', async () => {
+    let now = Date.parse('2026-11-01T10:00:00Z');
+    const day = 24 * 60 * 60_000;
+    const { gateway, base } = await setup(() => now);
+    const used = (await (await pair(base, gateway.newPairingCode())).json()) as { token: string };
+    await (await pair(base, gateway.newPairingCode())).json(); // paired, never used again
+    expect(gateway.pairedPhones).toBe(2);
+    now += 20 * day;
+    const p = phone(base, used.token);
+    await p.next('welcome');
+    now += 20 * day; // 40 days after pairing, 20 after the first phone connected
+    expect(gateway.pairedPhones).toBe(1);
+    now += 31 * day;
+    expect(gateway.pairedPhones).toBe(0);
+    const late = phone(base, used.token);
+    expect(await late.closedWith()).toBe(4001);
   });
 
   it('forgets phones', async () => {
