@@ -31,15 +31,15 @@
   flex-wrap: wrap;
 }
 .make-pack small {
-  color: #a7adbb;
+  color: var(--text-2);
 }
 .make-pack textarea {
   font: inherit;
   font-size: 15px;
   line-height: 1.6;
-  color: #eef0f4;
-  background: #1f232c;
-  border: 1px solid #3a4152;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 10px 12px;
   resize: vertical;
@@ -52,8 +52,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #1f232c;
-  border: 1px solid #3a4152;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 8px 12px;
   margin: 0;
@@ -75,24 +75,24 @@
   background: none;
   border: none;
   padding: 0;
-  color: #8fb4ff;
+  color: var(--gold);
   text-decoration: underline;
   font-size: inherit;
 }
 .make-pack .icon.ok {
-  color: #5fd08e;
+  color: var(--ok);
 }
 .make-pack .callout {
   border-radius: 10px;
   padding: 10px 14px;
   margin: 10px 0;
-  background: #1c2433;
-  border: 1px solid #33425e;
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
   font-size: 14px;
 }
 .make-pack .callout p {
   margin: 4px 0 0;
-  color: #c9cfdb;
+  color: var(--text-2);
 }
 .make-pack .callout.warn {
   background: #2e2419;
@@ -114,10 +114,10 @@
   align-items: flex-start;
   gap: 10px;
   font-size: 16px;
-  color: #7d8494;
+  color: var(--muted);
 }
 .make-pack .steps li.active {
-  color: #eef0f4;
+  color: var(--text);
   font-weight: 700;
 }
 .make-pack .steps li.done {
@@ -155,17 +155,17 @@
   margin-bottom: 10px;
 }
 .make-pack .stats div {
-  background: #1f232c;
+  background: var(--surface-2);
   border-radius: 10px;
   padding: 8px 14px;
   min-width: 110px;
-  color: #a7adbb;
+  color: var(--text-2);
   font-size: 14px;
 }
 .make-pack .stats b {
   display: block;
   font-size: 22px;
-  color: #eef0f4;
+  color: var(--text);
 }
 .make-pack .types,
 .make-pack .checks {
@@ -191,13 +191,13 @@
   align-items: flex-start;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid #33425e;
-  background: #1a1e27;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
   cursor: pointer;
 }
 .make-pack .mode-choice.chosen {
-  border-color: #8fb4ff;
-  background: #1c2433;
+  border-color: var(--gold);
+  background: var(--surface-3);
 }
 .make-pack .mode-choice span {
   display: flex;
@@ -205,7 +205,7 @@
   gap: 4px;
 }
 .make-pack .mode-choice small {
-  color: #a7adbb;
+  color: var(--text-2);
 }
 .make-pack .own-ai {
   display: flex;
@@ -214,9 +214,20 @@
   padding: 10px 0;
 }
 .make-pack .own-ai small.ok {
-  color: #5fd08e;
+  color: var(--ok);
 }
 .make-pack .callout.ok-box {
   background: #17291f;
   border-color: #2f6b47;
+}
+.make-pack .second-opinion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+}
+.make-pack .second-opinion summary {
+  cursor: pointer;
 }

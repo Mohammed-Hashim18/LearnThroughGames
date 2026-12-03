@@ -127,7 +127,8 @@ test('saving a setting applies it without restarting the app (#97)', async () =>
   await new Promise((r) => setTimeout(r, 1500));
   // A restart would end this process (app.exit) and start a new one.
   expect(app.process().exitCode).toBeNull();
-  await expect(main.getByText('0/5')).toBeVisible();
+  await main.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(main.locator('.goal-tile').getByText('0/5')).toBeVisible();
 });
 
 test('a game dies, the overlay asks, and the answer is graded', async () => {

@@ -235,208 +235,231 @@ export function SettingsApp() {
   const current = data.templates.find((t) => t.id === values.preset);
 
   return (
-    <main dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
+    <main dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} className="settings-page">
       <h1>{text.title}</h1>
-
-      <section>
-        <h2>{text.profile}</h2>
-        <p className="note">{text.profileNote}</p>
-        <div className="row">
-          <select
-            value={data.profiles.active}
-            onChange={(e) => void api.switchProfile(e.target.value)}
-          >
-            {data.profiles.profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <input
-            value={newName}
-            placeholder={text.namePlaceholder}
-            maxLength={40}
-            onChange={(e) => setNewName(e.target.value)}
-          />
-          <button
-            type="button"
-            disabled={!newName.trim()}
-            onClick={() => void api.createProfile(newName)}
-          >
-            {text.newProfile}
-          </button>
-          <button
-            type="button"
-            disabled={!newName.trim() || newName.trim() === activeName}
-            onClick={() =>
-              void api
-                .renameProfile(data.profiles.active, newName)
-                .then(() => api.load().then(setData))
-            }
-          >
-            {text.rename}
-          </button>
-        </div>
-      </section>
-
-      {data.games.length > 0 && (
-        <section>
-          <h2>{text.scope}</h2>
-          <div className="row">
-            <select
-              aria-label={text.scope}
-              value={scope}
-              onChange={(e) => {
-                setScope(e.target.value);
-                void loadAll(e.target.value);
-              }}
-            >
-              <option value="">{text.allGames}</option>
-              {data.games.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          {scope && <p className="note">{text.gameNote}</p>}
-        </section>
-      )}
-
-      <section>
-        <h2>{text.template}</h2>
-        <p className="note">{text.templateNote}</p>
-        <div className="row">
-          <select
-            aria-label={text.template}
-            value={String(values.preset ?? '')}
-            onChange={(e) => chooseTemplate(e.target.value)}
-          >
-            {data.templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.own ? `${t.name} (${text.mine})` : t.name}
-              </option>
-            ))}
-          </select>
-          {current?.own && (
-            <button type="button" onClick={() => void api.exportTemplate(current.id)}>
-              {text.export}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() =>
-              void api.importTemplate().then((id) => {
-                if (id) void reload(id);
-              })
-            }
-          >
-            {text.import}
-          </button>
-        </div>
-        {current?.description && <p className="note">{current.description}</p>}
-        <div className="row">
-          <input
-            value={templateName}
-            placeholder={text.templateName}
-            maxLength={60}
-            onChange={(e) => setTemplateName(e.target.value)}
-          />
-          <button
-            type="button"
-            disabled={!templateName.trim()}
-            onClick={() =>
-              void api.saveTemplate(templateName, values).then((id) => {
-                setTemplateName('');
-                void reload(id);
-              })
-            }
-          >
-            {text.saveMine}
-          </button>
-        </div>
-      </section>
-
-      {grouped.map(([group, keys]) => (
-        <section key={group}>
-          <h2>{lookup(text.groups, group)}</h2>
-          {keys.map((key) => (
-            <Field
-              key={key}
-              name={key}
-              label={lookup(text.fields, key) ?? key}
-              schema={data.schema.properties[key] ?? {}}
-              value={values[key]}
-              lang={lang}
-              fromPreset={key in preset && !(key in data.written) && !changed.has(key)}
-              presetNote={text.fromPreset}
-              chooseLabel={text.choose}
-              onChange={(v) => setField(key, v)}
-            />
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label={text.title}>
+          <a href="#s-profile">{text.profile}</a>
+          {data.games.length > 0 && <a href="#s-scope">{text.scope}</a>}
+          <a href="#s-template">{text.template}</a>
+          {grouped.map(([group]) => (
+            <a key={group} href={`#s-${group}`}>
+              {lookup(text.groups, group)}
+            </a>
           ))}
-          {group === 'live' && values.liveVoice === 'hosted' && <LiveFreeLeft lang={lang} />}
-          {group === 'live' && <LiveKeys lang={lang} />}
-        </section>
-      ))}
-
-      {askLive && (
-        <div className="consent" role="dialog" aria-modal="true" aria-labelledby="consent-title">
-          <div className="consent-card">
-            <h2 id="consent-title">{text.live.consentTitle}</h2>
-            <p>{text.live.consentIntro}</p>
-            <ul>
-              <li>{text.live.consentSends}</li>
-              <li>{text.live.consentMemory}</li>
-              <li>{text.live.consentTo}</li>
-              <li>{text.live.consentMic}</li>
-              <li>{text.live.consentChild}</li>
-              <li>{text.live.consentOff}</li>
-            </ul>
+          <a href="#s-lock">{text.lock}</a>
+        </nav>
+        <div className="settings-body">
+          <section id="s-profile" className="set-card">
+            <h2>{text.profile}</h2>
+            <p className="note">{text.profileNote}</p>
             <div className="row">
+              <select
+                value={data.profiles.active}
+                onChange={(e) => void api.switchProfile(e.target.value)}
+              >
+                {data.profiles.profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={newName}
+                placeholder={text.namePlaceholder}
+                maxLength={40}
+                onChange={(e) => setNewName(e.target.value)}
+              />
               <button
                 type="button"
-                className="primary"
-                onClick={() => {
-                  set('liveVoice', askLive);
-                  set('liveVoiceAgreed', true);
-                  setAskLive(undefined);
-                }}
+                disabled={!newName.trim()}
+                onClick={() => void api.createProfile(newName)}
               >
-                {text.live.agree}
+                {text.newProfile}
               </button>
-              <button type="button" className="secondary" onClick={() => setAskLive(undefined)}>
-                {text.live.cancel}
+              <button
+                type="button"
+                disabled={!newName.trim() || newName.trim() === activeName}
+                onClick={() =>
+                  void api
+                    .renameProfile(data.profiles.active, newName)
+                    .then(() => api.load().then(setData))
+                }
+              >
+                {text.rename}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </section>
 
-      <section>
-        <h2>
-          <Lock size="1em" aria-hidden className="icon" /> {text.lock}
-        </h2>
-        <p className="note">{text.lockNote}</p>
-        {lock?.hasPin ? (
-          <button type="button" onClick={() => void api.clearPin()}>
-            {text.clearPin}
-          </button>
-        ) : (
-          <div className="row">
-            <input
-              type="password"
-              inputMode="numeric"
-              aria-label="PIN"
-              value={pin}
-              maxLength={8}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-            />
-            <button type="button" disabled={pin.length < 4} onClick={() => void api.setPin(pin)}>
-              {text.setPin}
-            </button>
-          </div>
-        )}
-      </section>
+          {data.games.length > 0 && (
+            <section id="s-scope" className="set-card">
+              <h2>{text.scope}</h2>
+              <div className="row">
+                <select
+                  aria-label={text.scope}
+                  value={scope}
+                  onChange={(e) => {
+                    setScope(e.target.value);
+                    void loadAll(e.target.value);
+                  }}
+                >
+                  <option value="">{text.allGames}</option>
+                  {data.games.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {scope && <p className="note">{text.gameNote}</p>}
+            </section>
+          )}
+
+          <section id="s-template" className="set-card">
+            <h2>{text.template}</h2>
+            <p className="note">{text.templateNote}</p>
+            <div className="row">
+              <select
+                aria-label={text.template}
+                value={String(values.preset ?? '')}
+                onChange={(e) => chooseTemplate(e.target.value)}
+              >
+                {data.templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.own ? `${t.name} (${text.mine})` : t.name}
+                  </option>
+                ))}
+              </select>
+              {current?.own && (
+                <button type="button" onClick={() => void api.exportTemplate(current.id)}>
+                  {text.export}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  void api.importTemplate().then((id) => {
+                    if (id) void reload(id);
+                  })
+                }
+              >
+                {text.import}
+              </button>
+            </div>
+            {current?.description && <p className="note">{current.description}</p>}
+            <div className="row">
+              <input
+                value={templateName}
+                placeholder={text.templateName}
+                maxLength={60}
+                onChange={(e) => setTemplateName(e.target.value)}
+              />
+              <button
+                type="button"
+                disabled={!templateName.trim()}
+                onClick={() =>
+                  void api.saveTemplate(templateName, values).then((id) => {
+                    setTemplateName('');
+                    void reload(id);
+                  })
+                }
+              >
+                {text.saveMine}
+              </button>
+            </div>
+          </section>
+
+          {grouped.map(([group, keys]) => (
+            <section key={group} id={`s-${group}`} className="set-card">
+              <h2>{lookup(text.groups, group)}</h2>
+              {keys.map((key) => (
+                <Field
+                  key={key}
+                  name={key}
+                  label={lookup(text.fields, key) ?? key}
+                  schema={data.schema.properties[key] ?? {}}
+                  value={values[key]}
+                  lang={lang}
+                  fromPreset={key in preset && !(key in data.written) && !changed.has(key)}
+                  presetNote={text.fromPreset}
+                  chooseLabel={text.choose}
+                  onChange={(v) => setField(key, v)}
+                />
+              ))}
+              {group === 'live' && values.liveVoice === 'hosted' && <LiveFreeLeft lang={lang} />}
+              {group === 'live' && <LiveKeys lang={lang} />}
+            </section>
+          ))}
+
+          {askLive && (
+            <div
+              className="consent"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="consent-title"
+            >
+              <div className="consent-card">
+                <h2 id="consent-title">{text.live.consentTitle}</h2>
+                <p>{text.live.consentIntro}</p>
+                <ul>
+                  <li>{text.live.consentSends}</li>
+                  <li>{text.live.consentMemory}</li>
+                  <li>{text.live.consentTo}</li>
+                  <li>{text.live.consentMic}</li>
+                  <li>{text.live.consentChild}</li>
+                  <li>{text.live.consentOff}</li>
+                </ul>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => {
+                      set('liveVoice', askLive);
+                      set('liveVoiceAgreed', true);
+                      setAskLive(undefined);
+                    }}
+                  >
+                    {text.live.agree}
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setAskLive(undefined)}>
+                    {text.live.cancel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <section id="s-lock" className="set-card">
+            <h2>
+              <Lock size="1em" aria-hidden className="icon" /> {text.lock}
+            </h2>
+            <p className="note">{text.lockNote}</p>
+            {lock?.hasPin ? (
+              <button type="button" onClick={() => void api.clearPin()}>
+                {text.clearPin}
+              </button>
+            ) : (
+              <div className="row">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  aria-label="PIN"
+                  value={pin}
+                  maxLength={8}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                />
+                <button
+                  type="button"
+                  disabled={pin.length < 4}
+                  onClick={() => void api.setPin(pin)}
+                >
+                  {text.setPin}
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
 
       <footer>
         {changed.size > 0 && <span className="changed">{text.changed}</span>}

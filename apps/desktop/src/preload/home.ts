@@ -9,6 +9,7 @@ const bridge: HomeBridge = {
     ipcRenderer.on(HOME_IPC.changed, handler);
     return () => ipcRenderer.removeListener(HOME_IPC.changed, handler);
   },
+  side: (box) => ipcRenderer.send(HOME_IPC.side, box),
 };
 
 contextBridge.exposeInMainWorld('gameLearningHome', bridge);

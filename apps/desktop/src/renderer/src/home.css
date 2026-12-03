@@ -1,69 +1,747 @@
-.home h1 small {
-  font-size: 13px;
-  color: #7d8494;
-  font-weight: normal;
-}
-.home .status {
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #2a2330;
-  border: 1px solid #4a3a52;
-  margin-bottom: 14px;
-}
-.home .status.ok {
-  background: #1d2b24;
-  border-color: #2f5a44;
-}
-.home .stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-.home .stats div {
-  background: #1f232c;
-  border-radius: 10px;
-  padding: 8px 14px;
-  min-width: 110px;
-  color: #a7adbb;
-  font-size: 14px;
-}
-.home .stats b {
-  display: block;
-  font-size: 22px;
-  color: #eef0f4;
-}
-.home select {
-  min-width: 240px;
-}
-.home .actions {
+/* ── Main window ──────────────────────────────────────────────────────────────
+ * A game launcher: the menu on the side (player, level, places to go), then a big hero with
+ * the companion, the player's stats as tiles, and two columns: today's quests and what to do
+ * now | the game, the pack being studied and its actions. The race and the help notes last.
+ */
+.shell {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* The side menu. */
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  margin: 18px 0;
+  padding: 16px 14px 12px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--surface);
+  border-inline-end: 1px solid var(--line);
+  overflow-y: auto;
 }
-.home .actions button {
+.side .brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px 8px 6px;
+}
+.side .brand b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.side .brand small {
+  color: var(--faint);
+  font-size: 11px;
+}
+.orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  background:
+    radial-gradient(circle at 50% 42%, #fff7d6 0 14%, transparent 15%),
+    radial-gradient(circle at 50% 42%, var(--gold) 0 34%, transparent 36%),
+    linear-gradient(145deg, #2c2350, #171a33);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 0 18px rgb(245 184 61 / 0.35);
+}
+
+/* The player: level badge, name, rank and the XP bar. */
+.side-player {
+  display: flex;
+  align-items: center;
+  gap: 11px;
   padding: 12px;
+  border-radius: var(--radius);
+  background: linear-gradient(150deg, rgb(139 123 255 / 0.16), rgb(245 184 61 / 0.06));
+  border: 1px solid rgb(139 123 255 / 0.25);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(160deg, #ffd77a, var(--gold) 45%, #c47f12);
+  color: var(--gold-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
   font-size: 16px;
-  cursor: pointer;
 }
-.home .actions button.primary {
-  background: #2c4a86;
-  border-color: #3d62ad;
+.side-player-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
 }
-.home .actions button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.side-player-text b {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.home .quit {
-  margin-top: 6px;
-  cursor: pointer;
+.side-player-text small {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.xpbar {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+.xpbar > span,
+.quest-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--violet), var(--gold));
+  box-shadow: 0 0 10px rgb(245 184 61 / 0.5);
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir="rtl"] .xpbar > span,
+[dir="rtl"] .quest-bar > span {
+  background: linear-gradient(270deg, var(--violet), var(--gold));
+}
+.xpbar.wide {
+  height: 8px;
+  margin: 4px 0 6px;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.side-label {
+  margin: 10px 12px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+}
+.side-item .icon {
+  color: var(--muted);
+}
+.side-item:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.side-item.active {
+  position: relative;
+  background: var(--gold-soft);
+  color: var(--text);
+  font-weight: 650;
+}
+.side-item.active .icon {
+  color: var(--gold);
+}
+.side-item.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -14px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--gold);
+  box-shadow: 0 0 12px var(--gold);
+}
+.side-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.lang-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.lang-switch button {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.lang-switch button.primary {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: 650;
+}
+.side .quit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 13px;
+  padding: 7px 12px;
+}
+.side .quit:hover:not(:disabled) {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+
+/* The page. */
+.home {
+  max-width: 1120px;
+  margin: 0;
+  padding: 24px 30px 48px;
+  box-sizing: border-box;
+  width: 100%;
+}
+.home > * {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.home > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.home > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.home > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.home .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 .home .update {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  background: var(--ok-soft);
+  border: 1px solid rgb(79 198 133 / 0.35);
+}
+
+/* The hero: a scene with the companion. */
+.home .hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
   align-items: center;
   gap: 12px;
+  min-height: 236px;
+  padding: 30px 34px;
+  margin-bottom: 18px;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background:
+    radial-gradient(420px 260px at 82% 60%, rgb(245 184 61 / 0.22), transparent 70%),
+    radial-gradient(520px 300px at 10% 0%, rgb(139 123 255 / 0.28), transparent 70%),
+    linear-gradient(135deg, #1d1840, #121633 55%, #0f1a2e);
+  box-shadow:
+    0 24px 60px -20px rgb(0 0 0 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+/* Stars and a faint grid, like a game's title screen. */
+.home .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 70%, #fff7 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 46% 18%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 82%, #fff6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 74% 14%, #fff9 50%, transparent 51%),
+    radial-gradient(1px 1px at 91% 40%, #fff7 50%, transparent 51%),
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    36px 36px,
+    36px 36px;
+  mask: linear-gradient(180deg, #000, transparent 95%);
+}
+.home .hero.theme-hollow-knight {
+  background:
+    radial-gradient(420px 260px at 82% 60%, rgb(190 215 255 / 0.2), transparent 70%),
+    radial-gradient(520px 300px at 10% 0%, rgb(90 110 200 / 0.28), transparent 70%),
+    linear-gradient(135deg, #141c36, #0d1228 55%, #0a0f1e);
+}
+.home .hero.theme-terraria {
+  background:
+    radial-gradient(420px 260px at 82% 60%, rgb(245 184 61 / 0.22), transparent 70%),
+    radial-gradient(520px 300px at 10% 0%, rgb(80 190 120 / 0.25), transparent 70%),
+    linear-gradient(135deg, #13283a, #10203a 55%, #142a22);
+}
+.home .hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 10px 0 10px;
+  text-wrap: balance;
+}
+.home .hero-sub {
+  margin: 0 0 20px;
+  max-width: 520px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.home .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+button.big {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 15px;
+  box-shadow:
+    0 8px 24px -8px rgb(245 184 61 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.home .hero-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 190px;
+}
+.home .hero-stage {
+  position: absolute;
+  bottom: 6px;
+  width: 190px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(245 184 61 / 0.35), transparent);
+  filter: blur(2px);
+}
+.home .hero.theme-hollow-knight .hero-stage {
+  background: radial-gradient(closest-side, rgb(200 220 255 / 0.35), transparent);
+}
+.home .hero .companion {
+  position: relative;
+  inset: auto;
+  width: 170px;
+}
+.home .hero .companion-body {
+  width: 170px;
+  height: 170px;
+}
+
+/* The stats: level, XP, streak, today's goal. */
+.stat-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1.3fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tile small {
+  color: var(--faint);
+  font-size: 12px;
+}
+.big-num {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.level-tile {
+  border-color: rgb(139 123 255 / 0.28);
+  background:
+    radial-gradient(220px 120px at 100% 0%, rgb(139 123 255 / 0.2), transparent 70%),
+    linear-gradient(160deg, var(--surface-2), var(--surface));
+}
+.level-tile .tile-label .icon {
+  color: var(--violet);
+}
+.icon.gold {
+  color: var(--gold);
+}
+.icon.flame {
+  color: #ff8a4c;
+}
+.goal-tile .ring {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--gold);
+}
+.goal-tile .ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold) var(--goal), rgb(255 255 255 / 0.08) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+.goal-tile.met .ring {
+  color: var(--ok);
+}
+.goal-tile.met .ring::before {
+  background: conic-gradient(var(--ok) var(--goal), rgb(255 255 255 / 0.08) 0);
+  filter: drop-shadow(0 0 6px rgb(79 198 133 / 0.6));
+}
+.goal-tile.met .big-num {
+  color: var(--ok);
+}
+.home .locked-note {
+  margin: -6px 0 14px;
+}
+
+/* Two columns. */
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.home-grid .col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.home .panel,
+.home .check {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.home .panel > h2,
+.home .check > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text);
+}
+.home .panel > h2 .icon,
+.home .check > h2 .icon {
+  color: var(--gold);
+}
+
+/* Today's quests. */
+.quests {
+  background:
+    radial-gradient(300px 140px at 100% 0%, rgb(245 184 61 / 0.08), transparent 70%), var(--surface) !important;
+}
+.quests ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quests li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.quests li > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.quests li small {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.quest-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 2px solid var(--line-strong);
+  transform: rotate(45deg) scale(0.8);
+}
+.quests li.done {
+  border-color: rgb(79 198 133 / 0.3);
+  background: linear-gradient(90deg, var(--ok-soft), transparent 80%), var(--surface-2);
+}
+.quests li.done .quest-check {
+  border-color: var(--ok);
+  background: var(--ok);
+  box-shadow: 0 0 10px rgb(79 198 133 / 0.6);
+}
+.quests li.done small {
+  color: var(--ok);
+}
+.quest-bar {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+
+/* The game: a banner in the game's colours. */
+.game-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, #1a1f36, var(--surface));
+  overflow: hidden;
+}
+.game-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  color: var(--muted);
+  background: var(--surface-3);
+  border: 1px solid var(--line-strong);
+}
+.game-card.theme-hollow-knight {
+  border-color: rgb(190 215 255 / 0.3);
+  background:
+    radial-gradient(200px 120px at 0% 50%, rgb(190 215 255 / 0.18), transparent 70%),
+    linear-gradient(135deg, #18213f, #0d1226);
+}
+.game-card.theme-hollow-knight .game-art {
+  color: #e9f0ff;
+  background: radial-gradient(circle at 50% 35%, #4b5d94, #141a33);
+  box-shadow: 0 0 20px rgb(190 215 255 / 0.3);
+}
+.game-card.theme-terraria {
+  border-color: rgb(110 200 120 / 0.35);
+  background:
+    linear-gradient(
+      180deg,
+      transparent 70%,
+      rgb(92 160 70 / 0.25) 70% 76%,
+      rgb(120 80 50 / 0.2) 76%
+    ),
+    linear-gradient(180deg, #1c3b5c, #142438);
+}
+.game-card.theme-terraria .game-art {
+  color: #fff;
+  background: linear-gradient(180deg, #4aa3df 0 58%, #5aa040 58% 70%, #8a5a33 70%);
+}
+.game-card.theme-luanti .game-art,
+.game-card.theme-other .game-art {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+.home .game-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.home .game-status > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.home .game-status .eyebrow {
+  color: var(--muted);
+}
+.home .game-status.ok .eyebrow {
+  color: var(--ok);
+}
+.game-line {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.home .game-status:not(.ok) .game-line {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.home .pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6c738a;
+  flex-shrink: 0;
+}
+.home .status.ok .pulse {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 rgb(79 198 133 / 0.6);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 9px rgb(79 198 133 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(79 198 133 / 0);
+  }
+}
+
+/* The pack being studied. */
+.home .pack-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  margin: 8px 0 2px;
+  line-height: 1.3;
+}
+.home .pack-meta {
+  margin: 0 0 14px;
+  color: var(--text-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.home .hero-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.home .mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.home .mini-field.wide {
+  grid-column: 1 / -1;
+}
+.home .mini-field select {
+  width: 100%;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.home .pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.home .pack-actions button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  text-align: start;
+  background: var(--surface-2);
+}
+.home .pack-actions button .icon {
+  color: var(--gold);
+}
+.home .home-foot {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 /* Language switch (two buttons side by side). */
@@ -72,11 +750,88 @@
   gap: 0.4em;
 }
 
+/* "Connect another game": the /gl_connect line for Luanti. */
+.home .connect summary {
+  cursor: pointer;
+  color: var(--text-2);
+  padding: 4px 0;
+}
+.home .connect-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.home .connect-line code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  user-select: all;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+
+/* The learning check: the same few questions before and after playing. */
+.home .check h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+}
+.home .check .actions {
+  margin: 12px 0 2px;
+}
+.home .check-stats {
+  margin: 8px 0;
+}
+.home .check-stats > div {
+  min-width: 80px;
+  padding: 8px 10px;
+}
+.home .check-stats b {
+  font-size: 19px;
+}
+.home .check-stats .up b {
+  color: var(--ok);
+}
+.home .check-question small {
+  color: var(--muted);
+}
+.home .check-prompt {
+  font-size: 17px;
+  line-height: 1.5;
+  margin: 6px 0 12px;
+}
+.home .check-choices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.home .check-choices button {
+  padding: 11px 14px;
+  text-align: start;
+}
+.home .check-question .link {
+  background: none;
+  border: none;
+  color: var(--info);
+  padding: 6px 0 4px;
+}
+.home .check-result {
+  font-size: 16px;
+  margin: 4px 0 10px;
+}
+
 /* "My packs": packs made from the player's notes. */
+.home .my-packs h2 {
+  margin-top: 18px;
+}
 .home .my-packs ul {
   list-style: none;
   padding: 0;
-  margin: 0 0 14px;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -85,23 +840,292 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #1f232c;
-  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
 }
 .home .my-packs .title {
   font-weight: 700;
 }
 .home .my-packs small {
-  color: #a7adbb;
+  color: var(--muted);
   margin-inline-end: auto;
 }
 .home .my-packs .current {
-  color: #5fd08e;
+  color: var(--ok);
   font-size: 14px;
 }
 
 /* "Checked by a teacher" next to a pack. */
+/* Narrow window: the menu on top, one column. */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+    height: auto;
+  }
+  .side-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .side-nav .side-item {
+    width: auto;
+  }
+  .side-label {
+    display: none;
+  }
+  .home-grid,
+  .home .hero {
+    grid-template-columns: 1fr;
+  }
+  .home .hero-art {
+    display: none;
+  }
+  .stat-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .status.ok .pulse,
+  .home > * {
+    animation: none;
+  }
+}
+
+/* "Ask the companion" box (AskPanel.tsx). */
+.home .home-ask {
+  margin: 8px 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.home .daily {
+  background: linear-gradient(160deg, #1f2540, #1a1e2b);
+  border: 1px solid #39406a;
+  border-radius: 14px;
+  padding: 14px 18px 16px;
+  margin: 6px 0 16px;
+}
+.home .daily-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home .daily h2 {
+  border: none;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 18px;
+  color: #ffd479;
+}
+.home .daily h2:focus {
+  outline: none;
+}
+.home .daily h2:focus-visible {
+  outline: 2px solid #6fb3ff;
+  outline-offset: 2px;
+}
+.home .daily p {
+  margin: 6px 0;
+}
+.home .daily .day-streak {
+  color: #ffb454;
+  font-weight: 700;
+}
+.home .daily .prompt {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 4px 0 10px;
+}
+.home .daily .choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home .race {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 16px 14px;
+  margin: 0 0 18px;
+}
+.home .race h2,
+.home .race h3,
+.home .race h4 {
+  margin: 12px 0 8px;
+}
+.home .race h4 {
+  font-size: 15px;
+  color: #c9cfdc;
+}
+.home .race-host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.home .race-host button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  font-size: 16px;
+  text-align: start;
+  cursor: pointer;
+}
+.home .race-host button small {
+  font-size: 13px;
+  color: #b8bfcd;
+  font-weight: normal;
+}
+.home .race button.primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
+}
+.home .race button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.home .race-join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px 12px;
+  align-items: end;
+  margin-top: 6px;
+}
+.home .race-join h3 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.home .race-join label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.home .race-join label.wide {
+  grid-column: 1 / -1;
+}
+.home .race-join input {
+  font-size: 16px;
+  padding: 8px 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.home .race-join button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 10px 22px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.home .race-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #3a2328;
+  border: 1px solid #7a3c46;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.home .race-share {
+  background: #121621;
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home .daily .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #232838;
+}
+.home .daily .choice:hover {
+  background: #2c3348;
+}
+.home .daily .num {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #e8c46a;
+  color: #14161c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.home .daily .typed-input {
+  flex: 1;
+  min-width: 200px;
+}
+.home .daily .row {
+  margin-top: 10px;
+}
+.home .daily button.primary {
+  padding: 8px 16px;
+  font-weight: 600;
+}
+.home .daily .later {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.home .daily .verdict {
+  font-size: 20px;
+  font-weight: 700;
+}
+.home .daily .verdict.good,
+.home .daily .reward {
+  color: var(--ok);
+}
+.home .daily .verdict.bad {
+  color: #ffb454;
+}
+.home .daily .pairs {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+}
+.home .daily .pairs li {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1b1f29;
+  margin: 4px 0;
+}
+.home .daily .pairs li.current {
+  outline: 2px solid #6fb3ff;
+}
+.home .daily .dots {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 2px;
+}
+.home .daily .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #343a4f;
+}
+.home .daily .dot.on {
+  background: var(--ok);
+}
 .review-badge {
   display: inline-flex;
   align-items: center;
@@ -121,4 +1145,233 @@
   background: #3a2f1d;
   color: #ffc56e;
   border: 1px solid #6a5130;
+}
+.home .race-share li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.home .race-share .code {
+  font-size: 30px;
+  letter-spacing: 0.18em;
+  color: #f5d77a;
+  font-family: Consolas, "Courier New", monospace;
+}
+.home .race-share code {
+  font-size: 15px;
+  background: #1f2533;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.home .race-share ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.home .race .copy {
+  padding: 4px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.home .race .tag {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #2b3242;
+  color: #c9cfdc;
+}
+.home .race-players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.home .race-players li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.home .race-players li.offline {
+  opacity: 0.55;
+}
+.home .race-players .who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home .race-players .ready {
+  color: var(--muted);
+}
+.home .race-players .ready.yes {
+  color: var(--ok);
+}
+.home .race-players .score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home .race-players meter {
+  width: 140px;
+}
+.home .race-rules ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  color: #c9cfdc;
+  columns: 2;
+  font-size: 14px;
+}
+.home .race-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.home .race-buttons button {
+  padding: 10px 16px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.home .race-buttons .leave {
+  margin-inline-start: auto;
+}
+.home .race-winner {
+  font-size: 22px;
+  color: #f5d77a;
+  margin: 4px 0 10px;
+}
+.home .race-end .facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.home .race-end ul,
+.home .race-end ol {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: 14px;
+}
+.home .race-end li small {
+  color: var(--muted);
+}
+
+/* ── Refinements for the panels above ─────────────────────────────────────── */
+.home .home-ask,
+.home .daily {
+  margin: 0;
+  border-radius: var(--radius);
+}
+.home .home-ask {
+  background: var(--surface);
+}
+.home .daily {
+  background:
+    radial-gradient(420px 160px at 100% 0%, rgb(244 185 66 / 0.12), transparent 70%),
+    linear-gradient(160deg, #1d2342, var(--surface));
+  border-color: rgb(244 185 66 / 0.28);
+}
+.home .list-actions button {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.home .race {
+  margin-top: 18px;
+  padding: 6px 20px 18px;
+  border-radius: var(--radius);
+}
+/* Hosting: two cards; the main one has a gold edge, not a gold fill (its small text stays readable). */
+.home .race-host button,
+.home .race-host button.primary {
+  background: linear-gradient(160deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  border-radius: var(--radius);
+}
+.home .race-host button.primary {
+  border-color: rgb(244 185 66 / 0.6);
+  box-shadow: inset 0 0 0 1px rgb(244 185 66 / 0.25);
+}
+.home .race-host button .icon {
+  color: var(--gold);
+}
+.home .race-host button small {
+  color: var(--muted);
+}
+.home .race-host button:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+
+/* ── The new look for the older panels: one card style, one heading style ──── */
+.home .goal-tile > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline-end: 56px;
+}
+.home .daily,
+.home .home-ask,
+.home .race {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.home .daily {
+  border-color: rgb(245 184 61 / 0.35);
+  background:
+    radial-gradient(300px 160px at 100% 0%, rgb(245 184 61 / 0.12), transparent 70%), var(--surface);
+}
+.home .race {
+  margin-top: 18px;
+  background:
+    radial-gradient(400px 200px at 0% 0%, rgb(139 123 255 / 0.12), transparent 70%), var(--surface);
+}
+.home .daily h2,
+.home .home-ask h2,
+.home .race > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text);
+}
+.home .daily h2 .icon,
+.home .home-ask h2 .icon,
+.home .race > h2 .icon {
+  color: var(--gold);
+}
+.home .race > h2 .icon {
+  color: var(--violet);
+}
+.home .daily p,
+.home .home-ask p,
+.home .race p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.home .race h3 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 650;
+}
+.home .home-ask .note {
+  color: var(--muted);
+  font-size: 13px;
 }
