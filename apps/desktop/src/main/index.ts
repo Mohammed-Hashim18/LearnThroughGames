@@ -1240,10 +1240,13 @@ function setUpLiveIpc(overlay: BrowserWindow) {
       throw new Error('Only the overlay uses live voice');
     }
   };
-  ipcMain.handle(IPC.liveToken, async (event) => {
+  ipcMain.handle(IPC.liveToken, async (event, model: unknown) => {
     fromOverlay(event);
     try {
-      return await live.token();
+      // A fallback model from the overlay's list (fallback.ts); the free-minutes server checks it.
+      return await live.token(
+        typeof model === 'string' && /^[\w.-]{3,80}$/.test(model) ? model : undefined,
+      );
     } catch (error) {
       log(`live voice: ${String(error)}`);
       throw error;

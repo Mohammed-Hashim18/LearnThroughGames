@@ -247,12 +247,12 @@ async function answer(request: Request, env: Env, deps: Deps): Promise<Response>
   const install =
     judge >= 0 ? `judge-code-${judge}` : typeof body.install === 'string' ? body.install : '';
   if (!/^[\w-]{8,64}$/.test(install)) return json(400, { error: 'Missing install id.' });
-  const allowed = (env.ALLOWED_MODELS ?? 'gemini-3.8-live')
+  const allowed = (env.ALLOWED_MODELS ?? 'gemini-4-live,gemini-3.8-live')
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean);
   const asked = typeof body.model === 'string' ? body.model.replace(/^models\//, '') : '';
-  const model = allowed.includes(asked) ? asked : (allowed[0] ?? 'gemini-3.8-live');
+  const model = allowed.includes(asked) ? asked : (allowed[0] ?? 'gemini-4-live');
 
   const now = deps.now?.() ?? Date.now();
   const day = new Date(now).toISOString().slice(0, 10);

@@ -71,7 +71,7 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.liveConfig, handler);
     return () => ipcRenderer.off(IPC.liveConfig, handler);
   },
-  liveToken: () => ipcRenderer.invoke(IPC.liveToken),
+  liveToken: (model) => ipcRenderer.invoke(IPC.liveToken, model),
   livePrewarm: () => ipcRenderer.send(IPC.livePrewarm),
   liveLookUp: (topic) => ipcRenderer.invoke(IPC.liveLookUp, topic),
   liveMemory: () => ipcRenderer.invoke(IPC.liveMemory),

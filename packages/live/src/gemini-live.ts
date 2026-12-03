@@ -39,7 +39,8 @@ export interface GeminiLiveOptions {
   resumeHandle?: string;
 }
 
-export const DEFAULT_LIVE_MODEL = 'gemini-3.8-live';
+/** Gemini 4 Live (fallback.ts tries 3.8 Live and older ones when it does not start). */
+export const DEFAULT_LIVE_MODEL = 'gemini-4-live';
 /** Audio kept before the session is set up: about 8 s of 40 ms chunks. */
 const MAX_EARLY_CHUNKS = 200;
 const HOST = 'wss://generativelanguage.googleapis.com';
