@@ -10,7 +10,7 @@
 
 **تعلّم وأنت تلعب:** تبقى في لعبتك المفضلة، وتظهر لك أسئلة ودروس قصيرة من مادتك الدراسية في لحظات طبيعية، والإجابة الصحيحة تساعدك في اللعب. يدعم العربية والإنجليزية.
 
-> **Status:** early prototype (0.2, pre-release). Built in the open; feedback and contributions welcome.
+> **Status:** prototype (0.3, pre-release). Built in the open; feedback and contributions welcome.
 
 ## How it works
 
@@ -32,7 +32,7 @@
 |               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
 |               | Read aloud (Arabic and English voices)                                               | ✅     |
 |               | Answer by voice (experimental: slow, needs the exact words)                          | 🧪     |
-|               | Talk with the companion (live voice, online, opt-in): it asks, you answer naturally  | 🧪     |
+|               | Talk with the companion (live voice, Gemini 4 Live, opt-in): it asks, you answer     | ✅     |
 | **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |
 |               | Powers: soul and a short shield for right answers                                    | 🧪     |
 |               | Fights beside you after a streak                                                     | 🗺️     |
@@ -48,6 +48,10 @@
 |               | A free game anyone can try, more games                                               | 🗺️     |
 
 ## Try it
+
+**In your browser, no install:** [mohammed-hashim18.github.io/LearnThroughGames/play](https://mohammed-hashim18.github.io/LearnThroughGames/play/?lang=ar) — a small platformer running the same engine, with the companion, live voice and "Use my own notes". Hackathon judges: open the link you were given (it adds a judge code that unlocks the full AI and voice).
+
+**On Windows, with Hollow Knight:**
 
 1. Download **`GameLearning-Setup-<version>.exe`** from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it. Windows may say "unknown publisher" (not code-signed yet): **More info → Run anyway**.
 2. The main window opens with an example pack. Pick **العربية** or **English** at the top.
