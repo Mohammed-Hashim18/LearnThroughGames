@@ -402,6 +402,7 @@ export function App() {
                 view={live.view}
                 onAsk={askForLive}
                 onTalk={live.talk}
+                onMute={live.mute}
                 onOff={() => setLiveOn(false)}
               />
             </div>

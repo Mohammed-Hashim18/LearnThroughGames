@@ -63,6 +63,7 @@ export function useLiveVoice(
     | 'liveLookUp'
     | 'liveMemory'
     | 'saveLiveMemory'
+    | 'onLiveMute'
     | 'request'
     | 'companionVoice'
   >,
@@ -167,6 +168,8 @@ export function useLiveVoice(
       log: (message) => console.info(message),
     });
     conductor.current = live;
+    // Ctrl+Shift+M: the companion is quiet until pressed again.
+    const unmute = bridge.onLiveMute(() => live.setMuted(!live.muted));
     setView((v) => ({ ...v, ...live.state, enabled: true, error: live.state.error }) as LiveView);
     const unsubscribe = bridge.onMessage((message: HubToClient) => {
       // The game's talk button (Hollow Knight: right stick press) works like the hotkey.
@@ -326,6 +329,7 @@ export function useLiveVoice(
       clearInterval(timer);
       if (toldGame !== 'false/false') bridge.companionVoice({ speaking: false, listening: false });
       unsubscribe();
+      unmute();
       live.dispose();
       mic?.close();
       recognizer?.dispose();

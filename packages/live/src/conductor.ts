@@ -26,6 +26,22 @@ export interface LiveState {
   said: string;
   /** Why it stopped, when phase is "error". */
   error?: string;
+  /** The player muted the companion (hotkey): it says nothing and does not listen. */
+  muted?: boolean;
+}
+
+/** "Shut up", «اسكت»…: the player wants the companion to stop talking now. */
+const QUIET = [
+  /\bshut up\b/i,
+  /\bbe quiet\b/i,
+  /\bstop talking\b/i,
+  /\bquiet please\b/i,
+  /\bsilence\b/i,
+  /اسكت|اسكتي|اصمت|سكوت|كفى|كفاية/,
+];
+
+export function isQuietCommand(text: string): boolean {
+  return QUIET.some((r) => r.test(text));
 }
 
 interface Timers {
@@ -184,6 +200,10 @@ export class LiveConductor {
    * still saying is dropped, until the game or the player starts something new.
    */
   #hushed = false;
+  /** Muted by the player (setMuted): stays quiet until unmuted. */
+  #muted = false;
+  /** Told to be quiet by voice: the rest of that sentence does not count as talking again. */
+  #quietUntil = 0;
   /** A failed setup was already tried again once (until a session works). */
   #retried = false;
   /** The last conversation's resume handle (the next session goes on with it). */
@@ -215,14 +235,35 @@ export class LiveConductor {
    * is up and a question or lesson is open, or the companion just spoke (a follow-up).
    */
   wantsMic(): boolean {
+    if (this.#muted) return false;
     if (!this.#link || this.#state.phase === 'error') return false;
     if (this.busy || this.#state.phase === 'talking') return true;
     return this.#t.now() - this.#lastTurnAt < (this.#o.followUpMs ?? 10_000);
   }
 
+  /**
+   * Mutes or unmutes the companion (the mute hotkey). Muted, it is cut off at once, sends and
+   * says nothing, and does not ask for the microphone; questions still work on screen.
+   */
+  setMuted(muted: boolean): void {
+    if (this.#disposed || this.#muted === muted) return;
+    this.#muted = muted;
+    if (muted) {
+      this.#pending = [];
+      this.#hush('[GAME] The player muted you. Say nothing until you get another game note.');
+    } else {
+      this.#hushed = false;
+    }
+    this.#setState({ muted });
+  }
+
+  get muted(): boolean {
+    return this.#muted;
+  }
+
   /** The player wants to talk now (hotkey): open a session if none is open. */
   talk(): void {
-    if (this.#disposed) return;
+    if (this.#disposed || this.#muted) return;
     this.#ensureLink(true);
     this.#touch();
   }
@@ -796,6 +837,8 @@ ${lesson.body.slice(0, 4000)}`,
   }
 
   #say(raw: string, open = false) {
+    // Muted: nothing goes to the model (and no session is opened).
+    if (this.#muted) return;
     this.#touch();
     // Something new from the game: the companion may speak again.
     this.#hushed = false;
@@ -851,8 +894,17 @@ ${lesson.body.slice(0, 4000)}`,
         this.#o.media?.onAudio?.(data, rate);
       },
       onInputText: (text) => {
-        // The player talks to it again: it may answer out loud.
-        this.#hushed = false;
+        // The player talks to it again: it may answer out loud (unless muted, or this is the
+        // end of their "be quiet").
+        if (!this.#muted && this.#t.now() >= this.#quietUntil) this.#hushed = false;
+        // Once per sentence (its later pieces repeat what was heard so far).
+        if (!isQuietCommand(this.#heardSinceTurn) && isQuietCommand(this.#heardSinceTurn + text)) {
+          this.#o.log?.('live: told to be quiet');
+          this.#hush(
+            '[GAME] The player asked you to be quiet. Say nothing now and stay quiet until the next game note.',
+          );
+          this.#quietUntil = this.#t.now() + 3_000;
+        }
         this.#heardAt = this.#t.now();
         this.#touch();
         this.#heardSinceTurn += text;
@@ -1041,6 +1093,7 @@ ${lesson.body.slice(0, 4000)}`,
     heard?: string;
     said?: string;
     error?: string | undefined;
+    muted?: boolean;
   }) {
     const { error, ...rest } = { ...this.#state, ...change };
     const next: LiveState = error === undefined ? rest : { ...rest, error };

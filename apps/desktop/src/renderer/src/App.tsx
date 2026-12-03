@@ -49,6 +49,7 @@ declare global {
       onDisplay(listener: (display: DisplaySettings) => void): () => void;
       onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
       onVoiceHotkey(listener: () => void): () => void;
+      onLiveMute(listener: () => void): () => void;
       onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
       onLiveConfig(listener: (config: LiveConfig) => void): () => void;
     };
@@ -524,7 +525,9 @@ function LiveCaption(props: {
   if (!live.enabled) return null;
   let text = '';
   let tone = '';
-  if (live.micProblem) {
+  if (live.muted) {
+    text = t(language, 'liveMuted');
+  } else if (live.micProblem) {
     text = t(language, 'liveMicError');
     tone = ' problem';
   } else if (live.phase === 'error') {

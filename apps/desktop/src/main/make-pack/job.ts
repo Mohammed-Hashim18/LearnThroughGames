@@ -55,13 +55,18 @@ export async function checkGeminiKey(
   key: string,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
+  log: (message: string) => void = () => {},
 ): Promise<KeyCheck> {
   try {
     const response = await fetchImpl(GEMINI_MODELS_URL, {
       headers: { 'x-goog-api-key': key },
       signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
     });
-    return [400, 401, 403].includes(response.status) ? 'bad-key' : 'ok';
+    if ([400, 401, 403].includes(response.status)) {
+      log(`Google refused the key (HTTP ${response.status})`);
+      return 'bad-key';
+    }
+    return 'ok';
   } catch (error) {
     if (signal.aborted) throw new MakePackError('cancelled');
     if (error instanceof Error && error.name === 'TimeoutError') return 'network';
@@ -104,6 +109,12 @@ export async function runMakePackJob(
   try {
     if (request.key?.trim()) deps.keys.save(request.key);
   } catch {
+    // Never the key itself: only what is wrong with it.
+    const typed = request.key?.trim() ?? '';
+    const notes = [`${typed.length} characters`];
+    if (/\s/.test(typed)) notes.push('has spaces');
+    if (/["'`]/.test(typed)) notes.push('has quotes');
+    deps.log(`make pack: the key does not look like a Gemini key (${notes.join(', ')})`);
     return { ok: false, code: 'bad-key' };
   }
   key = deps.keys.get().key;
@@ -113,7 +124,9 @@ export async function runMakePackJob(
   try {
     if (!deps.llm && !testMode && !ownAi) {
       if (!key) return { ok: false, code: 'no-key' };
-      const check = await (deps.checkKey ?? checkGeminiKey)(key, signal);
+      const check = deps.checkKey
+        ? await deps.checkKey(key, signal)
+        : await checkGeminiKey(key, signal, fetch, log);
       if (check !== 'ok') return { ok: false, code: check };
     }
     if (request.usePdf && (ownAi || !pdfFile)) return { ok: false, code: 'bad-file' };

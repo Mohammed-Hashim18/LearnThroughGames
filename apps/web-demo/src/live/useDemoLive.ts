@@ -234,5 +234,11 @@ export function useDemoLive(
     conductor.current?.talk();
   }, []);
 
-  return { view, talk };
+  /** M: the companion is quiet until pressed again. */
+  const mute = useCallback(() => {
+    const live = conductor.current;
+    if (live) live.setMuted(!live.muted);
+  }, []);
+
+  return { view, talk, mute };
 }

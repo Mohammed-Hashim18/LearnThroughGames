@@ -1,6 +1,5 @@
 import type { ReviewBadge } from '@game-learning/content';
 import { format, LOCALES } from '@game-learning/locales';
-import type { Answer, ChallengeView } from '@game-learning/protocol';
 import {
   BadgeCheck,
   BookOpen,
@@ -14,7 +13,6 @@ import {
   FolderOpen,
   Gamepad2,
   House,
-  Languages,
   Lightbulb,
   Lock,
   Power,

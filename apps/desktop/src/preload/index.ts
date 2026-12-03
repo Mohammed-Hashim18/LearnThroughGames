@@ -17,6 +17,7 @@ const bridge: OverlayBridge & {
   onDisplay(listener: (display: DisplaySettings) => void): () => void;
   onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
   onVoiceHotkey(listener: () => void): () => void;
+  onLiveMute(listener: () => void): () => void;
   onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
   onLiveConfig(listener: (config: LiveConfig) => void): () => void;
 } = {
@@ -49,6 +50,11 @@ const bridge: OverlayBridge & {
     const handler = (_: unknown, config: VoiceConfig) => listener(config);
     ipcRenderer.on(IPC.voiceConfig, handler);
     return () => ipcRenderer.off(IPC.voiceConfig, handler);
+  },
+  onLiveMute(listener) {
+    const handler = () => listener();
+    ipcRenderer.on(IPC.liveMute, handler);
+    return () => ipcRenderer.off(IPC.liveMute, handler);
   },
   onVoiceHotkey(listener) {
     const handler = () => listener();
