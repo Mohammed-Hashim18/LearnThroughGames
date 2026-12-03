@@ -154,7 +154,7 @@ describe('LiveService', () => {
     expect(await live.token()).toMatchObject({ token: 'auth_tokens/srv' });
     expect(calls[0]).toEqual({
       url: 'https://live.example.workers.dev/token',
-      body: { install: 'install-1234', model: 'gemini-3.8-live' },
+      body: { install: 'install-1234', model: 'gemini-4-live' },
     });
   });
 

@@ -134,7 +134,7 @@ export const Settings = z.object({
    */
   liveVoiceDuck: z.number().int().min(0).max(100).default(30),
   /** Gemini Live model (docs/VOICE-LIVE.md has the speed test). */
-  liveVoiceModel: z.string().min(1).max(80).default('gemini-3.8-live'),
+  liveVoiceModel: z.string().min(1).max(80).default('gemini-4-live'),
   /** The free-minutes server for "hosted" (a Cloudflare Worker, see apps/live-worker). */
   liveVoiceServer: z
     .string()

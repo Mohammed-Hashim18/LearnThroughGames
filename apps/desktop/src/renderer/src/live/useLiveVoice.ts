@@ -3,8 +3,10 @@ import {
   GeminiLiveLink,
   LiveConductor,
   type LiveLink,
+  LiveModels,
   type LiveState,
   matchWake,
+  openWithFallback,
   pcm16ToBase64,
   pcm16ToFloat,
   systemPrompt,
@@ -121,22 +123,31 @@ export function useLiveVoice(
         (error: unknown) => console.warn('live voice: memory', error),
       );
     }
+    const models = new LiveModels(config.model);
     const live = new LiveConductor({
       connect: async (prompt, events, resume): Promise<LiveLink> => {
         const instruction = systemPrompt({ ...prompt, keepPlaying, dialect: config.dialect });
-        const token = await bridge.liveToken();
-        const left = token.sessionsLeftToday;
-        if (left !== undefined) setView((v) => ({ ...v, left }));
-        return new GeminiLiveLink(
-          {
-            auth: { kind: 'token', token: token.token },
-            model: token.model,
-            systemInstruction: instruction,
-            ...(resume ? { resumeHandle: resume } : {}),
-            ...(config.voice ? { voice: config.voice } : {}),
-            tools: toolDeclarations({ memory: Boolean(memory) }),
+        // Gemini 4 Live first; a model that does not start gives way to the next (fallback.ts).
+        return openWithFallback(
+          models,
+          async (model, linkEvents) => {
+            const token = await bridge.liveToken(model);
+            const left = token.sessionsLeftToday;
+            if (left !== undefined) setView((v) => ({ ...v, left }));
+            return new GeminiLiveLink(
+              {
+                auth: { kind: 'token', token: token.token },
+                model: token.model,
+                systemInstruction: instruction,
+                ...(resume ? { resumeHandle: resume } : {}),
+                ...(config.voice ? { voice: config.voice } : {}),
+                tools: toolDeclarations({ memory: Boolean(memory) }),
+              },
+              linkEvents,
+            );
           },
           events,
+          (message) => console.info(message),
         );
       },
       answer: (id, answer) => bridge.answer(id, answer),

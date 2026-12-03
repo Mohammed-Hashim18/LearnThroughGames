@@ -3,7 +3,9 @@ import {
   GeminiLiveLink,
   LiveConductor,
   type LiveLink,
+  LiveModels,
   type LiveState,
+  openWithFallback,
   packSnippetsOf,
   pcm16ToBase64,
   searchSnippets,
@@ -66,11 +68,11 @@ export function forgetDemoMemory(): void {
 }
 
 /** Asks the Worker for a one-session Gemini Live token. */
-async function liveToken(): Promise<{ token: string; model: string; left?: number }> {
+async function liveToken(model: string): Promise<{ token: string; model: string; left?: number }> {
   const response = await fetch(`${LIVE_SERVER.replace(/\/$/, '')}/token`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ install: installId(), judge: judgeCode() || undefined }),
+    body: JSON.stringify({ install: installId(), model, judge: judgeCode() || undefined }),
   });
   const body = (await response.json().catch(() => ({}))) as {
     token?: string;
@@ -125,22 +127,30 @@ export function useDemoLive(
     });
     memory.load(savedMemory());
     const snippets = packSnippetsOf(pack);
+    const models = new LiveModels();
     const live = new LiveConductor({
-      connect: async (prompt, events, resume): Promise<LiveLink> => {
-        const token = await liveToken();
-        const { left } = token;
-        if (left !== undefined) setView((v) => ({ ...v, left }));
-        return new GeminiLiveLink(
-          {
-            auth: { kind: 'token', token: token.token },
-            model: token.model,
-            systemInstruction: systemPrompt({ ...prompt, keepPlaying: false }),
-            ...(resume ? { resumeHandle: resume } : {}),
-            tools: toolDeclarations({ memory: true }),
+      // Gemini 4 Live first; a model that does not start gives way to the next (fallback.ts).
+      connect: (prompt, events, resume): Promise<LiveLink> =>
+        openWithFallback(
+          models,
+          async (model, linkEvents) => {
+            const token = await liveToken(model);
+            const { left } = token;
+            if (left !== undefined) setView((v) => ({ ...v, left }));
+            return new GeminiLiveLink(
+              {
+                auth: { kind: 'token', token: token.token },
+                model: token.model,
+                systemInstruction: systemPrompt({ ...prompt, keepPlaying: false }),
+                ...(resume ? { resumeHandle: resume } : {}),
+                tools: toolDeclarations({ memory: true }),
+              },
+              linkEvents,
+            );
           },
           events,
-        );
-      },
+          (message) => console.info(message),
+        ),
       answer: (id, answer) => session.answer(id, answer),
       hint: (id) => session.hint(id),
       lessonDone: (id) => session.lessonDone(id),

@@ -121,9 +121,9 @@ export class LiveService {
   }
 
   /** A token for one Gemini Live session. */
-  async token(): Promise<LiveTokenReply> {
+  async token(fallback?: string): Promise<LiveTokenReply> {
     const settings = this.#check();
-    const model = settings.liveVoiceModel;
+    const model = fallback ?? settings.liveVoiceModel;
     if (settings.liveVoice === 'hosted') return this.#hostedToken(settings, model);
     const { key } = this.#d.geminiKeys.get();
     if (!key) throw new Error('No Gemini key yet: add one in Settings → Live voice.');

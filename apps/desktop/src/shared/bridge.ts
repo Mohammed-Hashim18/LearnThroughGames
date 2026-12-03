@@ -19,7 +19,8 @@ export interface OverlayBridge {
   /** A question that can be answered by voice is waiting: the voice hotkey works while true. */
   setVoiceReady(ready: boolean): void;
   /** Live voice (Gemini): a short-lived token for one session; the key stays in the main process. */
-  liveToken(): Promise<LiveTokenReply>;
+  /** A token for one session; `model` overrides the setting (a fallback model). */
+  liveToken(model?: string): Promise<LiveTokenReply>;
   /** A game started: get a token ready so the first session opens sooner. */
   livePrewarm(): void;
   /** Search the studied pack (the companion's look_up tool). */
