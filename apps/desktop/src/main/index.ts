@@ -18,7 +18,6 @@ import {
 import {
   activeProfile,
   CONSENT_KEYS,
-  checkPin,
   clearPin,
   createHub,
   createProfile,
