@@ -1,4 +1,5 @@
 // Bundled Arabic font (OFL, ADR 0009): the same clear letters on every PC, offline.
+import '@fontsource-variable/rubik/wght.css';
 import '@fontsource/noto-sans-arabic/arabic-400.css';
 import '@fontsource/noto-sans-arabic/arabic-700.css';
 // Optional readable font (setting readableFont, OFL).

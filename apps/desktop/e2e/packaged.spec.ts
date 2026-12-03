@@ -219,7 +219,7 @@ test('saving a setting applies it in the same process', async () => {
   await sleep(1500);
   expect(hubOf(home)?.pid).toBe(pid);
   expect(alive(pid ?? 0)).toBe(true);
-  await expect(main.getByText('0/5')).toBeVisible();
+  await expect(main.locator('.goal-tile').getByText('0/5')).toBeVisible();
 });
 
 test('the language switch restarts the installed app in Arabic with the Arabic pack', async () => {
