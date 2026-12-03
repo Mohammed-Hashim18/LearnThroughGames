@@ -219,6 +219,8 @@ test('saving a setting applies it in the same process', async () => {
   await sleep(1500);
   expect(hubOf(home)?.pid).toBe(pid);
   expect(alive(pid ?? 0)).toBe(true);
+  // Settings open inside the main window: back to the main page to see the goal.
+  await main.getByRole('button', { name: 'Home' }).click();
   await expect(main.locator('.goal-tile').getByText('0/5')).toBeVisible();
 });
 
