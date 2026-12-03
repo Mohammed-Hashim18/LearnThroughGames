@@ -17,6 +17,11 @@ const bridge: SettingsBridge = {
   saveTemplate: (name, values) => ipcRenderer.invoke(SETTINGS_IPC.saveTemplate, name, values),
   exportTemplate: (id) => ipcRenderer.invoke(SETTINGS_IPC.exportTemplate, id),
   importTemplate: () => ipcRenderer.invoke(SETTINGS_IPC.importTemplate),
+  liveKeys: () => ipcRenderer.invoke(SETTINGS_IPC.liveKeys),
+  saveLiveKey: (kind, key) => ipcRenderer.invoke(SETTINGS_IPC.saveLiveKey, kind, key),
+  clearLiveKey: (kind) => ipcRenderer.invoke(SETTINGS_IPC.clearLiveKey, kind),
+  forgetLiveMemory: () => ipcRenderer.invoke(SETTINGS_IPC.forgetLiveMemory),
+  liveSessionsLeft: () => ipcRenderer.invoke(SETTINGS_IPC.liveSessionsLeft),
 };
 
 contextBridge.exposeInMainWorld('gameLearningSettings', bridge);

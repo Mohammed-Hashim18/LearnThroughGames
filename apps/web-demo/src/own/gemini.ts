@@ -40,6 +40,13 @@ export class OwnPackError extends Error {
 
 export interface GeminiClientOptions {
   apiKey: string;
+  /**
+   * A judge code: the calls go to our Worker (`proxy`), which asks Gemini with the project's
+   * key. `apiKey` is then not needed.
+   */
+  judge?: string;
+  /** The Worker's address, for `judge`. */
+  proxy?: string;
   models?: string[];
   fetch?: typeof fetch;
   signal?: AbortSignal;
@@ -94,7 +101,7 @@ export async function generateJson<T>(
   request: JsonRequest<T>,
 ): Promise<JsonAnswer<T>> {
   const apiKey = options.apiKey.trim();
-  if (!apiKey) throw new OwnPackError('no-key');
+  if (!apiKey && !options.judge) throw new OwnPackError('no-key');
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: request.system }] },
@@ -173,12 +180,19 @@ async function callOnce(
   options.signal?.addEventListener('abort', stop);
   let response: Response;
   try {
-    response = await doFetch(`${GEMINI_URL}/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body,
-      signal: timeout.signal,
-    });
+    response = options.judge
+      ? await doFetch(`${(options.proxy ?? '').replace(/\/$/, '')}/generate`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: `{"judge":${JSON.stringify(options.judge)},"model":${JSON.stringify(model)},"request":${body}}`,
+          signal: timeout.signal,
+        })
+      : await doFetch(`${GEMINI_URL}/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+          body,
+          signal: timeout.signal,
+        });
   } catch {
     if (options.signal?.aborted) throw new OwnPackError('cancelled');
     // Too slow: that already cost a minute, so move on at once (no retry on this model).

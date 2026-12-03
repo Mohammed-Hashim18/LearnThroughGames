@@ -1,0 +1,35 @@
+# Free live-voice minutes (docs/VOICE-LIVE.md, apps/live-worker/README.md).
+name = "game-learning-live"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Daily counters: one Durable Object per day (SQLite-backed, on the free plan). It handles one
+# request at a time, so a burst of requests cannot slip past the limits.
+[[durable_objects.bindings]]
+name = "DAY_LIMITS"
+class_name = "DailyLimits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyLimits"]
+
+[vars]
+# Models the app may ask for (comma list); the first is used when the asked one is not allowed.
+ALLOWED_MODELS = "gemini-4-live,gemini-3.8-live,gemini-3.1-flash-live-preview"
+# Sessions a day: per install, per network (IP address) and for everyone together.
+SESSIONS_PER_INSTALL = "20"
+SESSIONS_PER_IP = "60"
+# For everyone together (keeps the Gemini key's own free daily limit in reach).
+SESSIONS_TOTAL = "300"
+# Longest session in minutes (each token opens one session).
+SESSION_MINUTES = "10"
+JUDGE_SESSIONS = "200"
+JUDGE_GENERATE = "300"
+# Web pages that may ask from the browser (the web demo on GitHub Pages; localhost always may).
+ALLOWED_ORIGINS = "https://mohammed-hashim18.github.io"
+
+# The Gemini key is a secret, never in this file:  npx wrangler@4 secret put GEMINI_API_KEY
+
+# Judge access (hackathon): comma list of codes, a secret too:  npx wrangler@4 secret put JUDGE_CODES
+# A code gets JUDGE_SESSIONS voice sessions a day and JUDGE_GENERATE pack-making calls a day.
+# Judges open the web demo as  https://mohammed-hashim18.github.io/LearnThroughGames/play/?judge=CODE

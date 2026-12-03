@@ -56,7 +56,19 @@ export interface SettingsBridge {
   exportTemplate(id: string): Promise<void>;
   /** Asks for a template file, imports it; returns the new id (undefined if cancelled). */
   importTemplate(): Promise<string | undefined>;
+  /** Where the live voice keys come from (they are never shown back). */
+  liveKeys(): Promise<Record<LiveKeyKind, LiveKeySource>>;
+  /** Saves a key encrypted; refused while locked. Throws when it does not look like a key. */
+  saveLiveKey(kind: LiveKeyKind, key: string): Promise<LiveKeySource>;
+  clearLiveKey(kind: LiveKeyKind): Promise<void>;
+  /** Forgets what the companion remembers about the player (this profile). */
+  forgetLiveMemory(): Promise<void>;
+  /** Our free minutes: sessions left today (undefined: not hosted, or no answer). */
+  liveSessionsLeft(): Promise<{ left: number; perDay: number } | undefined>;
 }
+
+export type LiveKeyKind = 'gemini';
+export type LiveKeySource = 'saved' | 'session' | 'env' | 'none';
 
 export const SETTINGS_IPC = {
   status: 'gl:settings:status',
@@ -73,4 +85,9 @@ export const SETTINGS_IPC = {
   saveTemplate: 'gl:templates:save',
   exportTemplate: 'gl:templates:export',
   importTemplate: 'gl:templates:import',
+  liveKeys: 'gl:live-keys',
+  saveLiveKey: 'gl:live-keys:save',
+  clearLiveKey: 'gl:live-keys:clear',
+  forgetLiveMemory: 'gl:live-memory:forget',
+  liveSessionsLeft: 'gl:live-sessions-left',
 } as const;

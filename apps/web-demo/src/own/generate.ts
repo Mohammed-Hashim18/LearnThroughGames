@@ -48,6 +48,9 @@ export interface GenerateOptions {
   notes: string;
   lang: NotesLanguage;
   apiKey: string;
+  /** Judge access: made through our Worker with the project's key (see judge.ts). */
+  judge?: string;
+  proxy?: string;
   fetch?: typeof fetch;
   signal?: AbortSignal;
   models?: string[];
@@ -124,10 +127,11 @@ export async function generateOwnPack(options: GenerateOptions): Promise<Generat
   const report = options.onProgress ?? (() => {});
   const notes = options.notes.trim().slice(0, MAX_NOTES);
   const { lang } = options;
-  if (!options.apiKey.trim()) throw new OwnPackError('no-key');
+  if (!options.apiKey.trim() && !options.judge) throw new OwnPackError('no-key');
   if (notes.length < MIN_NOTES) throw new OwnPackError('too-short');
   const client = {
     apiKey: options.apiKey,
+    ...(options.judge ? { judge: options.judge, proxy: options.proxy ?? '' } : {}),
     ...(options.fetch ? { fetch: options.fetch } : {}),
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.models ? { models: options.models } : {}),

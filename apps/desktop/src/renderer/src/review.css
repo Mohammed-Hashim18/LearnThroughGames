@@ -40,13 +40,13 @@ main.review {
   flex: 1;
   height: 12px;
   border-radius: 6px;
-  background: #2a2f3a;
+  background: var(--surface-3);
   overflow: hidden;
 }
 .review .progress .bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #2f6fde, #5fd38d);
+  background: linear-gradient(90deg, var(--violet), var(--ok));
   transition: width 0.25s;
 }
 .review .progress .count {
@@ -60,7 +60,7 @@ main.review {
   margin-bottom: 8px;
 }
 .review .filters small {
-  color: #a7adbb;
+  color: var(--text-2);
   margin-inline-start: 4px;
 }
 .review .filters .primary small {
@@ -72,39 +72,39 @@ main.review {
 .review .empty {
   padding: 30px;
   text-align: center;
-  color: #a7adbb;
+  color: var(--text-2);
 }
 .review h2 {
   position: sticky;
   top: 0;
-  background: #14161c;
+  background: var(--bg);
   z-index: 1;
   padding-top: 8px;
 }
 
 /* One question. */
 .review .question {
-  background: #1b1f27;
-  border: 1px solid #2a2f3a;
-  border-inline-start: 5px solid #3a4152;
+  background: var(--surface);
+  border: 1px solid var(--surface-3);
+  border-inline-start: 5px solid var(--line-strong);
   border-radius: 10px;
   padding: 12px 16px;
   margin: 10px 0;
   scroll-margin: 60px 0 100px;
 }
 .review .question.active {
-  border-color: #3d62ad;
-  box-shadow: 0 0 0 2px #3d62ad55;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgb(245 184 61 / 0.3);
 }
 .review .question:focus-visible {
-  outline: 3px solid #6fb3ff;
+  outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
 .review .question.keep {
-  border-inline-start-color: #5fd38d;
+  border-inline-start-color: var(--ok);
 }
 .review .question.edited {
-  border-inline-start-color: #6fb3ff;
+  border-inline-start-color: var(--gold);
 }
 .review .question.removed {
   border-inline-start-color: #ff7a7a;
@@ -118,14 +118,14 @@ main.review {
   font-size: 13px;
 }
 .review .num {
-  color: #7d8494;
+  color: var(--muted);
   font-weight: 700;
 }
 .review .status {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #2a2f3a;
-  color: #c4c9d4;
+  background: var(--surface-3);
+  color: var(--text-2);
 }
 .review .status.keep {
   background: #1d3a2a;
@@ -146,8 +146,8 @@ main.review {
   color: #ffc56e;
 }
 .review .flag.low {
-  background: #2a2f3a;
-  color: #c4c9d4;
+  background: var(--surface-3);
+  color: var(--text-2);
 }
 .review .flag .why {
   color: #e0c79c;
@@ -167,7 +167,7 @@ main.review {
 }
 .review dt {
   grid-column: 1;
-  color: #a7adbb;
+  color: var(--text-2);
 }
 .review dd {
   grid-column: 2;
@@ -195,11 +195,11 @@ main.review {
 }
 .review .actions button.chosen.keep {
   background: #1d3a2a;
-  border-color: #5fd38d;
+  border-color: var(--ok);
 }
 .review .actions button.chosen.edited {
   background: #1d2c45;
-  border-color: #6fb3ff;
+  border-color: var(--gold);
 }
 .review .actions button.chosen.removed {
   background: #45201f;
@@ -208,8 +208,8 @@ main.review {
 .review kbd {
   font: inherit;
   font-size: 11px;
-  color: #a7adbb;
-  border: 1px solid #3a4152;
+  color: var(--text-2);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   padding: 0 4px;
   margin-inline-start: 2px;
@@ -225,13 +225,13 @@ main.review {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: #a7adbb;
+  color: var(--text-2);
   font-size: 14px;
 }
 .review .edit label.inline {
   flex-direction: row;
   align-items: center;
-  color: #eef0f4;
+  color: var(--text);
   font-size: 15px;
   display: inline-flex;
   margin-inline-end: 16px;
@@ -239,21 +239,21 @@ main.review {
 .review .edit textarea {
   font: inherit;
   font-size: 15px;
-  color: #eef0f4;
-  background: #1f232c;
-  border: 1px solid #3a4152;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 8px 10px;
   resize: vertical;
 }
 .review .edit fieldset {
-  border: 1px solid #2a2f3a;
+  border: 1px solid var(--surface-3);
   border-radius: 8px;
   padding: 8px 12px;
   margin: 0;
 }
 .review .edit legend {
-  color: #a7adbb;
+  color: var(--text-2);
   font-size: 14px;
   padding: 0 4px;
 }
@@ -280,7 +280,7 @@ main.review {
 }
 .review footer .saved {
   margin-inline-end: auto;
-  color: #a7adbb;
+  color: var(--text-2);
   font-size: 13px;
   overflow-wrap: anywhere;
 }

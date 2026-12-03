@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { ownAiNotesFit, ownAiPrompt, readOwnAiAnswer } from '@game-learning/pipeline/own-ai';
 import { PdfSource } from '@game-learning/pipeline/pdf';
-import { BrowserWindow, clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
+import { clipboard, dialog, ipcMain, safeStorage, shell } from 'electron';
 import {
   type AnswerCheck,
   type ChosenFile,
@@ -12,6 +12,7 @@ import {
   type MakePackResult,
   type MakePackStatus,
 } from '../../shared/make-pack-bridge.ts';
+import type { Page } from '../pages.ts';
 import { isTestMode, runMakePackJob, voiceAvailable } from './job.ts';
 import { KeyStore } from './key-store.ts';
 import { isInside } from './my-packs.ts';
@@ -34,8 +35,10 @@ export interface MakePackDeps {
   study: (dir: string) => void;
   /** A pack was made (the main window lists it). */
   onMade: () => void;
-  /** Sets up a window like the others (text size, font). */
-  prepare: (win: BrowserWindow) => void;
+  /** Sets up a page like the others (text size, font). */
+  prepare: (page: Page) => void;
+  /** A page inside the main window (pages.ts). */
+  page: (webPreferences: Electron.WebPreferences) => Page;
   icon: string;
 }
 
@@ -45,7 +48,7 @@ export interface MakePackDeps {
  */
 export function setUpMakePack(deps: MakePackDeps): { open(): void } {
   const keys = new KeyStore(deps.keyFile, safeStorage);
-  let win: BrowserWindow | undefined;
+  let win: Page | undefined;
   let pdfFile: string | undefined;
   let job: AbortController | undefined;
 
@@ -69,7 +72,7 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
   handle(MAKE_PACK_IPC.status, () => status());
   handle(MAKE_PACK_IPC.chooseFile, async (): Promise<ChosenFile | undefined> => {
     if (!win) return undefined;
-    const result = await dialog.showOpenDialog(win, {
+    const result = await dialog.showOpenDialog(win.owner, {
       properties: ['openFile'],
       filters: [{ name: 'Notes or PDF', extensions: ['md', 'markdown', 'txt', 'pdf'] }],
     });
@@ -171,40 +174,35 @@ export function setUpMakePack(deps: MakePackDeps): { open(): void } {
     };
   });
 
-  return {
-    open() {
-      if (win && !win.isDestroyed()) {
-        win.show();
-        win.focus();
-        return;
-      }
-      win = new BrowserWindow({
-        width: 780,
-        height: 900,
-        autoHideMenuBar: true,
-        backgroundColor: '#14161c',
-        title: 'Game Learning: Make a pack',
-        icon: deps.icon,
-        webPreferences: {
-          preload: join(import.meta.dirname, '../preload/make-pack.cjs'),
-          contextIsolation: true,
-          sandbox: true,
-        },
+  const open = (view: '') => {
+    if (win && !win.isDestroyed()) {
+      void win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(view)}`);
+      win.show();
+      win.focus();
+      return;
+    }
+    win = deps.page({
+      preload: join(import.meta.dirname, '../preload/make-pack.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+    });
+    deps.prepare(win);
+    // Closing the window stops a pack being made (nothing half-made is kept).
+    win.on('closed', () => {
+      job?.abort();
+      win = undefined;
+      pdfFile = undefined;
+    });
+    if (process.env.ELECTRON_RENDERER_URL) {
+      void win.webContents.loadURL(`${process.env.ELECTRON_RENDERER_URL}/make-pack.html#${view}`);
+    } else {
+      void win.webContents.loadFile(join(import.meta.dirname, '../renderer/make-pack.html'), {
+        hash: view,
       });
-      deps.prepare(win);
-      // Closing the window stops a pack being made (nothing half-made is kept).
-      win.on('closed', () => {
-        job?.abort();
-        win = undefined;
-        pdfFile = undefined;
-      });
-      if (process.env.ELECTRON_RENDERER_URL) {
-        void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/make-pack.html`);
-      } else {
-        void win.loadFile(join(import.meta.dirname, '../renderer/make-pack.html'));
-      }
-    },
+    }
+    win.show();
   };
+  return { open: () => open('') };
 }
 
 /** The form comes from our own page, but its values still get checked. */

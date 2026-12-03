@@ -199,3 +199,52 @@
     opacity: 0;
   }
 }
+
+/* In the world, like the Hollow Knight mod: the anchor sits at the companion's spot beside the
+   player (moved every frame by the canvas loop); the companion's center is on that spot. */
+.stage .buddy-anchor {
+  position: absolute;
+  z-index: 25;
+  width: clamp(34px, calc(var(--stage-w) * 0.046), 60px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: left, top;
+}
+.stage .buddy-anchor .companion {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+}
+.stage .buddy-anchor .companion-bubble {
+  /* The bubble stays readable although the companion is small. */
+  min-width: 9em;
+}
+.stage .buddy-anchor .companion-bubble {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.stage .buddy-anchor[data-side="left"] .companion-bubble {
+  left: -8px;
+  transform: none;
+}
+.stage .buddy-anchor[data-side="right"] .companion-bubble {
+  left: auto;
+  right: -8px;
+  transform: none;
+}
+/* While a question or lesson card is open it waits in the corner beside the card. */
+.stage .buddy-anchor.docked {
+  left: auto !important;
+  top: auto !important;
+  right: 2.5%;
+  bottom: 4%;
+  width: clamp(48px, calc(var(--stage-w) * 0.075), 90px);
+  transform: none;
+}
+.stage .buddy-anchor.docked .companion-bubble {
+  left: auto;
+  right: -8px;
+  transform: none;
+}

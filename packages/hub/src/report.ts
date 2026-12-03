@@ -44,7 +44,7 @@ export async function packReport(
           calendar: lastDays(days, goal, now, 28),
         }
       : undefined;
-  const missed = mistakes(reviewed.questions, saved.answers);
+  const missed = mistakes(reviewed.questions, saved.answers, 20, manifest.language);
   const report = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),

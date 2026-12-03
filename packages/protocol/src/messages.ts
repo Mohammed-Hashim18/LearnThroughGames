@@ -36,6 +36,8 @@ export const StandardEvents = {
    */
   playStarted: 'play.started',
   playStopped: 'play.stopped',
+  /** The player pressed the game's "talk" button (live voice): screens open the microphone. */
+  voiceTalk: 'voice.talk',
 } as const;
 
 /** Effects the hub may ask a game to apply. Games declare which ones they support in "hello". */
@@ -324,6 +326,46 @@ export const StudyBreakMessage = z.object({
 /** The player ends a study break early (only when it is skippable). */
 export const BreakSkipMessage = z.object({ type: z.literal('break.skip'), breakId: Id });
 
+/**
+ * The player asks for a question or a lesson now (e.g. by voice: "quiz me", "teach me
+ * something"). Ignored while a question, lesson or study break is already open.
+ */
+export const RequestMessage = z.object({
+  type: z.literal('request'),
+  what: z.enum(['question', 'lesson']),
+  /**
+   * A question again, by its words (live voice: "quiz me on what I got wrong" picks one the
+   * player missed before). Unknown words: a question as usual.
+   */
+  prompt: z.string().max(500).optional(),
+});
+
+/**
+ * Live voice: the companion's voice starts or stops, or the microphone opens or closes (sent by
+ * the screen that plays it). The hub passes it to games, which show the companion talking (its
+ * mouth moving), a "listening" sign, and may lower their own sound meanwhile.
+ */
+export const CompanionVoiceMessage = z.object({
+  type: z.literal('companion.voice'),
+  speaking: z.boolean(),
+  /** The microphone is open for the companion (games show a "listening" sign). */
+  listening: z.boolean().optional(),
+});
+
+/**
+ * Something happened in the game that a screen may react to (live voice: "ooh, a boss!"). The
+ * hub passes on a few game events as they come: player.died, player.rested, boss.started,
+ * boss.ended, area.entered, play.started, play.stopped.
+ */
+export const MomentMessage = z.object({
+  type: z.literal('moment'),
+  name: Name,
+  data: Data.optional(),
+});
+
+/** The player pressed the game's talk button (event "voice.talk"): open the microphone now. */
+export const TalkMessage = z.object({ type: z.literal('talk') });
+
 /** The player finished reading a lesson. */
 export const LessonDoneMessage = z.object({ type: z.literal('lesson.done'), lessonId: Id });
 
@@ -367,6 +409,13 @@ export const StateMessage = z.object({
   /** Today's answers toward the daily goal, when there is one. */
   today: z.object({ answered: z.number(), goal: z.number() }).optional(),
   pack: z.object({ id: z.string(), title: z.string(), questions: z.number() }).optional(),
+  /**
+   * The question and lesson open right now (none: both fields left out). A screen that keeps
+   * one open (a voice companion) closes it when it is no longer here (dismissed, timed out).
+   */
+  open: z
+    .object({ challengeId: z.string().optional(), lessonId: z.string().optional() })
+    .optional(),
 });
 
 // ─── Unions per direction ─────────────────────────────────────────────────────
@@ -393,9 +442,12 @@ export const HubToGame = z.discriminatedUnion('type', [
   StudyBreakMessage,
   HintMessage,
   SettingsMessage,
+  CompanionVoiceMessage,
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
+  RequestMessage,
+  CompanionVoiceMessage,
   DismissMessage,
   LessonDoneMessage,
   BreakSkipMessage,
@@ -412,6 +464,8 @@ export const HubToClient = z.discriminatedUnion('type', [
   FactMessage,
   StudyBreakMessage,
   HintMessage,
+  TalkMessage,
+  MomentMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -427,6 +481,7 @@ export type EffectResult = z.infer<typeof EffectResult>;
 export type ChallengeView = z.infer<typeof ChallengeView>;
 export type ChallengeMessage = z.infer<typeof ChallengeMessage>;
 export type Answer = z.infer<typeof Answer>;
+export type RequestMessage = z.infer<typeof RequestMessage>;
 export type AnswerMessage = z.infer<typeof AnswerMessage>;
 export type FeedbackMessage = z.infer<typeof FeedbackMessage>;
 export type RewardMessage = z.infer<typeof RewardMessage>;
@@ -435,6 +490,7 @@ export type GameToHub = z.infer<typeof GameToHub>;
 export type HubToGame = z.infer<typeof HubToGame>;
 export type ClientToHub = z.infer<typeof ClientToHub>;
 export type HubToClient = z.infer<typeof HubToClient>;
+export type MomentMessage = z.infer<typeof MomentMessage>;
 export type LessonMessage = z.infer<typeof LessonMessage>;
 export type FactMessage = z.infer<typeof FactMessage>;
 export type StudyBreakMessage = z.infer<typeof StudyBreakMessage>;

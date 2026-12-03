@@ -32,6 +32,7 @@
 |               | Typed answers, ordering, matching; hints; time limit                                 | 🧪     |
 |               | Read aloud (Arabic and English voices)                                               | ✅     |
 |               | Answer by voice (experimental: slow, needs the exact words)                          | 🧪     |
+|               | Talk with the companion (live voice, online, opt-in): it asks, you answer naturally  | 🧪     |
 | **Companion** | Drops in when a save loads, wears the game's costume, reacts and talks               | 🧪     |
 |               | Powers: soul and a short shield for right answers                                    | 🧪     |
 |               | Fights beside you after a streak                                                     | 🗺️     |

@@ -234,8 +234,11 @@ export interface Mistake {
   lastAt: string;
 }
 
-/** The right answer of a question as plain text. */
-export function answerText(question: Question): string {
+/**
+ * The right answer of a question as plain text. `language`: the pack's, so an order reads in
+ * its direction (→ left to right, ← in Arabic).
+ */
+export function answerText(question: Question, language = 'en'): string {
   switch (question.type) {
     case 'multiple-choice':
       return question.choices[question.answerIndex] ?? '';
@@ -244,7 +247,7 @@ export function answerText(question: Question): string {
     case 'typed':
       return question.answers[0] ?? '';
     case 'ordering':
-      return question.items.join(' ← ');
+      return question.items.join(/^(ar|fa|he|ur)([-_]|$)/i.test(language) ? ' ← ' : ' → ');
     case 'matching':
       return question.pairs.map((p) => `${p.left}: ${p.right}`).join(' · ');
   }
@@ -255,6 +258,7 @@ export function mistakes(
   questions: readonly Question[],
   answers: Record<string, AnswerStats> | undefined,
   limit = 20,
+  language = 'en',
 ): Mistake[] {
   if (!answers) return [];
   return questions
@@ -265,7 +269,7 @@ export function mistakes(
             {
               questionId: q.id,
               prompt: q.prompt,
-              answer: answerText(q),
+              answer: answerText(q, language),
               explanation: q.explanation,
               lastAt: stats.lastAt,
             },

@@ -9,6 +9,7 @@ import {
   TILE,
   tileAt,
   turnerKey,
+  VIEW_H,
   VIEW_W,
 } from './level.ts';
 
@@ -112,6 +113,26 @@ const overlap = (
  * it runs in tests as well as in the page (render.ts draws it). The page pauses it while a
  * question is open.
  */
+/**
+ * The companion in the world, like in the Hollow Knight mod: it flies in from above, then
+ * floats beside the player's shoulder (behind them, a little late, bobbing). Center point.
+ */
+export interface Buddy {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+/** A power the companion sends: a glowing orb flies from it to the player. */
+export interface Gift {
+  age: number;
+  color: string;
+}
+
+/** How long a gift orb takes to reach the player. */
+export const GIFT_S = 0.45;
+
 export class Game implements EffectTarget {
   readonly level: Level;
   player!: Player;
@@ -121,6 +142,8 @@ export class Game implements EffectTarget {
   doorsUsed: boolean[] = [];
   popups: Popup[] = [];
   particles: Particle[] = [];
+  buddy: Buddy = { x: 0, y: -80, vx: 0, vy: 0 };
+  gifts: Gift[] = [];
   hearts = START_HEARTS;
   coins = 0;
   /** Game time in seconds (stops while paused). */
@@ -167,6 +190,9 @@ export class Game implements EffectTarget {
     this.doorsUsed = level.doors.map(() => false);
     this.popups = [];
     this.particles = [];
+    this.gifts = [];
+    // Above the view: it flies down to the player when play starts.
+    this.buddy = { x: this.player.x + PLAYER_W / 2 - 60, y: -80, vx: 0, vy: 0 };
     this.hearts = START_HEARTS;
     this.coins = 0;
     this.time = 0;
@@ -223,16 +249,19 @@ export class Game implements EffectTarget {
     const p = this.player;
     if (name === EFFECTS.coins) {
       this.coins += amount;
+      this.#gift('#ffd76a');
       this.#popup(`+${amount}`, '#ffd76a', 0);
       return 'applied';
     }
     if (name === EFFECTS.heart) {
       this.hearts = Math.min(MAX_HEARTS, this.hearts + amount);
+      this.#gift('#ff7a8a');
       this.#popup(`+${amount} ♥`, '#ff7a8a', -16);
       return 'applied';
     }
     if (name === EFFECTS.shield) {
       this.shieldUntil = Math.max(this.shieldUntil, this.time) + amount;
+      this.#gift('#8fe9ff');
       this.#burst(p.x + PLAYER_W / 2, p.y + PLAYER_H / 2, '#8fe9ff', 18);
       return 'applied';
     }
@@ -267,6 +296,7 @@ export class Game implements EffectTarget {
     this.time += dt;
     this.phaseTime += dt;
     this.#updateEffects(dt);
+    this.#updateBuddy(dt);
     if (this.phase === 'dying') {
       if (this.phaseTime >= DYING_S) this.#respawn();
       return;
@@ -470,6 +500,30 @@ export class Game implements EffectTarget {
       q.vy += 500 * dt;
     }
     this.particles = this.particles.filter((q) => q.age < q.life);
+    // A gift that reached the player bursts on them.
+    const p = this.player;
+    for (const gift of this.gifts) {
+      gift.age += dt;
+      if (gift.age >= GIFT_S) this.#burst(p.x + PLAYER_W / 2, p.y + PLAYER_H / 2, gift.color, 14);
+    }
+    this.gifts = this.gifts.filter((g) => g.age < GIFT_S);
+  }
+
+  /** A spring towards a spot behind the player's shoulder: it lags, overshoots a little, bobs. */
+  #updateBuddy(dt: number) {
+    const p = this.player;
+    const b = this.buddy;
+    const tx = p.x + PLAYER_W / 2 - p.facing * 34;
+    // It never follows the player down a pit: it waits at the edge of the view, in sight.
+    const ty = Math.min(p.y - 24, VIEW_H - 90) + Math.sin(this.time * 2.4) * 5;
+    b.vx += ((tx - b.x) * 28 - b.vx * 8.5) * dt;
+    b.vy += ((ty - b.y) * 28 - b.vy * 8.5) * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+  }
+
+  #gift(color: string) {
+    this.gifts.push({ age: 0, color });
   }
 
   #benchHere(): number {

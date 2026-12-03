@@ -79,6 +79,34 @@ test('the main window opens with the pack and no game', async () => {
   await expect(main.getByText(/No game yet/)).toBeVisible();
 });
 
+test('live voice asks for agreement before it turns on, and saves it', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Settings/ }).click();
+  const settings = await windowTitled('Game Learning: Settings');
+  const choose = settings.locator('#field-liveVoice');
+  await expect(choose).toHaveValue('off');
+  // The agreement field is never shown as a checkbox.
+  await expect(settings.locator('#field-liveVoiceAgreed')).toHaveCount(0);
+  await choose.selectOption('own-key');
+  const dialog = settings.getByRole('dialog');
+  await expect(dialog).toContainText('What is sent');
+  // "Not now" leaves it off.
+  await dialog.getByRole('button', { name: 'Not now' }).click();
+  await expect(choose).toHaveValue('off');
+  await choose.selectOption('own-key');
+  await settings
+    .getByRole('dialog')
+    .getByRole('button', { name: /I agree/ })
+    .click();
+  await expect(choose).toHaveValue('own-key');
+  // The key rows show where a key would come from, never the key.
+  await expect(settings.getByText('Gemini key · none yet')).toBeVisible();
+  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect
+    .poll(() => JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')), { timeout: 10_000 })
+    .toMatchObject({ liveVoice: 'own-key', liveVoiceAgreed: true });
+});
+
 test('the settings window opens from the main window', async () => {
   const main = await windowTitled('Game Learning');
   await main.getByRole('button', { name: /Settings/ }).click();
@@ -99,7 +127,8 @@ test('saving a setting applies it without restarting the app (#97)', async () =>
   await new Promise((r) => setTimeout(r, 1500));
   // A restart would end this process (app.exit) and start a new one.
   expect(app.process().exitCode).toBeNull();
-  await expect(main.getByText('0/5')).toBeVisible();
+  await main.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(main.locator('.goal-tile').getByText('0/5')).toBeVisible();
 });
 
 test('a game dies, the overlay asks, and the answer is graded', async () => {
@@ -314,6 +343,46 @@ test('voice answers: what was heard is sent and graded; nothing is sent when unc
         .locator('.choice')
         .first()
         .evaluate((button) => button.lastChild?.textContent ?? '');
+  await overlay.evaluate((words) => window.glVoiceTest?.say(words), said);
+  await card.locator('.mic').click();
+  await expect(card.locator('.verdict')).toBeVisible();
+  await expect(overlay.locator('.voice-badge')).toContainText('Heard');
+  game.close();
+});
+
+test('live voice cannot be reached: answers by voice still work, heard on this PC', {
+  tag: '@own-settings',
+}, async () => {
+  // The free-minutes server is unreachable; voice answers are off in the settings.
+  await launch(
+    {
+      questionScreen: 'overlay',
+      cooldownSeconds: 0,
+      liveVoice: 'hosted',
+      liveVoiceAgreed: true,
+      liveVoiceServer: 'https://127.0.0.1:9',
+    },
+    { GL_VOICE_TEST: '1' },
+  );
+  const overlay = await windowTitled('Game Learning overlay');
+  const game = await connectGame({ events: ['player.died'], effects: [] });
+  const card = overlay.locator('.card');
+  for (let n = 0; ; n++) {
+    expect(n).toBeLessThan(30);
+    game.send(died(`f${n}`));
+    await expect(card.locator('.prompt')).toBeVisible();
+    if ((await card.locator('.choice').count()) > 0) break;
+    await card.getByRole('button', { name: 'Later' }).click();
+    await expect(card).toHaveCount(0);
+  }
+  await expect(overlay.locator('.live-caption')).toContainText('Answer by voice on this PC', {
+    timeout: 15_000,
+  });
+  await expect(card.locator('.mic')).toBeVisible();
+  const said = await card
+    .locator('.choice')
+    .first()
+    .evaluate((button) => button.lastChild?.textContent ?? '');
   await overlay.evaluate((words) => window.glVoiceTest?.say(words), said);
   await card.locator('.mic').click();
   await expect(card.locator('.verdict')).toBeVisible();

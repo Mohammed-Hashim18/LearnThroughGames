@@ -1,0 +1,263 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { Pack } from '@game-learning/content/fs';
+import type { Settings } from '@game-learning/hub';
+import {
+  type MemoryData,
+  packSnippetsOf,
+  parseMemory,
+  type Snippet,
+  searchSnippets,
+  wakePhrases,
+} from '@game-learning/live';
+import { mintLiveToken } from '@game-learning/live/token';
+import type { LiveConfig, LiveTokenReply } from '../shared/bridge.ts';
+import { type KeyStore, redact } from './make-pack/key-store.ts';
+
+/**
+ * Live voice in the main process: the keys live here and never reach the overlay. For Gemini
+ * Live it mints a short-lived token per session (own key) or asks our server for one (hosted
+ * free minutes) (docs/VOICE-LIVE.md).
+ */
+
+export function liveConfigOf(settings: Settings, packLanguage = 'en'): LiveConfig {
+  return {
+    language: packLanguage,
+    enabled: settings.liveVoice !== 'off' && settings.liveVoiceAgreed,
+    mode: settings.liveVoiceMode,
+    listen: settings.liveVoiceListen,
+    wakeWords: wakePhrases(settings.liveVoiceWakeWords),
+    teach: settings.liveVoiceTeach,
+    facts: settings.liveVoiceFacts,
+    memory: settings.liveVoiceMemory,
+    react: settings.liveVoiceReact,
+    voice: settings.liveVoiceVoice === 'default' ? undefined : settings.liveVoiceVoice,
+    dialect: settings.liveVoiceDialect,
+    model: settings.liveVoiceModel,
+    hotkey: settings.voiceHotkey.replace(/CommandOrControl|CmdOrCtrl/g, 'Ctrl'),
+  };
+}
+
+/** Whether the game should draw questions: not in "keep playing" live mode (it would pause). */
+export function questionsInGame(settings: Settings): boolean {
+  const keepPlaying = liveConfigOf(settings).enabled && settings.liveVoiceMode === 'keep-playing';
+  return settings.questionScreen === 'game' && !keepPlaying;
+}
+
+/** What the companion remembers (companion-memory.json in the profile folder). */
+export function readMemory(file: string): MemoryData {
+  try {
+    return parseMemory(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined);
+  } catch {
+    return parseMemory(undefined);
+  }
+}
+
+export function writeMemory(file: string, data: unknown): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `${JSON.stringify(parseMemory(data), null, 2)}
+`,
+  );
+}
+
+/** A random id for this install, so the hosted server can share its free minutes fairly. */
+export function installId(file: string): string {
+  try {
+    if (existsSync(file)) {
+      const id = readFileSync(file, 'utf8').trim();
+      if (/^[\w-]{8,64}$/.test(id)) return id;
+    }
+  } catch {
+    // make a new one
+  }
+  const id = randomUUID();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, id);
+  return id;
+}
+
+/** Everything the companion can look up in a pack: lesson sections, key words, facts. */
+export async function packSnippets(packDir: string): Promise<Snippet[]> {
+  const pack = new Pack(packDir);
+  return packSnippetsOf({
+    lessons: await pack.readLessons().catch(() => []),
+    facts: await pack.readFacts().catch(() => []),
+  });
+}
+
+export interface LiveDeps {
+  settings(): Settings;
+  geminiKeys: KeyStore;
+  installId(): string;
+  /** The pack being studied (for look_up). */
+  packDir?(): string | undefined;
+  log(message: string): void;
+  fetch?: typeof fetch;
+}
+
+/** A spare token may wait this long before its session starts. */
+const SPARE_SECONDS = 5 * 60;
+/** Requests to the free-minutes server give up after this long (no endless "Connecting…"). */
+const SERVER_TIMEOUT_MS = 10_000;
+
+export class LiveService {
+  readonly #d: LiveDeps;
+  /** One token minted ahead (own key only), so a session opens about a second sooner. */
+  #spare: { token: LiveTokenReply; startBy: number; key: string } | undefined;
+  #filling: Promise<void> | undefined;
+
+  constructor(deps: LiveDeps) {
+    this.#d = deps;
+  }
+
+  #check(): Settings {
+    const settings = this.#d.settings();
+    if (settings.liveVoice === 'off') throw new Error('Live voice is off.');
+    if (!settings.liveVoiceAgreed) throw new Error('Live voice was not agreed to in the settings.');
+    return settings;
+  }
+
+  /** A token for one Gemini Live session. */
+  async token(fallback?: string): Promise<LiveTokenReply> {
+    const settings = this.#check();
+    const model = fallback ?? settings.liveVoiceModel;
+    if (settings.liveVoice === 'hosted') return this.#hostedToken(settings, model);
+    const { key } = this.#d.geminiKeys.get();
+    if (!key) throw new Error('No Gemini key yet: add one in Settings → Live voice.');
+    const spare = this.#spare;
+    this.#spare = undefined;
+    if (
+      spare &&
+      spare.key === key &&
+      spare.token.model === model.replace(/^models\//, '') &&
+      spare.startBy - Date.now() > 15_000
+    ) {
+      this.prewarm();
+      return spare.token;
+    }
+    const token = await this.#mint(key, model);
+    this.prewarm();
+    return token.token;
+  }
+
+  /**
+   * Mints a spare token in the background (own key only: the free minutes count every token).
+   * Called when a game starts and after each session starts.
+   */
+  prewarm(): void {
+    if (this.#filling || this.#spare) return;
+    let settings: Settings;
+    try {
+      settings = this.#check();
+    } catch {
+      return;
+    }
+    if (settings.liveVoice !== 'own-key') return;
+    const { key } = this.#d.geminiKeys.get();
+    if (!key) return;
+    this.#filling = this.#mint(key, settings.liveVoiceModel, SPARE_SECONDS)
+      .then((spare) => {
+        this.#spare = spare;
+      })
+      .catch((error: unknown) => this.#d.log(`live voice: spare token failed: ${String(error)}`))
+      .finally(() => {
+        this.#filling = undefined;
+      });
+  }
+
+  async #mint(key: string, model: string, startWithinSeconds?: number) {
+    try {
+      const token = await mintLiveToken({
+        apiKey: key,
+        model,
+        // A spare may wait before its session starts: the session still gets its full length.
+        ...(startWithinSeconds
+          ? { startWithinSeconds, sessionMinutes: 15 + startWithinSeconds / 60 }
+          : {}),
+        ...(this.#d.fetch ? { fetch: this.#d.fetch } : {}),
+      });
+      return {
+        token: { token: token.token, model: token.model },
+        startBy: Date.parse(token.startBy),
+        key,
+      };
+    } catch (error) {
+      throw new Error(redact(error instanceof Error ? error.message : String(error), key));
+    }
+  }
+
+  async #hostedToken(settings: Settings, model: string): Promise<LiveTokenReply> {
+    const server = settings.liveVoiceServer.trim().replace(/\/+$/, '');
+    if (!/^https:\/\//.test(server)) {
+      throw new Error('No free-minutes server is set yet (Settings → Live voice).');
+    }
+    const doFetch = this.#d.fetch ?? fetch;
+    const response = await doFetch(`${server}/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        install: this.#d.installId(),
+        model,
+        judge: settings.liveVoiceJudge.trim() || undefined,
+      }),
+      signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
+    });
+    const data = (await response.json().catch(() => ({}))) as {
+      token?: string;
+      model?: string;
+      error?: string;
+      sessionsLeftToday?: number;
+    };
+    if (!response.ok || !data.token) {
+      throw new Error(data.error ?? `The free-minutes server said ${response.status}.`);
+    }
+    return {
+      token: data.token,
+      model: data.model ?? model,
+      ...(typeof data.sessionsLeftToday === 'number'
+        ? { sessionsLeftToday: data.sessionsLeftToday }
+        : {}),
+    };
+  }
+
+  /** Our free minutes: how many sessions this PC has left today (none used to ask). */
+  async sessionsLeft(): Promise<{ left: number; perDay: number } | undefined> {
+    const settings = this.#d.settings();
+    if (settings.liveVoice !== 'hosted') return undefined;
+    const server = settings.liveVoiceServer.trim().replace(/\/+$/, '');
+    if (!/^https:\/\//.test(server)) return undefined;
+    try {
+      const response = await (this.#d.fetch ?? fetch)(`${server}/left`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          install: this.#d.installId(),
+          judge: settings.liveVoiceJudge.trim() || undefined,
+        }),
+        signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
+      });
+      const data = (await response.json()) as { sessionsLeftToday?: unknown; perDay?: unknown };
+      if (!response.ok || typeof data.sessionsLeftToday !== 'number') return undefined;
+      return {
+        left: data.sessionsLeftToday,
+        perDay: typeof data.perDay === 'number' ? data.perDay : data.sessionsLeftToday,
+      };
+    } catch {
+      return undefined;
+    }
+  }
+
+  #snippets: { dir: string; list: Promise<Snippet[]> } | undefined;
+
+  /** The look_up tool: the pack's snippets that best match the topic. */
+  async lookUp(topic: string): Promise<Snippet[]> {
+    this.#check();
+    const dir = this.#d.packDir?.();
+    if (!dir) return [];
+    if (this.#snippets?.dir !== dir) this.#snippets = { dir, list: packSnippets(dir) };
+    return searchSnippets(await this.#snippets.list, String(topic).slice(0, 200), 3);
+  }
+}

@@ -446,3 +446,504 @@ body,
   vertical-align: -0.125em;
   flex-shrink: 0;
 }
+
+/* Live voice: listening / what the companion says (bottom centre, never takes clicks). */
+.live-caption {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 12px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 60vw;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(16, 18, 24, 0.82);
+  color: #eef0f4;
+  font-size: 0.95em;
+  pointer-events: none;
+}
+.live-caption.listening {
+  outline: 2px solid #3ccf91;
+}
+.live-caption.problem {
+  color: #ffb454;
+}
+.live-caption .icon.on {
+  color: #3ccf91;
+}
+.stage.contrast .live-caption {
+  background: #000;
+  color: #fff;
+}
+/* Streamer mode: what Twitch chat votes, at the side of the screen (never takes clicks). */
+.chat-panel {
+  position: fixed;
+  inset-inline-start: 16px;
+  inset-block-start: 30%;
+  width: min(300px, 28vw);
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgb(145 70 255 / 55%);
+  background: rgb(14 12 30 / 88%);
+  color: #f4f1e8;
+  font-size: 14px;
+  pointer-events: none;
+}
+.chat-title {
+  font-weight: 600;
+  color: #c9a8ff;
+  margin-block-end: 8px;
+}
+.chat-title small,
+.chat-status {
+  color: #a7adbb;
+  font-weight: 400;
+}
+.chat-status {
+  margin-block-end: 6px;
+}
+.chat-bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  margin-block-end: 5px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 6%);
+  overflow: hidden;
+}
+.chat-bar.top {
+  outline: 2px solid #c9a8ff;
+}
+.chat-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: rgb(145 70 255 / 45%);
+  transition: width 0.25s ease-out;
+}
+.chat-label,
+.chat-count {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-count {
+  flex: none;
+  color: #ddd3f5;
+}
+.chat-line {
+  margin-block-start: 6px;
+  color: #ddd3f5;
+}
+.chat-right {
+  color: #7ee2a8;
+}
+.chat-wrong {
+  color: #ffb4a2;
+}
+.contrast .chat-panel {
+  background: #000;
+  border-color: #fff;
+  color: #fff;
+}
+.race-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #f4f1e8;
+  font-size: 15px;
+}
+.race-hud button {
+  pointer-events: auto;
+}
+.race-hud kbd {
+  font-family: Consolas, "Segoe UI", monospace;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 22%);
+  white-space: nowrap;
+}
+.race-bar {
+  position: absolute;
+  inset-block-start: 12px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(10 14 30 / 70%);
+  border: 1px solid rgb(245 233 200 / 25%);
+  white-space: nowrap;
+}
+.race-bar > .icon {
+  color: #f5d77a;
+}
+.race-bar .racer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.race-bar .name {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.race-bar .racer.me .name {
+  color: #f5d77a;
+  font-weight: 700;
+}
+.race-bar .racer.off {
+  opacity: 0.5;
+}
+.race-bar .track {
+  display: inline-block;
+  width: 70px;
+  height: 7px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 15%);
+  overflow: hidden;
+}
+.race-bar .track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5fd08e, #f5d77a);
+  transition: width 400ms ease;
+}
+.race-bar .racer.me .track span {
+  background: linear-gradient(90deg, #e8c46a, #ffe9a8);
+}
+.race-bar .ward {
+  color: #8fc7ff;
+}
+.race-bar .clock {
+  color: #c9cfdc;
+  font-variant-numeric: tabular-nums;
+}
+.race-attack {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 62px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: rgb(80 18 30 / 95%);
+  border: 2px solid #ff8a8a;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.race-attack .secs {
+  min-width: 2ch;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ff8a8a;
+  color: #2a0a10;
+  font-weight: 700;
+  text-align: center;
+}
+.race-feed {
+  position: absolute;
+  inset-block-start: 56px;
+  inset-inline-end: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 340px;
+}
+.race-feed li {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgb(10 14 30 / 70%);
+  font-size: 14px;
+  animation: enter 260ms ease-out;
+}
+.race-feed li.mine {
+  border-inline-start: 3px solid #f5d77a;
+}
+.race-hand {
+  /* Always bottom-left: the companion lives bottom-right, in both directions. */
+  position: absolute;
+  inset-block-end: 18px;
+  left: 18px;
+  padding: 10px 12px 12px;
+  border-radius: 16px;
+  background: rgb(10 14 30 / 78%);
+  border: 1px solid rgb(245 233 200 / 25%);
+  max-width: min(560px, 60vw);
+}
+.race-hand.small {
+  opacity: 0.55;
+  scale: 0.85;
+  transform-origin: bottom left;
+}
+.race-hand .hand-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e8c46a;
+  font-size: 14px;
+  margin-block-end: 8px;
+}
+.race-hand .ward-up {
+  color: #8fc7ff;
+}
+.race-hand .cool {
+  color: #c9cfdc;
+}
+.race-hand .empty {
+  color: #c9cfdc;
+  font-size: 14px;
+}
+.race-hand .cards {
+  display: flex;
+  gap: 10px;
+}
+.race-card {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  width: 150px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 8px 8px;
+  border-radius: 12px;
+  text-align: center;
+  background: linear-gradient(160deg, #1f3a5c, #142238);
+  border: 2px solid #4d86c7;
+}
+.race-card.sabotage {
+  background: linear-gradient(160deg, #4a1f3c, #2a1022);
+  border-color: #c75a8a;
+}
+.race-card.cooling {
+  filter: grayscale(0.7);
+  opacity: 0.7;
+}
+.race-card .art {
+  font-size: 30px;
+  line-height: 1.1;
+}
+.race-card small {
+  color: #d6d9e2;
+  font-size: 12px;
+  min-height: 2.4em;
+}
+.race-picker {
+  pointer-events: auto;
+  position: absolute;
+  inset-block-end: 200px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgb(12 16 34 / 95%);
+  border: 2px solid #c75a8a;
+  min-width: 260px;
+}
+.race-picker .title {
+  font-size: 17px;
+  color: #ffd1e3;
+}
+.race-picker button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: rgb(255 255 255 / 8%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+.race-picker button small {
+  margin-inline-start: auto;
+  color: #c9cfdc;
+}
+.race-picker .cancel {
+  justify-content: center;
+  background: transparent;
+}
+.race-end-card {
+  pointer-events: auto;
+  position: absolute;
+  inset-block-start: 10%;
+  left: 50%;
+  translate: -50% 0;
+  width: min(640px, 88vw);
+  box-sizing: border-box;
+  padding: 22px 26px 18px;
+  border-radius: 18px;
+  border: 2px solid #f5d77a;
+  background: rgb(12 16 34 / 95%);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
+}
+.race-end-card .winner {
+  font-size: 28px;
+  color: #f5d77a;
+  text-align: center;
+  margin-block-end: 12px;
+}
+.race-end-card .standings {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.race-end-card .standings li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 6%);
+}
+.race-end-card .standings li.me {
+  background: rgb(245 215 122 / 16%);
+}
+.race-end-card .standings span:last-child {
+  margin-inline-start: auto;
+  color: #c9cfdc;
+  font-size: 14px;
+}
+.race-end-card .place {
+  width: 1.6em;
+  height: 1.6em;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f5d77a;
+  color: #241c05;
+  font-weight: 700;
+}
+.race-end-card .facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.race-end-card h3 {
+  font-size: 15px;
+  color: #e8c46a;
+  margin: 0 0 6px;
+}
+.race-end-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.race-end-card .none {
+  color: #a7adbb;
+  margin: 0;
+  font-size: 14px;
+}
+.race-end-card .close {
+  display: block;
+  margin: 16px auto 0;
+  padding: 9px 22px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 25%);
+  background: rgb(255 255 255 / 10%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.contrast .race-bar,
+.contrast .race-hand,
+.contrast .race-feed li,
+.contrast .race-picker,
+.contrast .race-end-card {
+  background: #000;
+  border-color: #fff;
+  color: #fff;
+}
+.still .chat-fill {
+  transition: none;
+}
+.reason .practising {
+  opacity: 0.85;
+  font-weight: 600;
+}
+.still .race-bar .racer .track span {
+  animation: none;
+  transition: none;
+}
+
+/* ── Polish (the same night-and-gold look as the app windows) ─────────────── */
+.card {
+  border: 1px solid rgb(245 233 200 / 22%);
+  background:
+    radial-gradient(520px 140px at 50% -40px, rgb(244 185 66 / 16%), transparent 75%),
+    linear-gradient(170deg, rgb(24 30 58 / 95%), rgb(11 14 30 / 95%));
+  box-shadow:
+    0 24px 70px rgb(0 0 0 / 60%),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+  backdrop-filter: blur(6px);
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 22%;
+  inset-block-start: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #f4b942, transparent);
+}
+.choice {
+  border-color: rgb(255 255 255 / 10%);
+  background: rgb(255 255 255 / 5%);
+  transition:
+    background 120ms,
+    border-color 120ms,
+    transform 120ms;
+}
+.choice:hover,
+.choice:focus-visible {
+  background: rgb(244 185 66 / 14%);
+  border-color: rgb(244 185 66 / 55%);
+  outline: none;
+}
+.choice:active {
+  transform: scale(0.99);
+}
+.key {
+  background: linear-gradient(180deg, #ffd377, #e8b23e);
+  box-shadow: 0 2px 0 #9c6f14;
+}
+.hud {
+  background: rgb(10 14 30 / 72%);
+  border: 1px solid rgb(245 233 200 / 18%);
+  backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
+}

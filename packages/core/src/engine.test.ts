@@ -84,6 +84,46 @@ describe('Engine', () => {
     expect(engine.handleGameEvent('sim', died())).toHaveLength(1);
   });
 
+  it('asks a question when the player asks for one (voice: "quiz me"), not while one is open', () => {
+    const { engine } = setup();
+    const out = engine.handleRequest('question');
+    expect(out[0]?.message).toMatchObject({ type: 'challenge', reason: 'player.asked' });
+    expect(engine.handleRequest('question')).toHaveLength(0);
+  });
+
+  it('asks a question again by its words (a mistake retried by voice)', () => {
+    const { engine } = setup();
+    const first = engine.handleRequest('question')[0]?.message;
+    if (first?.type !== 'challenge') throw new Error('expected challenge');
+    engine.handleDismiss(first.id);
+    const again = engine.handleRequest('question', `  ${first.view.prompt.toUpperCase()}!`)[0]
+      ?.message;
+    expect(again).toMatchObject({ type: 'challenge', reason: 'player.retry' });
+    if (again?.type !== 'challenge') throw new Error('expected challenge');
+    expect(again.view.prompt).toBe(first.view.prompt);
+  });
+
+  it('asks nothing when the question to retry is not in the pack', () => {
+    const { engine } = setup();
+    expect(engine.handleRequest('question', 'A question from another pack?')).toHaveLength(0);
+    expect(engine.activeChallenge).toBeUndefined();
+  });
+
+  it('says which question is open in its state, and when a dismissed one is gone', () => {
+    const { engine } = setup();
+    const asked = engine.handleRequest('question')[0]?.message;
+    if (asked?.type !== 'challenge') throw new Error('expected challenge');
+    expect(engine.state().open).toEqual({ challengeId: asked.id });
+    expect(engine.handleDismiss(asked.id)[0]?.message).toMatchObject({ type: 'state', open: {} });
+    // A second dismiss (the game's card gave up later) still tells the screens.
+    expect(engine.handleDismiss(asked.id)).toHaveLength(1);
+  });
+
+  it('falls back to a question when a lesson is asked for but the pack has no lessons', () => {
+    const { engine } = setup();
+    expect(engine.handleRequest('lesson')[0]?.message).toMatchObject({ type: 'challenge' });
+  });
+
   it('ignores a repeated event id', () => {
     const { engine } = setup();
     const event = died();
@@ -164,7 +204,9 @@ describe('Engine', () => {
     expect(engine.handleGameEvent('sim', died())).toHaveLength(0); // still open, not stale yet
     advance(25_000);
     const out = engine.handleGameEvent('sim', died());
-    expect(out[0]?.message.type).toBe('challenge');
+    // The screens hear that it was dropped (nothing open), then the new question.
+    expect(out[0]?.message).toMatchObject({ type: 'state', open: {} });
+    expect(out[1]?.message.type).toBe('challenge');
     expect(engine.activeChallenge?.id).not.toBe(first?.id);
   });
 

@@ -1,0 +1,195 @@
+{
+  "at": "2026-11-29T05:56:53.842Z",
+  "model": "gemini-3.8-live",
+  "summary": {
+    "cases": 20,
+    "handedOver": 20,
+    "language": 20,
+    "quiet": 20,
+    "medianFirstReplyMs": 1084,
+    "under1500ms": 18,
+    "timed": 20
+  },
+  "results": [
+    {
+      "name": "EN choice by word",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1456,
+      "detail": "{\"kind\":\"choice\",\"index\":1} | Oh no, that was a tough spot! Let's try again. Which is the largest planet: Mars, Jupiter, Earth, or Venus?That's right, Jupiter is the larg"
+    },
+    {
+      "name": "EN choice by position",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 1003,
+      "detail": "{\"kind\":\"choice\",\"index\":1} | Aw, don't worry about that slip-up. Which is the largest planet: Mars, Jupiter, Earth, or Venus?Spot on! Jupiter is the largest planet in ou"
+    },
+    {
+      "name": "EN unsure answer",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 853,
+      "detail": "{\"kind\":\"choice\",\"index\":1} | Don't worry about it, that was a tough one. Let's look at this question: Which is the largest planet? Is it Mars, Jupiter, Earth, or Venus?T"
+    },
+    {
+      "name": "EN choice by number",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 981,
+      "detail": "{\"kind\":\"choice\",\"index\":3} | Don't worry about that slip-up, we've got this! Which planet is the largest? Mars, Jupiter, Earth, or Venus?Spot on! That's correct."
+    },
+    {
+      "name": "EN true",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 843,
+      "detail": "{\"kind\":\"boolean\",\"value\":true} | Oh no, don't worry, even the best players get stuck sometimes! Let's look at this question together: is the Sun a star, true or false?That's"
+    },
+    {
+      "name": "EN false in words",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1116,
+      "detail": "{\"kind\":\"boolean\",\"value\":false} | It happens to the best of us! Let's look at this one. Is the Sun a star, true or false?That's right!"
+    },
+    {
+      "name": "EN typed",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 1080,
+      "detail": "{\"kind\":\"text\",\"value\":\"Carbon dioxide\"} | Oh no, that was a tough one! Don't worry, let's keep learning. What gas do plants take in from the air?Exactly, that's spot on!"
+    },
+    {
+      "name": "EN ordering",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 990,
+      "detail": "{\"kind\":\"order\",\"items\":[\"Mercury\",\"Venus\",\"Earth\"]} | That was a tough spot, but don't worry, we've got this. Let's put these planets in order from the Sun: Earth, Mercury, and Venus.Spot on, yo"
+    },
+    {
+      "name": "EN matching",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 1084,
+      "detail": "{\"kind\":\"pairs\",\"right\":[\"Scales\",\"Feathers\"]} | Don't worry about it, let's just take another look. What covers a fish?Spot on!"
+    },
+    {
+      "name": "EN asks for a hint",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 540,
+      "detail": "hint | Don't worry about that slip-up, we've got this. Which is the largest planet: Mars, Jupiter, Earth, or Venus?Sure thing, let me see...It's no"
+    },
+    {
+      "name": "EN not sure yet",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 499,
+      "detail": "no tool | That's okay, we've got this! Which is the largest planet: Mars, Jupiter, Earth, or Venus?Take your time, I'm right here with you."
+    },
+    {
+      "name": "AR choice by word",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1698,
+      "detail": "{\"kind\":\"choice\",\"index\":1} | لا بأس، كلنا نتعثر أحيانًا. ما أكبر حيوان على الأرض: الفيل، الحوت الأزرق، أو الزرافة؟إجابة صحيحة، الحوت الأزرق هو الأضخم بلا منازع!"
+    },
+    {
+      "name": "AR choice by position",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1065,
+      "detail": "{\"kind\":\"choice\",\"index\":1} | لا تقلق، كلنا نتعثر. ما أكبر حيوان على الأرض؟ الفيل أم الحوت الأزرق أم الزرافة؟إجابة صحيحة، الحوت الأزرق هو أضخم كائن على وجه الأرض."
+    },
+    {
+      "name": "AR choice by number",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1173,
+      "detail": "{\"kind\":\"choice\",\"index\":2} | قدر الله وما شاء فعل، لا تحزن لنحاول مجددًا. ما أكبر حيوان على الأرض؟ هل هو الفيل أم الحوت الأزرق أم الزرافة؟أحسنت! إجابتك صحيحة."
+    },
+    {
+      "name": "AR true",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1370,
+      "detail": "{\"kind\":\"boolean\",\"value\":true} | لا بأس، كلنا نقع في الأخطاء. هل تعتبر عبارة الحوت من الثدييات صحيحة أم خاطئة؟أحسنت، إجابة صحيحة!"
+    },
+    {
+      "name": "AR false",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1496,
+      "detail": "{\"kind\":\"boolean\",\"value\":false} | معلش، ولا يهمك! خلّينا نشوف السؤال ده: الحوت من الثدييات، صواب أم خطأ؟أحسنت! إجابة صحيحة."
+    },
+    {
+      "name": "AR typed",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1757,
+      "detail": "{\"kind\":\"text\",\"value\":\"هريرة\"} | لا بأس، كلنا نخطئ أحيانًا! ما اسم صغير القطة؟إجابة صحيحة! أحسنت."
+    },
+    {
+      "name": "AR ordering",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": false,
+      "firstReplyMs": 1088,
+      "detail": "{\"kind\":\"order\",\"items\":[\"بيضة\",\"يرقة\",\"شرنقة\",\"فراشة\"]} | معلش، ولا يهمك! رتّب معي مراحل حياة الفراشة: فراشة، بيضة، شرنقة، يرقة.ممتاز، إجابتك صحيحة مئة بالمئة!"
+    },
+    {
+      "name": "AR asks for a hint",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 926,
+      "detail": "hint | معلش، هانت! ما أكبر حيوان على الأرض؟ الفيل، الحوت الأزرق، أو الزرافة؟أكيد…تلميح بسيط، هو ما بيعيش على اليابسة."
+    },
+    {
+      "name": "AR not sure yet",
+      "handedOver": true,
+      "language": true,
+      "quiet": true,
+      "noVerdict": true,
+      "firstReplyMs": 1267,
+      "detail": "no tool | لا بأس، كلنا نخطئ أحيانًا! ما رأيك في هذا السؤال: ما هو أكبر حيوان على الأرض؟ هل هو الفيل، أم الحوت الأزرق، أم الزرافة؟خذ وقتك تمامًا، أنا ه"
+    }
+  ]
+}

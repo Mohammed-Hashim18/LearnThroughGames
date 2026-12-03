@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import {
   applyReview,
   type CoverageReport,
+  decisionFor,
   type Fact,
   type PackManifest,
   PackReview,
@@ -38,12 +39,16 @@ export function reviewFileFor(packDir: string, packId: string, builtIn: boolean)
   return builtIn ? userReviewFile(packId) : join(packDir, REVIEW_FILE);
 }
 
-/** The review file that applies to a pack, if there is one: in its folder first. */
+/**
+ * The review file that applies to a pack, if there is one. The app's own copy first: it is
+ * where reviews of built-in packs are saved, so a review.json that came inside such a pack's
+ * folder must not hide the teacher's decisions.
+ */
 export function findReviewFile(packDir: string, packId: string): string | undefined {
-  const inPack = join(packDir, REVIEW_FILE);
-  if (existsSync(inPack)) return inPack;
   const own = userReviewFile(packId);
-  return existsSync(own) ? own : undefined;
+  if (existsSync(own)) return own;
+  const inPack = join(packDir, REVIEW_FILE);
+  return existsSync(inPack) ? inPack : undefined;
 }
 
 /**
@@ -79,6 +84,8 @@ export interface ReviewedPack {
   original: Question[];
   /** The questions to ask: the review applied. */
   questions: Question[];
+  /** Questions the teacher edited: their recorded audio reads the old text. */
+  edited: ReadonlySet<string>;
   facts: Fact[];
   review: PackReview | undefined;
   reviewFile: string | undefined;
@@ -96,10 +103,27 @@ export async function readReviewedPack(
   const facts = pack.has('facts.json') ? await pack.readFacts() : [];
   const reviewFile = findReviewFile(packDir, manifest.id);
   const review = reviewFile ? readReview(reviewFile, manifest.id, log) : undefined;
+  let questions = applyReview(original, review);
+  // Every question removed: a pack with nothing to ask cannot run, so ask them all instead.
+  if (questions.length === 0 && original.length > 0) {
+    log?.(`review: ${reviewFile} removes every question; ignored`);
+    questions = original;
+  }
+  const edited = new Set(
+    questions === original
+      ? []
+      : original
+          .filter((q) => {
+            const entry = decisionFor(review, q);
+            return entry?.decision === 'edited' && entry.question !== undefined;
+          })
+          .map((q) => q.id),
+  );
   return {
     manifest,
     original,
-    questions: applyReview(original, review),
+    questions,
+    edited,
     facts,
     review,
     reviewFile,

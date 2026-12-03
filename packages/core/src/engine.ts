@@ -223,6 +223,10 @@ export class Engine {
         title: this.#options.pack.title,
         questions: this.#options.questions.length,
       },
+      open: {
+        ...(this.#active ? { challengeId: this.#active.message.id } : {}),
+        ...(this.#pendingLesson ? { lessonId: this.#pendingLesson.id } : {}),
+      },
     };
   }
 
@@ -264,7 +268,7 @@ export class Engine {
       out.push({ to: 'clients', message: this.state() });
     }
     const now = this.#clock();
-    this.#dropStale(now);
+    this.#dropStale(now, out);
     for (const mechanic of this.#options.mechanics) {
       mechanic.onEvent(event, this.#context(now, integrationId, game, out));
     }
@@ -299,6 +303,55 @@ export class Engine {
   /** A game is connected and in actual play (not at its title screen or a menu). */
   #playing(): boolean {
     return [...this.#games.values()].some((g) => g.playing);
+  }
+
+  /**
+   * The player asked for a question or a lesson now (by voice: "quiz me", "teach me
+   * something"). Nothing happens while something is already open. `prompt` asks that question
+   * again (found by its words), e.g. one the player got wrong before.
+   */
+  handleRequest(what: 'question' | 'lesson', prompt?: string): Outbound[] {
+    const now = this.#clock();
+    const out: Outbound[] = [];
+    this.#dropStale(now, out);
+    // The game in play shows it (if it draws questions); otherwise the screens do.
+    const [integrationId, game] =
+      [...this.#games.entries()].find(([, g]) => g.playing) ?? [...this.#games.entries()][0] ?? [];
+    const ctx = this.#context(now, integrationId, game, out);
+    const before = out.length;
+    if (what === 'question' && prompt) {
+      // That question again, or nothing (not in this pack, or one the game cannot draw): the
+      // voice companion says so rather than asking something else.
+      const again = this.#questionByPrompt(prompt);
+      if (again && !ctx.challengeActive) {
+        out.push(...this.#ask('player.retry', integrationId, now, again));
+      }
+    } else if (what === 'lesson') ctx.teach('player.asked');
+    else ctx.ask('player.asked');
+    // Time-based modes count from here (no timed question right after "quiz me").
+    if (out.length > before) {
+      for (const mechanic of this.#options.mechanics) mechanic.onAsked?.(now);
+    }
+    return out;
+  }
+
+  #questionByPrompt(prompt: string): Question | undefined {
+    const words = (text: string) =>
+      text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+    const wanted = words(prompt);
+    const kinds = this.#questionKinds();
+    const inFocus = this.#focusFilter();
+    // Long questions are kept cut to 300 characters in the companion's memory.
+    const same = (q: Question) => {
+      const have = words(q.prompt);
+      return have === wanted || (wanted.length >= 250 && have.startsWith(wanted));
+    };
+    return this.#options.questions.find(
+      (q) => same(q) && (!kinds || kinds.has(q.type)) && inFocus(q),
+    );
   }
 
   /** The player ends a study break early (when allowed). */
@@ -459,7 +512,7 @@ export class Engine {
   tick(): Outbound[] {
     const now = this.#clock();
     const out: Outbound[] = this.#timeOut(now);
-    this.#dropStale(now);
+    this.#dropStale(now, out);
     // Questions from the clock go to the first connected game, so its rewards still apply.
     const integrationId = this.#games.keys().next().value;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
@@ -482,20 +535,29 @@ export class Engine {
     return new Set(surfaces.flatMap((kinds) => kinds ?? [...BASIC_KINDS]));
   }
 
-  /** A question nobody answered (window hidden, player away) must not block new ones forever. */
-  #dropStale(now: Date) {
-    // Never before a time limit runs out (that counts as a wrong answer instead).
+  /**
+   * A question nobody answered (window hidden, player away) must not block new ones forever.
+   * When one is dropped, the screens hear it (a voice companion stops waiting for it).
+   */
+  #dropStale(now: Date, out: Outbound[]) {
+    // Never before a time limit runs out (that counts as a wrong answer instead), and not
+    // before a game's own question card gives up (Hollow Knight keeps it two minutes).
     const staleMs = Math.max(
       this.#options.staleChallengeMs ?? 60_000,
       ((this.#options.answerSeconds ?? 0) + 5) * 1000,
+      this.#questionKinds() ? 125_000 : 0,
     );
+    let dropped = false;
     if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
       this.#active = undefined;
+      dropped = true;
     }
     // A lesson nobody continued from (window hidden, player away) is dropped too.
     if (this.#pendingLesson && now.getTime() - this.#pendingLesson.at >= 2 * staleMs) {
       this.#pendingLesson = undefined;
+      dropped = true;
     }
+    if (dropped) out.push({ to: 'clients', message: this.state() });
   }
 
   /** The player asks for a hint on the question on screen. */
@@ -603,8 +665,8 @@ export class Engine {
   }
 
   handleDismiss(challengeId: string): Outbound[] {
-    if (this.#active?.message.id !== challengeId) return [];
-    this.#active = undefined;
+    // Already gone (dropped as stale): still tell the screens what is open now.
+    if (this.#active?.message.id === challengeId) this.#active = undefined;
     return [{ to: 'clients', message: this.state() }];
   }
 
@@ -648,10 +710,13 @@ export class Engine {
     const store = this.#options.store;
     if (reason !== 'player.rested' || !store.missedLastTime) return undefined;
     const kinds = this.#questionKinds();
+    // With a focus lesson (tomorrow's test), only its own mistakes.
+    const inFocus = this.#focusFilter();
     const missed = this.#options.questions.filter(
       (q) =>
         q.id !== this.#lastQuestionId &&
         (!kinds || kinds.has(q.type)) &&
+        inFocus(q) &&
         store.missedLastTime?.(q.id) === true,
     );
     const due = (q: Question) => new Date(store.getCard(q.id)?.due ?? 0).getTime();
@@ -661,10 +726,14 @@ export class Engine {
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
     const inFocus = this.#focusFilter();
+    const showable = (q: Question) => (kinds ? kinds.has(q.type) : true);
+    const both = (q: Question) => showable(q) && inFocus(q);
+    // The focus lesson has nothing the game can draw (only typed questions, say): the game
+    // still gets a question it can show, from another lesson.
     return this.#scheduler.next(
       now,
       this.#lastQuestionId,
-      (q) => (kinds ? kinds.has(q.type) : true) && inFocus(q),
+      this.#options.questions.some(both) ? both : showable,
     );
   }
 

@@ -32,9 +32,16 @@ export interface HomeStatus {
     current: boolean;
     review?: ReviewBadge;
   }[];
+  /** The page shown next to the side menu (settings, progress…), or null for the main page. */
+  page: HomePage | null;
 }
 
+/** The pages that open inside the main window, next to its side menu. */
+export type HomePage = 'settings' | 'progress' | 'map' | 'weekly' | 'phone' | 'makePack' | 'review';
+
 export type HomeAction =
+  /** Back to the main page (from a page shown next to the side menu). */
+  | 'home'
   | 'settings'
   | 'progress'
   | 'weekly'
@@ -59,6 +66,7 @@ export const HOME_IPC = {
   status: 'gl-home:status',
   act: 'gl-home:act',
   changed: 'gl-home:changed',
+  side: 'gl-home:side',
 } as const;
 
 /** window.gameLearningHome in the main window. */
@@ -67,4 +75,6 @@ export interface HomeBridge {
   /** Runs an action; `value` is the player or template id for 'player' and 'template'. */
   act(action: HomeAction, value?: string): Promise<void>;
   onChanged(listener: (status: HomeStatus) => void): () => void;
+  /** Where the side menu is (CSS pixels): pages are shown in the rest of the window. */
+  side(box: { x: number; y: number; width: number; height: number }): void;
 }

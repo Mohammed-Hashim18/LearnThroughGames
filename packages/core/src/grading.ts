@@ -72,23 +72,30 @@ export function textMatches(given: string, expected: string): boolean {
   const b = normalizeText(expected);
   if (a.length === 0) return false;
   if (a === b) return true;
+  // A number is right or wrong: 1946 is not a typo of 1945.
+  if (/^[\d ]+$/.test(b)) return false;
   const allowed = b.length >= 8 ? 2 : b.length >= 4 ? 1 : 0;
   return levenshtein(a, b) <= allowed;
 }
 
 export function normalizeText(text: string): string {
-  return text
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[ً-ٰٟـ]/g, '') // vowel marks, tatweel
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 0 && !['the', 'a', 'an'].includes(w))
-    .map((w) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w))
-    .join(' ');
+  return (
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      // Arabic-Indic digits (٠-٩, and the Persian ۰-۹) are the same numbers as 0-9.
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+      .replace(/[ً-ٰٟـ]/g, '') // vowel marks, tatweel
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 0 && !['the', 'a', 'an'].includes(w))
+      .map((w) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w))
+      .join(' ')
+  );
 }
 
 function levenshtein(a: string, b: string): number {

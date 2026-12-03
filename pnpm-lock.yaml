@@ -28,6 +28,10 @@ importers:
         version: 5.1.1(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   apps/desktop:
+    dependencies:
+      '@fontsource-variable/rubik':
+        specifier: ^5.3.0
+        version: 5.3.0
     devDependencies:
       '@fontsource/atkinson-hyperlegible':
         specifier: ^5.3.0
@@ -44,6 +48,9 @@ importers:
       '@game-learning/hub':
         specifier: workspace:*
         version: link:../../packages/hub
+      '@game-learning/live':
+        specifier: workspace:*
+        version: link:../../packages/live
       '@game-learning/locales':
         specifier: workspace:*
         version: link:../../packages/locales
@@ -117,6 +124,12 @@ importers:
         specifier: ^8.23.0
         version: 8.23.0
 
+  apps/live-worker:
+    dependencies:
+      '@game-learning/live':
+        specifier: workspace:*
+        version: link:../../packages/live
+
   apps/pipeline:
     dependencies:
       '@game-learning/content':
@@ -158,6 +171,9 @@ importers:
       '@game-learning/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@game-learning/live':
+        specifier: workspace:*
+        version: link:../../packages/live
       '@game-learning/locales':
         specifier: workspace:*
         version: link:../../packages/locales
@@ -266,6 +282,15 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
+
+  packages/live:
+    dependencies:
+      '@game-learning/core':
+        specifier: workspace:*
+        version: link:../core
+      '@game-learning/protocol':
+        specifier: workspace:*
+        version: link:../protocol
 
   packages/locales: {}
 
@@ -894,6 +919,9 @@ packages:
 
   '@expressive-code/plugin-text-markers@0.44.4':
     resolution: {integrity: sha512-cfjqsNh4oYikxFeylXKhZ0BxvrwIIztu+g5JFFObYMO3YTmHwv66DrHCh91wTgTGz0q4+Tj/iTIYkngqCpX0Cg==}
+
+  '@fontsource-variable/rubik@5.3.0':
+    resolution: {integrity: sha512-yQUf8qle24MJYA+EuauyF+cqjjN6I715nGjitt3sGmwZA0XfA4fWJcLq1C/diREZl4Qzn1E80nLMc0ipC/a4Lg==}
 
   '@fontsource/atkinson-hyperlegible@5.3.0':
     resolution: {integrity: sha512-Sp8Ve8+rQmENY2Lv02VH7sLpntzTTvnncnJMTbRE7DX6TLxGraN4ykZfzaUWIoCFmaomwkvNiqmlPkrKBuDoSA==}
@@ -4608,6 +4636,8 @@ snapshots:
   '@expressive-code/plugin-text-markers@0.44.4':
     dependencies:
       '@expressive-code/core': 0.44.4
+
+  '@fontsource-variable/rubik@5.3.0': {}
 
   '@fontsource/atkinson-hyperlegible@5.3.0': {}
 

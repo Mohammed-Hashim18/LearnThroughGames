@@ -54,7 +54,14 @@ export function factMs(text: string): number {
  */
 export function useCompanion(
   onMessage: (listener: (message: HubToClient) => void) => () => void,
-  options: { enabled: boolean; inGame: boolean; reduceMotion: boolean; questionOnScreen: boolean },
+  options: {
+    enabled: boolean;
+    inGame: boolean;
+    reduceMotion: boolean;
+    questionOnScreen: boolean;
+    /** Live voice: its voice is playing, so it shows the talking mood (mouth moving). */
+    speaking?: boolean;
+  },
 ): CompanionView {
   const [view, setView] = useState<CompanionView>({
     visible: false,
@@ -87,6 +94,8 @@ export function useCompanion(
   const cardOnScreen = useRef(options.questionOnScreen);
   cardOnScreen.current = options.questionOnScreen;
   const streak = useRef(0);
+  /** It is "thinking along" with an open question (its line is about that question). */
+  const thinking = useRef(false);
   const language = useRef('ar');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const lineTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -166,13 +175,22 @@ export function useCompanion(
             say('cheering', format(text().streak, { n: m.streak }));
           }
           streak.current = m.streak;
+          // The question was closed without an answer ("Later"): its line goes away.
+          if (thinking.current && m.open && !m.open.challengeId) {
+            thinking.current = false;
+            askingUntil.current = 0;
+            clearTimeout(lineTimer.current);
+            setView((v) => ({ ...v, mood: 'idle', line: undefined, intro: undefined }));
+          }
           break;
         }
         case 'challenge':
           askingUntil.current = Date.now() + THINK_MS;
+          thinking.current = true;
           say('thinking', reasonText(m.language, m.reason), THINK_MS);
           break;
         case 'feedback':
+          thinking.current = false;
           askingUntil.current = Date.now() + LINE_MS;
           if (m.correct) say('happy', pick(text().correct));
           else say('sad', pick(m.timedOut ? text().timeUp : text().wrong));
@@ -214,5 +232,5 @@ export function useCompanion(
     };
   }, [onMessage]);
 
-  return { ...view, visible: shown };
+  return { ...view, visible: shown, ...(options.speaking ? { mood: 'talking' as const } : {}) };
 }

@@ -15,7 +15,7 @@ import {
   reviewFileFor,
   writeReview,
 } from '@game-learning/hub';
-import { BrowserWindow, dialog, ipcMain } from 'electron';
+import { dialog, ipcMain } from 'electron';
 import {
   type DecideResult,
   type ExportResult,
@@ -24,6 +24,7 @@ import {
   type ReviewDecision,
   type ReviewStatus,
 } from '../../shared/review-bridge.ts';
+import type { Page } from '../pages.ts';
 
 export interface ReviewDeps {
   /** Folder of the pack being studied (the one to review). */
@@ -40,7 +41,9 @@ export interface ReviewDeps {
   /** The review changed (the main window shows the badge). */
   onChanged: () => void;
   log: (message: string) => void;
-  prepare: (win: BrowserWindow) => void;
+  prepare: (page: Page) => void;
+  /** A page inside the main window (pages.ts). */
+  page: (webPreferences: Electron.WebPreferences) => Page;
   icon: string;
 }
 
@@ -49,7 +52,7 @@ export interface ReviewDeps {
  * the review file; the pack's own files are never changed.
  */
 export function setUpReview(deps: ReviewDeps): { open(): void } {
-  let win: BrowserWindow | undefined;
+  let win: Page | undefined;
   let unlocked = false;
   let loaded: { dir: string; file: string; questions: Question[]; review: PackReview } | undefined;
 
@@ -163,7 +166,7 @@ export function setUpReview(deps: ReviewDeps): { open(): void } {
   handle(REVIEW_IPC.exportCopy, async (): Promise<ExportResult | undefined> => {
     const state = guard();
     if (!win) return undefined;
-    const result = await dialog.showOpenDialog(win, {
+    const result = await dialog.showOpenDialog(win.owner, {
       properties: ['openDirectory', 'createDirectory'],
     });
     const parent = result.filePaths[0];
@@ -198,18 +201,10 @@ export function setUpReview(deps: ReviewDeps): { open(): void } {
         win.focus();
         return;
       }
-      win = new BrowserWindow({
-        width: 980,
-        height: 900,
-        autoHideMenuBar: true,
-        backgroundColor: '#14161c',
-        title: 'Game Learning: Review this pack',
-        icon: deps.icon,
-        webPreferences: {
-          preload: join(import.meta.dirname, '../preload/review.cjs'),
-          contextIsolation: true,
-          sandbox: true,
-        },
+      win = deps.page({
+        preload: join(import.meta.dirname, '../preload/review.cjs'),
+        contextIsolation: true,
+        sandbox: true,
       });
       deps.prepare(win);
       win.on('closed', () => {
@@ -218,10 +213,11 @@ export function setUpReview(deps: ReviewDeps): { open(): void } {
         loaded = undefined;
       });
       if (process.env.ELECTRON_RENDERER_URL) {
-        void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/review.html`);
+        void win.webContents.loadURL(`${process.env.ELECTRON_RENDERER_URL}/review.html`);
       } else {
-        void win.loadFile(join(import.meta.dirname, '../renderer/review.html'));
+        void win.webContents.loadFile(join(import.meta.dirname, '../renderer/review.html'));
       }
+      win.show();
     },
   };
 }

@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import {
   type DisplaySettings,
   IPC,
+  type LiveConfig,
   type OverlayBridge,
   type VoiceConfig,
   type VoiceDownload,
@@ -16,7 +17,9 @@ const bridge: OverlayBridge & {
   onDisplay(listener: (display: DisplaySettings) => void): () => void;
   onVoiceConfig(listener: (config: VoiceConfig) => void): () => void;
   onVoiceHotkey(listener: () => void): () => void;
+  onLiveMute(listener: () => void): () => void;
   onVoiceDownload(listener: (download: VoiceDownload) => void): () => void;
+  onLiveConfig(listener: (config: LiveConfig) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -48,6 +51,11 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.voiceConfig, handler);
     return () => ipcRenderer.off(IPC.voiceConfig, handler);
   },
+  onLiveMute(listener) {
+    const handler = () => listener();
+    ipcRenderer.on(IPC.liveMute, handler);
+    return () => ipcRenderer.off(IPC.liveMute, handler);
+  },
   onVoiceHotkey(listener) {
     const handler = () => listener();
     ipcRenderer.on(IPC.voiceHotkey, handler);
@@ -58,6 +66,18 @@ const bridge: OverlayBridge & {
     ipcRenderer.on(IPC.voiceDownload, handler);
     return () => ipcRenderer.off(IPC.voiceDownload, handler);
   },
+  onLiveConfig(listener) {
+    const handler = (_: unknown, config: LiveConfig) => listener(config);
+    ipcRenderer.on(IPC.liveConfig, handler);
+    return () => ipcRenderer.off(IPC.liveConfig, handler);
+  },
+  liveToken: (model) => ipcRenderer.invoke(IPC.liveToken, model),
+  livePrewarm: () => ipcRenderer.send(IPC.livePrewarm),
+  liveLookUp: (topic) => ipcRenderer.invoke(IPC.liveLookUp, topic),
+  liveMemory: () => ipcRenderer.invoke(IPC.liveMemory),
+  saveLiveMemory: (data) => ipcRenderer.send(IPC.saveLiveMemory, data),
+  request: (what, prompt) => ipcRenderer.send(IPC.request, what, prompt),
+  companionVoice: (voice) => ipcRenderer.send(IPC.companionVoice, voice),
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),

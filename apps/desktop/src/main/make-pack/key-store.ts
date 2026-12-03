@@ -13,7 +13,8 @@ export type KeySource = 'saved' | 'session' | 'env' | 'none';
 
 /** A Gemini key looks like one word of letters, digits, "-" and "_". */
 export function isPlausibleKey(key: string): boolean {
-  return /^[A-Za-z0-9_-]{20,200}$/.test(key);
+  // Google's keys are letters, digits, - and _ ("AIza…"); newer formats also use dots.
+  return /^[A-Za-z0-9_.-]{20,200}$/.test(key);
 }
 
 /**
@@ -26,12 +27,20 @@ export class KeyStore {
   readonly #file: string;
   readonly #safe: SafeStorageLike;
   readonly #env: NodeJS.ProcessEnv;
+  readonly #envKeys: (env: NodeJS.ProcessEnv) => string[];
   #session: string | undefined;
 
-  constructor(file: string, safe: SafeStorageLike, env: NodeJS.ProcessEnv = process.env) {
+  /** `envKeys`: keys from the environment (developers); Gemini's GEMINI_API_KEY* by default. */
+  constructor(
+    file: string,
+    safe: SafeStorageLike,
+    env: NodeJS.ProcessEnv = process.env,
+    envKeys: (env: NodeJS.ProcessEnv) => string[] = geminiKeysFromEnv,
+  ) {
     this.#file = file;
     this.#safe = safe;
     this.#env = env;
+    this.#envKeys = envKeys;
   }
 
   canSave(): boolean {
@@ -47,7 +56,7 @@ export class KeyStore {
     if (this.#session) return { key: this.#session, source: 'session' };
     const saved = this.#readSaved();
     if (saved) return { key: saved, source: 'saved' };
-    const env = geminiKeysFromEnv(this.#env)[0];
+    const env = this.#envKeys(this.#env)[0];
     if (env) return { key: env, source: 'env' };
     return { source: 'none' };
   }

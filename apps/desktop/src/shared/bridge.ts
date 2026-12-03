@@ -1,3 +1,4 @@
+import type { ArabicDialect, MemoryData, Snippet } from '@game-learning/live';
 import type { Answer, HubToClient } from '@game-learning/protocol';
 
 /** The small API the preload script exposes to the overlay page (window.gameLearning). */
@@ -17,6 +18,56 @@ export interface OverlayBridge {
   setKeyboard(on: boolean): void;
   /** A question that can be answered by voice is waiting: the voice hotkey works while true. */
   setVoiceReady(ready: boolean): void;
+  /** Live voice (Gemini): a short-lived token for one session; the key stays in the main process. */
+  /** A token for one session; `model` overrides the setting (a fallback model). */
+  liveToken(model?: string): Promise<LiveTokenReply>;
+  /** A game started: get a token ready so the first session opens sooner. */
+  livePrewarm(): void;
+  /** Search the studied pack (the companion's look_up tool). */
+  liveLookUp(topic: string): Promise<Snippet[]>;
+  /** What the companion remembers between sessions (empty when that setting is off). */
+  liveMemory(): Promise<MemoryData>;
+  /** Saves what it remembers (on this PC). */
+  saveLiveMemory(data: MemoryData): void;
+  /** Ask the hub for a question or a lesson now ("quiz me", "teach me something"). */
+  request(what: 'question' | 'lesson', prompt?: string): void;
+  /** Live voice: the companion talks, or the microphone is open for it (games show it). */
+  companionVoice(voice: { speaking: boolean; listening: boolean }): void;
+  /** Ctrl+Shift+M: mute or unmute the talking companion. */
+  onLiveMute(listener: () => void): () => void;
+}
+
+/** Live voice settings for the overlay (liveVoice*, voiceHotkey). */
+export interface LiveConfig {
+  enabled: boolean;
+  /** The pack's language (the wake word is heard in it). */
+  language: string;
+  /** "paused": the game pauses for questions; "keep-playing": it keeps running. */
+  mode: 'paused' | 'keep-playing';
+  /** Besides questions: right after it speaks / hotkey, also a wake word, or always. */
+  listen: 'when-asked' | 'wake-word' | 'always';
+  /** Wake phrases (wake-word mode). */
+  wakeWords: string[];
+  teach: boolean;
+  facts: boolean;
+  /** Remember the player between sessions (notes and old mistakes, on this PC). */
+  memory: boolean;
+  /** Say a short line at game moments (a boss, a new area). */
+  react: boolean;
+  /** Gemini Live voice name (undefined: the model's own). */
+  voice?: string | undefined;
+  /** Which Arabic the companion speaks. */
+  dialect: ArabicDialect;
+  model: string;
+  /** As shown to the player, e.g. "Ctrl+Shift+V". */
+  hotkey: string;
+}
+
+export interface LiveTokenReply {
+  token: string;
+  model: string;
+  /** Our free minutes: sessions this PC has left today (after this one). */
+  sessionsLeftToday?: number;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
@@ -64,8 +115,17 @@ export const IPC = {
   xpBadge: 'gl:xp-badge',
   display: 'gl:display',
   toggleXpBadge: 'gl:toggle-xp-badge',
+  liveMute: 'gl:live-mute',
   voiceConfig: 'gl:voice-config',
   voiceHotkey: 'gl:voice-hotkey',
   voiceReady: 'gl:voice-ready',
   voiceDownload: 'gl:voice-download',
+  liveConfig: 'gl:live-config',
+  liveToken: 'gl:live-token',
+  livePrewarm: 'gl:live-prewarm',
+  liveLookUp: 'gl:live-look-up',
+  liveMemory: 'gl:live-memory',
+  saveLiveMemory: 'gl:live-memory:save',
+  request: 'gl:request',
+  companionVoice: 'gl:companion-voice',
 } as const;

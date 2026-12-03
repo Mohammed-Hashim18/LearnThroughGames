@@ -22,6 +22,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Game, type Hud, MAX_HEARTS } from './game/game.ts';
 import { VIEW_H, VIEW_W } from './game/level.ts';
 import { render } from './game/render.ts';
+import { LIVE_AGREED_KEY, LiveButton, LiveCaption, LiveConsent } from './live/LiveVoice.tsx';
+import { useDemoLive } from './live/useDemoLive.ts';
 import { type DemoPack, loadPack, type RawPack, toDemoPack } from './packs.ts';
 import { DemoSession } from './session.ts';
 import { LocalStorageProgressStore } from './store.ts';
@@ -60,6 +62,8 @@ const OwnNotesPanel = lazy(() =>
   import('./own/OwnNotes.tsx').then((m) => ({ default: m.OwnNotesPanel })),
 );
 
+import { checkJudge, judgeCode, judgeFromUrl, saveJudgeCode } from './judge.ts';
+
 const noMessages = (_listener: (message: HubToClient) => void) => () => {};
 
 export function App() {
@@ -75,7 +79,30 @@ export function App() {
   const [xp, setXp] = useState(0);
   const [rightThisRun, setRightThisRun] = useState(0);
   const [banner, setBanner] = useState<string | undefined>();
+  // Live voice (opt-in): on after the visitor agreed once; the agreement panel while asking.
+  const [liveOn, setLiveOn] = useState(false);
+  const [askLive, setAskLive] = useState(false);
+  const liveOnRef = useRef(liveOn);
+  liveOnRef.current = liveOn;
   const text = demoText(lang);
+  /** Where the companion is drawn: moved every frame to its spot beside the player. */
+  const buddyAnchor = useRef<HTMLDivElement | null>(null);
+  // Judge access: a code from the judge's link (?judge=…) is kept in this browser once the
+  // Worker knows it.
+  const [judge, setJudge] = useState(() => Boolean(judgeCode()));
+  const [judgeBad, setJudgeBad] = useState(false);
+  useEffect(() => {
+    const code = judgeFromUrl();
+    if (!code) return;
+    saveJudgeCode(code);
+    setJudge(true);
+    void checkJudge(code).then((ok) => {
+      if (ok) return;
+      saveJudgeCode('');
+      setJudge(false);
+      setJudgeBad(true);
+    });
+  }, []);
   const rtl = isRtl(lang);
 
   useEffect(() => {
@@ -134,10 +161,13 @@ export function App() {
         case 'state':
           setXp(m.xp);
           break;
-        case 'challenge':
+        case 'challenge': {
           game.setPaused(true);
-          setCard({ kind: 'challenge', challenge: m });
+          // With live voice the companion reads the question; the recorded voice stays quiet.
+          const { audioUrl: _recorded, ...silent } = m;
+          setCard({ kind: 'challenge', challenge: liveOnRef.current ? silent : m });
           break;
+        }
         case 'lesson':
           game.setPaused(true);
           setCard({ kind: 'lesson', lesson: m });
@@ -222,6 +252,42 @@ export function App() {
     if (card) game.setPaused(true);
   }, [card, game]);
 
+  const live = useDemoLive(session, pack, liveOn && playing);
+  // Hands-free with live voice: the answer card closes by itself once the companion has said it
+  // (its voice played out). With no session (off, an error) the player closes it.
+  useEffect(() => {
+    if (!liveOn || card?.kind !== 'feedback') return;
+    if (live.view.phase !== 'ready' || live.view.speaking) return;
+    const timer = setTimeout(closeCard, 4_000);
+    return () => clearTimeout(timer);
+  }, [liveOn, card, live.view.phase, live.view.speaking, closeCard]);
+  const agreeLive = () => {
+    try {
+      localStorage.setItem(LIVE_AGREED_KEY, '1');
+    } catch {
+      // asked again next visit
+    }
+    setAskLive(false);
+    setLiveOn(true);
+    // The click is the user gesture browsers want before audio: open a session now.
+    setTimeout(() => live.talk(), 0);
+  };
+  const askForLive = () => {
+    let agreed = false;
+    try {
+      agreed = localStorage.getItem(LIVE_AGREED_KEY) === '1';
+    } catch {
+      // ask
+    }
+    if (agreed) {
+      setLiveOn(true);
+      setTimeout(() => live.talk(), 0);
+    } else {
+      game.setPaused(true);
+      setAskLive(true);
+    }
+  };
+
   const reduceMotion = useMemo(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     [],
@@ -257,6 +323,11 @@ export function App() {
           <span className="brand-dot" aria-hidden />
           <span className="brand-title">{text.title}</span>
           <span className="brand-sub">{text.subtitle}</span>
+          {judge && (
+            <span className="judge-badge" data-testid="judge-badge">
+              {text.judgeBadge}
+            </span>
+          )}
         </div>
         <div className="topbar-pack">
           {pack ? (
@@ -286,10 +357,15 @@ export function App() {
           <CodeXml size="1.1em" aria-hidden /> <span>GitHub</span>
         </a>
       </header>
+      {judgeBad && (
+        <p className="judge-bad" role="alert">
+          {text.judgeBad}
+        </p>
+      )}
 
       <main className="stage-wrap">
         <div className="stage" data-screen={screen}>
-          <GameCanvas game={game} onHud={setHud} />
+          <GameCanvas game={game} onHud={setHud} buddyRef={buddyAnchor} />
 
           {playing && (
             <div className="hud" data-testid="hud">
@@ -318,6 +394,31 @@ export function App() {
             </div>
           )}
 
+          {playing && (
+            <div className="live-corner">
+              <LiveButton
+                lang={lang}
+                on={liveOn}
+                view={live.view}
+                onAsk={askForLive}
+                onTalk={live.talk}
+                onMute={live.mute}
+                onOff={() => setLiveOn(false)}
+              />
+            </div>
+          )}
+          {playing && liveOn && <LiveCaption lang={lang} view={live.view} rtl={rtl} />}
+          {askLive && (
+            <LiveConsent
+              lang={lang}
+              onAgree={agreeLive}
+              onCancel={() => {
+                setAskLive(false);
+                if (!card) game.setPaused(false);
+              }}
+            />
+          )}
+
           {playing && hud.atBench && !hud.sitting && !card && (
             <div className="sit-hint">
               <ArrowDown size="1em" aria-hidden className="icon" /> {text.sit}
@@ -332,14 +433,20 @@ export function App() {
           )}
 
           {buddy.visible && (
-            <Companion
-              mood={buddy.mood}
-              costume="general"
-              entrance={buddy.entrance}
-              line={buddy.line}
-              intro={buddy.intro}
-              rtl={isRtl(buddy.language)}
-            />
+            <div
+              className={`buddy-anchor${card && card.kind !== 'feedback' ? ' docked' : ''}`}
+              ref={buddyAnchor}
+              data-testid="buddy"
+            >
+              <Companion
+                mood={liveOn && live.view.phase === 'talking' ? 'talking' : buddy.mood}
+                costume="general"
+                entrance={buddy.entrance}
+                line={buddy.line}
+                intro={buddy.intro}
+                rtl={isRtl(buddy.language)}
+              />
+            </div>
           )}
 
           {screen === 'start' && (
@@ -522,7 +629,15 @@ function Links({ lang }: { lang: Lang }) {
 }
 
 /** The canvas: sized to its box (sharp on high-DPI screens), redrawn every frame. */
-function GameCanvas({ game, onHud }: { game: Game; onHud: (hud: Hud) => void }) {
+function GameCanvas({
+  game,
+  onHud,
+  buddyRef,
+}: {
+  game: Game;
+  onHud: (hud: Hud) => void;
+  buddyRef: { current: HTMLDivElement | null };
+}) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const element = canvas.current;
@@ -543,6 +658,16 @@ function GameCanvas({ game, onHud }: { game: Game; onHud: (hud: Hud) => void }) 
         element.height = height;
       }
       render(ctx, game, width / VIEW_W);
+      // The companion (an SVG over the canvas) floats at its spot in the world.
+      const anchor = buddyRef.current;
+      if (anchor) {
+        const across = (game.buddy.x - Math.round(game.camera)) / VIEW_W;
+        anchor.style.left = `${across * 100}%`;
+        // Its speech bubble grows away from the nearer edge, so it is never cut off.
+        const side = across < 0.3 ? 'left' : across > 0.7 ? 'right' : 'middle';
+        if (anchor.dataset.side !== side) anchor.dataset.side = side;
+        anchor.style.top = `${(game.buddy.y / VIEW_H) * 100}%`;
+      }
       const hud = game.hud();
       const key = JSON.stringify(hud);
       if (key !== lastHud) {
@@ -553,7 +678,7 @@ function GameCanvas({ game, onHud }: { game: Game; onHud: (hud: Hud) => void }) 
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [game, onHud]);
+  }, [game, onHud, buddyRef]);
   return (
     <canvas
       ref={canvas}

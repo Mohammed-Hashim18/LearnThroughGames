@@ -91,6 +91,44 @@ With number choices ("4", "8"), a bare number means the value ("eight" picks "8"
 
 **Speed:** on a typical PC the `base` model needs about 2 seconds to understand a short answer (`tiny`: about 1 second but less accurate, especially in Arabic; `small`: about 10 seconds, best for Arabic). The model loads in the background when the app starts.
 
+## Live voice: talk with the companion (experimental, online)
+
+Talk with the companion like a voice chat. When a question opens, it asks it out loud. You answer in your own words ("hmm, I think it's the heart"), and it replies in about a second. You can interrupt it, ask "why?", or ask for a hint. At a bench it teaches the lesson out loud first. The game still grades every answer, so the companion cannot be talked into giving rewards.
+
+Turn it on in **Settings → Live voice**:
+
+1. **Live voice:** choose **My own key** (a free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey), entered once below and saved encrypted) or **Our free minutes** (no key; a few sessions a day, when the server is set up). A screen explains what is sent before it turns on. For a child, a parent agrees, and a settings PIN keeps it that way.
+2. **While it talks:**
+   - **Pause the game:** the game shows the question and waits while you talk. The microphone is open only while the question or lesson is open, and for a few seconds after the companion speaks.
+   - **Keep playing:** the game never pauses. The companion asks out loud and the question appears on the overlay. Answer right after it asks, or press **Ctrl+Shift+V** to talk.
+3. **When it listens** (besides questions):
+   - **When it asks, or with the hotkey** (the default).
+   - **Also when I call it:** say **"hey buddy"** or **«يا رفيق»** any time during play, like "hey Siri", for example "hey buddy, why do planets go round the Sun?". The wake word is heard **on this PC only** by a small speech model (about 40 MB, downloaded once). Nothing goes online until it hears the wake word. You can set your own wake words.
+   - **Always:** everything you say during play goes to the companion. This is online the whole time and uses more of the free minutes. Use it with headphones, or the game's sound will reach the microphone.
+
+**Things to say** (start with "hey buddy" / «يا رفيق» when no question is open):
+
+- "What do my notes say about rain?": it says "let me check my notes…", searches **your own pack** in the background while it talks, then answers in your material's words.
+- "Quiz me" / «اسألني»: a question opens now. "Teach me something" or "explain the last lesson again": a short spoken lesson.
+- "How am I doing?": XP, streak and today's goal. "What did I get wrong?": it goes over this session's mistakes.
+- On a controller in Hollow Knight, press the **right stick** to talk (like Ctrl+Shift+V). The companion's mouth moves while it speaks.
+
+**It remembers you:** with **Remember me** on (the default), the companion keeps short notes (what you find hard, what you like) and the questions you missed, on this PC only, and may bring them up next time ("last time the heart one was tricky…"). **Forget everything** in Settings → Live voice clears it.
+
+**In Hollow Knight:** while the companion listens or talks, the game's sound fades down (**Game sound while it listens or talks**, 30% by default; 100 leaves it alone), and a small **● Listening…** sign shows at the top, also in full screen.
+
+**No connection?** If live voice cannot be reached (no internet, or the free minutes are used up), you can still answer by voice: press **Ctrl+Shift+V** or the microphone on the card, and your answer is heard on this PC. The next question tries live voice again.
+
+**Your companion's voice:** pick its voice and which Arabic it speaks (standard, Gulf, Yemeni, Egyptian, Levantine) in Settings → Live voice.
+
+**More it does:** ordering and matching questions can be answered out loud too ("Mercury, then Venus, then Earth"). It remembers your talk for about an hour and a half, even after it reconnects. it stays connected for a few minutes while you play, so the next question comes at once. It says a few words at game moments (a boss, a new area; **React out loud to game moments** turns it off). Say "quiz me on what I got wrong" to try a missed question again. With our free minutes, Settings shows how many sessions are left today, and the caption warns when only a few are left.
+
+**In the web demo:** press **Talk to the companion** during play (it asks first). It uses our free minutes; press **Talk** or `T` to ask anything.
+
+A small caption at the bottom shows **Listening…**, what you said and what the companion says. All the usual ways to answer (click, number keys, phone, offline voice answers) keep working at the same time.
+
+**Privacy:** live voice is the only feature that sends your voice online, and only after you agree. What goes out and where: [PRIVACY.md](PRIVACY.md).
+
 ## Settings
 
 Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving applies the changes at once, while you play; only the content pack, the language, where questions appear and the readable font restart the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.
