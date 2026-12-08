@@ -25,11 +25,11 @@
     "mod:zip": "dotnet build integrations/hollow-knight -c Release -p:ZipMod=true"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.10",
     "@types/node": "^24",
     "tsx": "^4.23.15",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
