@@ -13,8 +13,8 @@
     "test": "node --test \"scripts/*.test.mjs\""
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.1",
-    "@fontsource/noto-sans-arabic": "^5.3.0",
-    "astro": "^7.4.13"
+    "@astrojs/starlight": "^0.43.3",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
+    "astro": "^7.5.2"
   }
 }
