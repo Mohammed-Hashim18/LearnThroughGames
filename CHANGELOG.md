@@ -4,6 +4,10 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Fixed
+
+- Empty model-list overrides fall back to the default pipeline ladders; model identifiers are trimmed.
+
 ## [0.3.0] - 2026-12-03 (live voice)
 
 ### Added

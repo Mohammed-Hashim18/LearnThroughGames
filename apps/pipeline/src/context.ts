@@ -36,14 +36,17 @@ export const DEFAULT_LADDERS: ModelLadders = {
   easy: ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'],
 };
 
-/** GL_MODELS_HARD / GL_MODELS_EASY (comma lists) override the ladders; GL_MODEL forces one model. */
+/** Non-empty GL_MODELS_HARD / GL_MODELS_EASY lists override defaults; GL_MODEL forces one trimmed model. */
 export function laddersFromEnv(env: NodeJS.ProcessEnv = process.env): ModelLadders {
-  const list = (value: string | undefined) =>
-    value
+  const list = (value: string | undefined) => {
+    const models = value
       ?.split(',')
       .map((m) => m.trim())
       .filter(Boolean);
-  if (env.GL_MODEL) return { hard: [env.GL_MODEL], easy: [env.GL_MODEL] };
+    return models?.length ? models : undefined;
+  };
+  const model = env.GL_MODEL?.trim();
+  if (model) return { hard: [model], easy: [model] };
   return {
     hard: list(env.GL_MODELS_HARD) ?? DEFAULT_LADDERS.hard,
     easy: list(env.GL_MODELS_EASY) ?? DEFAULT_LADDERS.easy,
