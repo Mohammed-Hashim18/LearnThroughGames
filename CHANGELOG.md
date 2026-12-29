@@ -4,6 +4,10 @@ What changed in each release, for players and contributors. The format follows [
 
 ## [Unreleased]
 
+### Fixed
+
+- Unsupported locale tags always fall back to English, and unknown overlay translation keys stay as text.
+
 ## [0.3.0] - 2026-12-03 (live voice)
 
 ### Added

@@ -5,7 +5,8 @@ import { messages, isRtl as rtl } from '@game-learning/locales';
 export type StringKey = keyof ReturnType<typeof messages>['overlay'];
 
 export function t(language: string, key: StringKey | string): string {
-  return (messages(language).overlay as Record<string, string>)[key] ?? key;
+  const table = messages(language).overlay as Record<string, string>;
+  return Object.hasOwn(table, key) ? (table[key] ?? key) : key;
 }
 
 export function reasonText(language: string, reason: string): string {

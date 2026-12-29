@@ -14,7 +14,7 @@ export const LOCALES: Record<Lang, Messages> = { ar, en };
 /** The supported language for a BCP 47 tag ("ar-YE" → "ar"); English when unknown. */
 export function langOf(language: string): Lang {
   const base = language.toLowerCase().split('-')[0] ?? '';
-  return base in LOCALES ? (base as Lang) : 'en';
+  return Object.hasOwn(LOCALES, base) ? (base as Lang) : 'en';
 }
 
 /** All text for a language. */

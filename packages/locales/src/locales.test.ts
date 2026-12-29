@@ -48,6 +48,14 @@ describe('locales', () => {
     expect(isRtl('en-US')).toBe(false);
   });
 
+  it.each(['constructor', '__proto__', 'constructor-US'])(
+    'falls back for unsupported tags: %s',
+    (tag) => {
+      expect(langOf(tag)).toBe('en');
+      expect(messages(tag)).toEqual(messages('en'));
+    },
+  );
+
   it('fills placeholders', () => {
     expect(format('Get {done}/{needed}', { done: 2, needed: 5 })).toBe('Get 2/5');
     expect(format('{missing} stays', {})).toBe('{missing} stays');
