@@ -16,7 +16,7 @@
   "dependencies": {
     "@game-learning/content": "workspace:*",
     "@game-learning/protocol": "workspace:*",
-    "ts-fsrs": "^6.0.0",
+    "ts-fsrs": "^6.0.1",
     "@game-learning/locales": "workspace:*"
   }
 }
