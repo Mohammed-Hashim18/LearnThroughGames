@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { HubToClient, HubToGame, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { Discovery, discoveryFile } from '@game-learning/protocol/discovery';
 import WebSocket from 'ws';
+import { KEY_EVENTS, SIM_EVENTS, SIM_HELP } from './keys.ts';
 
 const { values } = parseArgs({
   allowPositionals: true,
@@ -33,7 +34,7 @@ socket.on('open', () => {
       token: discovery.token,
       integration: { id: 'simulator', name: 'Simulator', version: '0.0.0' },
       game: { id: 'simulator', name: 'Simulated game' },
-      capabilities: { events: ['player.died', 'player.rested'], effects: ['currency.grant'] },
+      capabilities: { events: SIM_EVENTS, effects: ['currency.grant'] },
     });
   }
 });
@@ -93,13 +94,15 @@ process.stdin.on('keypress', (_text: string, key: { name?: string; ctrl?: boolea
     currentChallenge = undefined;
     return;
   }
-  const name = key.name === 'd' ? 'player.died' : key.name === 'b' ? 'player.rested' : undefined;
-  if (!name) return;
-  send({ type: 'event', id: crypto.randomUUID(), name, at: new Date().toISOString() });
-  console.log(`sent ${name}`);
+  const event = key.name ? KEY_EVENTS[key.name] : undefined;
+  if (!event) return;
+  send({
+    type: 'event',
+    id: crypto.randomUUID(),
+    name: event.name,
+    at: new Date().toISOString(),
+    ...(event.data ? { data: event.data } : {}),
+  });
+  console.log(`sent ${event.name}`);
 });
-console.log(
-  values.client
-    ? 'terminal client: answer with 1-4, q quits'
-    : 'simulator: d = die, b = bench, q = quit',
-);
+console.log(values.client ? 'terminal client: answer with 1-4, q quits' : SIM_HELP);
