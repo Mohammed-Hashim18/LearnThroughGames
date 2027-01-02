@@ -1,0 +1,98 @@
+[
+  {
+    "id": "u1-l1-q01",
+    "factIds": ["u1-l1-f01"],
+    "prompt": "What do mammals feed their babies?",
+    "explanation": "Mammal mothers feed their babies with milk.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": ["Seeds", "Milk", "Insects", "Leaves"],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q02",
+    "factIds": ["u1-l1-f02"],
+    "prompt": "Fish breathe with gills.",
+    "explanation": "Yes! Gills take oxygen from the water.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q03",
+    "factIds": ["u1-l1-f02"],
+    "prompt": "What do a fish's gills take from the water?",
+    "explanation": "Gills take oxygen from the water, so fish can breathe.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": ["Salt", "Sand", "Oxygen"],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l1-q04",
+    "factIds": ["u1-l1-f03"],
+    "prompt": "Which animals are the only ones with feathers?",
+    "explanation": "Only birds have feathers.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": ["Bats", "Birds", "Butterflies", "Lizards"],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q05",
+    "factIds": ["u1-l1-f04"],
+    "prompt": "How many legs does an insect have?",
+    "explanation": "Insects have six legs. Spiders have eight, so spiders are not insects.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": ["Four", "Six", "Eight", "Ten"],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q06",
+    "factIds": ["u1-l1-f04"],
+    "prompt": "An insect's body has three parts: head, thorax and abdomen.",
+    "explanation": "Yes: head, thorax and abdomen.",
+    "difficulty": 2,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q07",
+    "factIds": ["u1-l1-f05"],
+    "prompt": "Where do young tadpoles live?",
+    "explanation": "Tadpoles live in water; adult frogs can live on land.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": ["In trees", "In water", "Under the sand"],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q08",
+    "factIds": ["u1-l1-f06"],
+    "prompt": "Snakes have wet skin with no scales.",
+    "explanation": "No: reptiles like snakes have dry skin covered in scales.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": false
+  },
+  {
+    "id": "u1-l1-q09",
+    "factIds": ["u1-l1-f07"],
+    "prompt": "An animal that eats only plants is called a…",
+    "explanation": "A herbivore eats only plants. A carnivore eats other animals.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": ["Carnivore", "Herbivore", "Predator"],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q10",
+    "factIds": ["u1-l1-f08", "u1-l1-f01"],
+    "prompt": "A whale is a fish because it lives in the sea.",
+    "explanation": "No: a whale is a mammal. It breathes air through a blowhole and feeds its babies milk.",
+    "difficulty": 2,
+    "type": "true-false",
+    "answer": false
+  }
+]
